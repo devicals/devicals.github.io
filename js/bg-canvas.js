@@ -97,6 +97,11 @@
         } catch (err) {}
     }
 
+    function normalizeMode(val) {
+        if (val === 'none' || val === 'static') return val;
+        return 'particles';
+    }
+
     function resolveActiveBgTheme() {
         var attr = document.documentElement.getAttribute('data-theme');
         if (attr) return attr;
@@ -208,6 +213,16 @@
     solidLayer.style.position = 'absolute';
     solidLayer.style.inset = '0';
     root.appendChild(solidLayer);
+
+    var staticCanvas = document.createElement('canvas');
+    staticCanvas.id = 'bg-static-canvas';
+    staticCanvas.style.position = 'absolute';
+    staticCanvas.style.inset = '0';
+    staticCanvas.style.width = '100%';
+    staticCanvas.style.height = '100%';
+    staticCanvas.style.display = 'none';
+    root.appendChild(staticCanvas);
+    var staticCtx = staticCanvas.getContext('2d');
 
     var canvas = document.createElement('canvas');
     canvas.id = 'bg-canvas';
@@ -848,9 +863,11 @@
     var mouseX = 0, mouseY = 0, targetMouseX = 0, targetMouseY = 0;
     var hasPointer = false;
     var running = !document.hidden;
-    var mode = localStorage.getItem('bg-effect') === 'none' ? 'none' : 'particles';
+    var mode = normalizeMode(localStorage.getItem('bg-effect'));
     var startTime = performance.now();
     var rafId = 0;
+    var staticRafId = 0;
+    var staticResizeTimer = 0;
     var nebDirty = true;
     var lastNebTime = -1;
     var lastNebMx = 0;
@@ -859,6 +876,12 @@
     var lastInteractionTime = -1000;
     var isLightMode = false;
 
+    var lagBadFrames = 0;
+    var lagGoodFrames = 0;
+    var lastActiveFrameTs = 0;
+    var lagBootTs = performance.now();
+    var lagPromptSent = false;
+
     var cursorX = 0;
     var cursorY = 0;
     var cursorVisible = false;
@@ -866,6 +889,168 @@
     var cursorDown = false;
     var cursorDirty = false;
     var lastTouchTime = 0;
+
+    function resetLagMonitor() {
+        lagBadFrames = 0;
+        lagGoodFrames = 0;
+        lastActiveFrameTs = 0;
+        lagBootTs = performance.now();
+    }
+
+    function checkPerformanceLag(ts, isIdle, drawDuration) {
+        if (mode !== 'particles' || lagPromptSent || !running) return;
+        if (ts - lagBootTs < 2500) {
+            lastActiveFrameTs = ts;
+            return;
+        }
+        try {
+            if (sessionStorage.getItem('bg-lag-prompted') === '1' || localStorage.getItem('bg-lag-dismissed') === '1') {
+                lagPromptSent = true;
+                return;
+            }
+        } catch (e) {}
+
+        var isSlow = false;
+        if (drawDuration > 24) {
+            isSlow = true;
+        } else if (!isIdle && lastActiveFrameTs > 0) {
+            var dt = ts - lastActiveFrameTs;
+            if (dt > 55 && dt < 500) {
+                isSlow = true;
+            }
+        }
+        lastActiveFrameTs = isIdle ? 0 : ts;
+
+        if (isSlow) {
+            lagBadFrames++;
+            lagGoodFrames = 0;
+        } else if (!isIdle) {
+            lagGoodFrames++;
+            if (lagGoodFrames >= 12) {
+                lagBadFrames = Math.max(0, lagBadFrames - 2);
+                lagGoodFrames = 0;
+            }
+        }
+
+        if (lagBadFrames >= 18) {
+            lagPromptSent = true;
+            try { sessionStorage.setItem('bg-lag-prompted', '1'); } catch (e) {}
+            if (window.onBgLagDetected) {
+                window.onBgLagDetected();
+            }
+        }
+    }
+
+    function drawStaticFallback(pal) {
+        if (!staticCtx || width < 1 || height < 1) return;
+        staticCanvas.width = width;
+        staticCanvas.height = height;
+        staticCtx.fillStyle = pal.bg;
+        staticCtx.fillRect(0, 0, width, height);
+
+        var maxDim = Math.max(width, height);
+        var g1 = staticCtx.createRadialGradient(width * 0.28, height * 0.34, 0, width * 0.28, height * 0.34, maxDim * 0.55);
+        g1.addColorStop(0, pal.oxy);
+        g1.addColorStop(1, 'rgba(0,0,0,0)');
+        staticCtx.globalAlpha = pal.isLight > 0.5 ? 0.22 : 0.36;
+        staticCtx.fillStyle = g1;
+        staticCtx.fillRect(0, 0, width, height);
+
+        var g2 = staticCtx.createRadialGradient(width * 0.72, height * 0.62, 0, width * 0.72, height * 0.62, maxDim * 0.52);
+        g2.addColorStop(0, pal.rust);
+        g2.addColorStop(0.55, pal.amber);
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        staticCtx.globalAlpha = pal.isLight > 0.5 ? 0.18 : 0.32;
+        staticCtx.fillStyle = g2;
+        staticCtx.fillRect(0, 0, width, height);
+
+        staticCtx.globalAlpha = pal.isLight > 0.5 ? 0.55 : 0.85;
+        var count = Math.min(260, Math.max(90, Math.floor((width * height) / 7500)));
+        for (var i = 0; i < count; i++) {
+            var sx = hash12JS(i * 1.73, 19.1) * width;
+            var sy = hash12JS(i * 3.17, 71.3) * height;
+            var seed = hash12JS(i * 5.41, 13.7);
+            var r = 0.5 + seed * seed * 1.6;
+            staticCtx.fillStyle = seed > 0.72 ? pal.starCool : (seed < 0.28 ? pal.starWarm : pal.starWhite);
+            staticCtx.beginPath();
+            staticCtx.arc(sx, sy, r, 0, Math.PI * 2);
+            staticCtx.fill();
+        }
+        staticCtx.globalAlpha = 1.0;
+    }
+
+    function renderWebGLFrame(mx, my, elapsed, forceNebula) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, triBuf);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+        if (forceNebula) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, nebFBO);
+            gl.viewport(0, 0, nebW, nebH);
+            gl.useProgram(nebProgram);
+            gl.uniform2f(nebUniforms.u_mouse, mx, my);
+            gl.uniform1f(nebUniforms.u_time, elapsed);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            nebDirty = false;
+            lastNebTime = elapsed;
+            lastNebMx = mx;
+            lastNebMy = my;
+        }
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, width, height);
+        gl.useProgram(compProgram);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, nebTex);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.useProgram(starProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
+        gl.enableVertexAttribArray(0);
+        gl.enableVertexAttribArray(1);
+        gl.enableVertexAttribArray(2);
+        gl.enableVertexAttribArray(3);
+        gl.enableVertexAttribArray(4);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 64, 0);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 64, 8);
+        gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 64, 16);
+        gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 64, 32);
+        gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 64, 48);
+        gl.uniform2f(starUniforms.u_mouse, mx, my);
+        gl.uniform1f(starUniforms.u_time, elapsed);
+        gl.enable(gl.BLEND);
+        if (isLightMode) {
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        } else {
+            gl.blendFunc(gl.ONE, gl.ONE);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, starVertCount);
+        gl.disable(gl.BLEND);
+        gl.disableVertexAttribArray(1);
+        gl.disableVertexAttribArray(2);
+        gl.disableVertexAttribArray(3);
+        gl.disableVertexAttribArray(4);
+    }
+
+    function renderStaticSnapshotNow() {
+        staticRafId = 0;
+        if (mode !== 'static' || width < 1 || height < 1) return;
+        if (glReady && gl && nebProgram && compProgram && starProgram && staticCtx) {
+            renderWebGLFrame(0, 0, 4.0, true);
+            staticCanvas.width = width;
+            staticCanvas.height = height;
+            staticCtx.drawImage(canvas, 0, 0, width, height);
+        } else {
+            drawStaticFallback(getThemePalettes());
+        }
+    }
+
+    function scheduleStaticSnapshot() {
+        if (mode !== 'static') return;
+        if (!staticRafId) {
+            staticRafId = requestAnimationFrame(renderStaticSnapshotNow);
+        }
+    }
 
     function handleTouchStart() {
         lastTouchTime = performance.now();
@@ -968,14 +1153,27 @@
             gl.uniform3fv(starUniforms.u_starWhite, hexToVec3(pal.starWhite));
             nebDirty = true;
         }
+        if (mode === 'static') {
+            scheduleStaticSnapshot();
+        }
     }
 
     function applyMode() {
-        var active = mode !== 'none' && glReady;
-        canvas.style.display = active ? 'block' : 'none';
-        if (active) {
+        var isAnimated = mode === 'particles' && glReady;
+        var isStatic = mode === 'static';
+        canvas.style.display = isAnimated ? 'block' : 'none';
+        staticCanvas.style.display = isStatic ? 'block' : 'none';
+
+        if (!isAnimated && rafId && !cursorDirty) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+        }
+        if (isAnimated) {
             nebDirty = true;
+            resetLagMonitor();
             scheduleTick();
+        } else if (isStatic) {
+            scheduleStaticSnapshot();
         }
     }
 
@@ -1015,6 +1213,14 @@
 
             nebDirty = true;
         }
+
+        if (mode === 'static') {
+            if (staticResizeTimer) clearTimeout(staticResizeTimer);
+            staticResizeTimer = setTimeout(function () {
+                staticResizeTimer = 0;
+                scheduleStaticSnapshot();
+            }, 120);
+        }
     }
 
     window.addEventListener('resize', resize, { passive: true });
@@ -1036,15 +1242,19 @@
     }, { passive: true });
     window.addEventListener('storage', function (e) {
         if (e.key === 'bg-effect') {
-            mode = e.newValue === 'none' ? 'none' : 'particles';
+            mode = normalizeMode(e.newValue);
             applyMode();
         }
         if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-pride-themes') applyTint();
     });
 
     window.setBgEffect = function (val) {
-        mode = val === 'none' ? 'none' : 'particles';
+        mode = normalizeMode(val);
         localStorage.setItem('bg-effect', mode);
+        if (mode === 'particles') {
+            lagPromptSent = false;
+            resetLagMonitor();
+        }
         applyMode();
     };
     window.refreshBgTheme = applyTint;
@@ -1058,7 +1268,7 @@
             cursorDirty = false;
         }
 
-        if (mode !== 'none' && glReady && gl && nebProgram && compProgram && starProgram) {
+        if (mode === 'particles' && glReady && gl && nebProgram && compProgram && starProgram) {
             if (hasPointer) {
                 var dx = targetMouseX - mouseX;
                 var dy = targetMouseY - mouseY;
@@ -1082,58 +1292,13 @@
             var elapsed = (ts - startTime) * 0.001;
             var dtNeb = elapsed - lastNebTime;
             var mouseMoved = Math.abs(mx - lastNebMx) > 0.0004 || Math.abs(my - lastNebMy) > 0.0004;
+            var shouldRenderNebula = nebDirty || (mouseMoved && dtNeb >= 0.024) || dtNeb >= 0.120;
 
-            gl.bindBuffer(gl.ARRAY_BUFFER, triBuf);
-            gl.enableVertexAttribArray(0);
-            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+            var drawStart = performance.now();
+            renderWebGLFrame(mx, my, elapsed, shouldRenderNebula);
+            var drawDuration = performance.now() - drawStart;
 
-            if (nebDirty || (mouseMoved && dtNeb >= 0.024) || dtNeb >= 0.120) {
-                gl.bindFramebuffer(gl.FRAMEBUFFER, nebFBO);
-                gl.viewport(0, 0, nebW, nebH);
-                gl.useProgram(nebProgram);
-                gl.uniform2f(nebUniforms.u_mouse, mx, my);
-                gl.uniform1f(nebUniforms.u_time, elapsed);
-                gl.drawArrays(gl.TRIANGLES, 0, 3);
-                nebDirty = false;
-                lastNebTime = elapsed;
-                lastNebMx = mx;
-                lastNebMy = my;
-            }
-
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            gl.viewport(0, 0, width, height);
-            gl.useProgram(compProgram);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, nebTex);
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-            gl.useProgram(starProgram);
-            gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
-            gl.enableVertexAttribArray(0);
-            gl.enableVertexAttribArray(1);
-            gl.enableVertexAttribArray(2);
-            gl.enableVertexAttribArray(3);
-            gl.enableVertexAttribArray(4);
-            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 64, 0);
-            gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 64, 8);
-            gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 64, 16);
-            gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 64, 32);
-            gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 64, 48);
-            gl.uniform2f(starUniforms.u_mouse, mx, my);
-            gl.uniform1f(starUniforms.u_time, elapsed);
-            gl.enable(gl.BLEND);
-            if (isLightMode) {
-                gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            } else {
-                gl.blendFunc(gl.ONE, gl.ONE);
-            }
-            gl.drawArrays(gl.TRIANGLES, 0, starVertCount);
-            gl.disable(gl.BLEND);
-            gl.disableVertexAttribArray(1);
-            gl.disableVertexAttribArray(2);
-            gl.disableVertexAttribArray(3);
-            gl.disableVertexAttribArray(4);
-
+            checkPerformanceLag(ts, isIdle, drawDuration);
             scheduleTick();
         }
     }
@@ -1141,7 +1306,8 @@
     document.addEventListener('visibilitychange', function () {
         running = !document.hidden;
         if (running) {
-            if ((mode !== 'none' && glReady) || cursorDirty) scheduleTick();
+            resetLagMonitor();
+            if ((mode === 'particles' && glReady) || cursorDirty) scheduleTick();
         } else if (rafId) {
             cancelAnimationFrame(rafId);
             rafId = 0;

@@ -32,6 +32,11 @@ let indicatorSwapTimer = null;
 let activeRouteToken = 0;
 let validRouteHistory = [];
 
+function normalizeBgEffect(val) {
+    if (val === 'none' || val === 'static') return val;
+    return 'particles';
+}
+
 function recordValidRoute(routeHash) {
     if (!routeHash) return;
     if (validRouteHistory[validRouteHistory.length - 1] !== routeHash) {
@@ -254,7 +259,7 @@ function getLocalSettingsSnapshot() {
     return {
         theme: localStorage.getItem('theme') || 'primary',
         dark_mode: localStorage.getItem('dark-mode') || 'true',
-        bg_effect: localStorage.getItem('bg-effect') === 'none' ? 'none' : 'particles',
+        bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
         seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
         tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
         worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
@@ -272,7 +277,7 @@ function mergeSettingsWithLocal(serverSettings) {
     return {
         theme: s.theme || local.theme || 'primary',
         dark_mode: s.dark_mode !== undefined && s.dark_mode !== null ? s.dark_mode : local.dark_mode,
-        bg_effect: rawBg === 'none' ? 'none' : 'particles',
+        bg_effect: normalizeBgEffect(rawBg),
         seasonal_themes: s.seasonal_themes !== undefined && s.seasonal_themes !== null
             ? (s.seasonal_themes !== false && s.seasonal_themes !== 'false')
             : local.seasonal_themes,
@@ -288,7 +293,7 @@ function applySettingsToLocalStorage(settings) {
     if (!settings) return;
     if (settings.theme) localStorage.setItem('theme', settings.theme);
     if (settings.dark_mode !== undefined && settings.dark_mode !== null) localStorage.setItem('dark-mode', String(settings.dark_mode));
-    if (settings.bg_effect) localStorage.setItem('bg-effect', settings.bg_effect === 'none' ? 'none' : 'particles');
+    if (settings.bg_effect) localStorage.setItem('bg-effect', normalizeBgEffect(settings.bg_effect));
     if (settings.seasonal_themes !== undefined && settings.seasonal_themes !== null) {
         localStorage.setItem('seasonal-pride-themes', settings.seasonal_themes ? 'true' : 'false');
     }
@@ -584,6 +589,23 @@ window.cancelThemePreview = function () {
     applyActiveTheme();
 };
 
+window.onBgLagDetected = async function () {
+    if (!window.guiConfirm) return;
+    const ok = await window.guiConfirm(
+        "the animated space background appears to be lagging on this device. switch to the static space background to save resources?",
+        "performance notice"
+    );
+    if (ok) {
+        localStorage.setItem('bg-effect', 'static');
+        const bgSel = document.getElementById('bg-effect-selector');
+        if (bgSel) bgSel.value = 'static';
+        if (window.setBgEffect) window.setBgEffect('static');
+        syncSettingsToServer();
+    } else {
+        localStorage.setItem('bg-lag-dismissed', '1');
+    }
+};
+
 function updateSeasonalThemeStatus() {
     const statusEl = document.getElementById('seasonal-theme-status');
     if (!statusEl) return;
@@ -634,7 +656,7 @@ function applyActiveTheme() {
 }
 
 function loadSettingsLocally() {
-    const bgEffect = localStorage.getItem('bg-effect') === 'none' ? 'none' : 'particles';
+    const bgEffect = normalizeBgEffect(localStorage.getItem('bg-effect'));
     const bgSel = document.getElementById('bg-effect-selector');
     if (bgSel) bgSel.value = bgEffect;
 
@@ -661,8 +683,12 @@ document.getElementById('seasonal-themes-toggle').onchange = (e) => {
 };
 
 document.getElementById('bg-effect-selector').onchange = (e) => {
-    const val = e.target.value === 'none' ? 'none' : 'particles';
+    const val = normalizeBgEffect(e.target.value);
     localStorage.setItem('bg-effect', val);
+    if (val === 'particles') {
+        localStorage.removeItem('bg-lag-dismissed');
+        sessionStorage.removeItem('bg-lag-prompted');
+    }
     if (window.setBgEffect) window.setBgEffect(val);
     syncSettingsToServer();
 };
@@ -694,7 +720,7 @@ window.syncSettingsToServer = async function() {
             ...currentSettings,
             theme: localStorage.getItem('theme') || 'primary',
             dark_mode: localStorage.getItem('dark-mode') !== 'false',
-            bg_effect: localStorage.getItem('bg-effect') === 'none' ? 'none' : 'particles',
+            bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
             seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
             tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
             worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
