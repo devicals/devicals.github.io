@@ -3,12 +3,15 @@ const supabaseKey = "sb_publishable_ay0PuIePjZwrEgP5XpD5iQ_W5wC-5g9";
 const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
 const DEFAULT_EXPANDED_FOLDERS = ['Index', 'Content', 'Other_Stuff', 'System'];
+const COMMITS_API_URL = "https://devicals-commits.3rr0r-d3v.workers.dev";
+const COMMITS_CACHE_TTL = 5 * 60 * 1000;
 
 let currentUser = null;
 let currentProfile = null;
 let navData = { children: [] };
 let flatNodes = [];
 let commitPage = 1;
+let commitsLoadedPage = 0;
 let expandedFolders = (() => {
     try {
         const raw = localStorage.getItem('expandedFolders');
@@ -1528,88 +1531,155 @@ async function handleRoute() {
 
 async function renderCommitsPage(container, reset = false, expectedToken = activeRouteToken) {
     if (reset) {
-        container.innerHTML = '<h1>commit history</h1><div id="commits-list" style="margin-top:40px;"></div><button id="load-more-commits-btn" class="ui-btn" style="margin-top:20px;" onclick="loadMoreCommits()">load more commits</button>';
+        commitsLoadedPage = 0;
+        commitPage = 1;
+        container.innerHTML = `
+            <h1>commit history</h1>
+            <div id="commits-error" style="color:var(--destructive); font-size:12px; font-family:var(--font-ui); margin-top:16px; display:none;"></div>
+            <div id="commits-list" style="margin-top:40px;"></div>
+            <button id="load-more-commits-btn" class="ui-btn" style="margin-top:20px;" onclick="loadMoreCommits()">load more commits</button>
+        `;
     }
+
     const listEl = document.getElementById('commits-list');
+    const errEl = document.getElementById('commits-error');
+    const btn = document.getElementById('load-more-commits-btn');
+    if (!listEl) return;
+
+    if (errEl) {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+    }
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'loading...';
+    }
+
+    const pageToFetch = commitsLoadedPage + 1;
+    const cacheKey = `gh_commits_proxy_p${pageToFetch}`;
+    let cachedEntry = null;
     try {
-        const res = await fetch(`https://api.github.com/repos/devicals/devicals.github.io/commits?page=${commitPage}&per_page=10`);
-        if (expectedToken !== activeRouteToken) return;
-        if (!res.ok) throw new Error('failed to fetch');
-        const commits = await res.json();
-        if (expectedToken !== activeRouteToken) return;
+        cachedEntry = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    } catch (e) {}
 
-        const escapeHTML = (str) => (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    let commits = null;
+    let usingStaleCache = false;
+    let errorMessage = '';
 
-        if (commits.length === 0) {
-            const btn = document.getElementById('load-more-commits-btn');
-            if (btn) btn.style.display = 'none';
+    if (cachedEntry && Array.isArray(cachedEntry.data) && (Date.now() - cachedEntry.ts) < COMMITS_CACHE_TTL) {
+        commits = cachedEntry.data;
+    } else {
+        try {
+            const res = await fetch(`${COMMITS_API_URL}/?page=${pageToFetch}&per_page=10`);
+            if (expectedToken !== activeRouteToken) return;
+
+            if (!res.ok) {
+                errorMessage = `failed to load commits (${res.status}).`;
+                if (cachedEntry && Array.isArray(cachedEntry.data)) {
+                    commits = cachedEntry.data;
+                    usingStaleCache = true;
+                } else {
+                    throw new Error(errorMessage);
+                }
+            } else {
+                commits = await res.json();
+                if (expectedToken !== activeRouteToken) return;
+                if (!Array.isArray(commits)) throw new Error('invalid commits response.');
+                try {
+                    localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: commits }));
+                } catch (e) {}
+            }
+        } catch (e) {
+            if (expectedToken !== activeRouteToken || !listEl.isConnected) return;
+            if (errEl) {
+                errEl.textContent = e.message || 'failed to load additional commits.';
+                errEl.style.display = 'block';
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = commitsLoadedPage === 0 ? 'retry' : 'load more commits';
+            }
             return;
         }
+    }
 
-        const commitDetails = await Promise.all(commits.map(async (c) => {
-            try {
-                const detailRes = await fetch(`https://api.github.com/repos/devicals/devicals.github.io/commits/${c.sha}`);
-                if (detailRes.ok) return await detailRes.json();
-            } catch (e) {}
-            return c;
-        }));
-        if (expectedToken !== activeRouteToken || !listEl || !listEl.isConnected) return;
+    if (expectedToken !== activeRouteToken || !listEl.isConnected) return;
 
-        const rows = commitDetails.map((c) => {
-            const sha = (c.sha || '').substring(0, 7);
-            const message = escapeHTML((c.commit?.message || '').trim());
-            const author = escapeHTML(c.commit?.author?.name || c.author?.login || 'Unknown');
-            const dateStr = c.commit?.author?.date;
-            const dateDisplay = dateStr ? new Date(dateStr).toLocaleString() : '';
+    if (usingStaleCache && errEl) {
+        errEl.textContent = `${errorMessage} showing cached commits.`;
+        errEl.style.display = 'block';
+    }
 
-            let filesCreated = 0, filesModified = 0, filesDeleted = 0;
-            if (c.files) {
-                c.files.forEach(f => {
-                    if (f.status === 'added') filesCreated++;
-                    else if (f.status === 'removed') filesDeleted++;
-                    else filesModified++;
-                });
-            }
+    if (!commits || commits.length === 0) {
+        if (btn) btn.style.display = 'none';
+        return;
+    }
 
-            const additions = c.stats?.additions || 0;
-            const deletions = c.stats?.deletions || 0;
+    commitsLoadedPage = pageToFetch;
+    commitPage = pageToFetch;
 
-            const statsHtml = `
-                <div style="display:flex; gap:12px; font-size:11px; font-family:var(--font-ui); margin-top:8px; flex-wrap:wrap; align-items:center;">
-                    ${filesCreated > 0 ? `<span style="color:#5bc98a; font-weight:bold;">+${filesCreated} created</span>` : ''}
-                    ${filesModified > 0 ? `<span style="color:#e6b450; font-weight:bold;">~${filesModified} modified</span>` : ''}
-                    ${filesDeleted > 0 ? `<span style="color:#cc5555; font-weight:bold;">-${filesDeleted} deleted</span>` : ''}
-                    ${additions > 0 ? `<span style="color:#5bc98a; font-weight:bold;">+${additions} lines</span>` : ''}
-                    ${deletions > 0 ? `<span style="color:#cc5555; font-weight:bold;">-${deletions} lines</span>` : ''}
+    const escapeHTML = (str) => (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const rows = commits.map((c) => {
+        const sha = (c.sha || '').substring(0, 7);
+        const message = escapeHTML((c.commit?.message || '').trim());
+        const author = escapeHTML(c.commit?.author?.name || c.author?.login || 'Unknown');
+        const dateStr = c.commit?.author?.date;
+        const dateDisplay = dateStr ? new Date(dateStr).toLocaleString() : '';
+
+        let filesCreated = 0, filesModified = 0, filesDeleted = 0;
+        if (Array.isArray(c.files)) {
+            c.files.forEach(f => {
+                if (f.status === 'added') filesCreated++;
+                else if (f.status === 'removed') filesDeleted++;
+                else filesModified++;
+            });
+        }
+
+        const additions = c.stats?.additions || 0;
+        const deletions = c.stats?.deletions || 0;
+
+        const statsHtml = `
+            <div style="display:flex; gap:12px; font-size:11px; font-family:var(--font-ui); margin-top:8px; flex-wrap:wrap; align-items:center;">
+                ${filesCreated > 0 ? `<span style="color:#5bc98a; font-weight:bold;">+${filesCreated} created</span>` : ''}
+                ${filesModified > 0 ? `<span style="color:#e6b450; font-weight:bold;">~${filesModified} modified</span>` : ''}
+                ${filesDeleted > 0 ? `<span style="color:#cc5555; font-weight:bold;">-${filesDeleted} deleted</span>` : ''}
+                ${additions > 0 ? `<span style="color:#5bc98a; font-weight:bold;">+${additions} lines</span>` : ''}
+                ${deletions > 0 ? `<span style="color:#cc5555; font-weight:bold;">-${deletions} lines</span>` : ''}
+            </div>
+        `;
+
+        return `
+            <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+                <div style="width: 14px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">
+                    <div style="width: 2px; flex: 1; background: var(--border);"></div>
+                    <div style="color: var(--accent); font-weight: bold; line-height: 1; font-size: 16px;">&#9679;</div>
+                    <div style="width: 2px; flex: 1; background: var(--border);"></div>
                 </div>
-            `;
-
-            return `
-                <div style="display: flex; gap: 15px; margin-bottom: 20px;">
-                    <div style="width: 14px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">
-                        <div style="width: 2px; flex: 1; background: var(--border);"></div>
-                        <div style="color: var(--accent); font-weight: bold; line-height: 1; font-size: 16px;">&#9679;</div>
-                        <div style="width: 2px; flex: 1; background: var(--border);"></div>
-                    </div>
-                    <div style="flex: 1; min-width: 0; padding-bottom: 20px; border-bottom: 1px dashed var(--border);">
-                        <div style="white-space: pre-wrap; word-break: break-word; color: var(--fg-main); font-size: 16px; font-weight: bold;">${message}</div>
-                        ${statsHtml}
-                        <div style="color: var(--fg-muted); font-size: 12px; margin-top: 10px;">
-                            <span style="color:var(--accent);">${sha}</span> &middot; ${author} &middot; ${dateDisplay}
-                        </div>
+                <div style="flex: 1; min-width: 0; padding-bottom: 20px; border-bottom: 1px dashed var(--border);">
+                    <div style="white-space: pre-wrap; word-break: break-word; color: var(--fg-main); font-size: 16px; font-weight: bold;">${message}</div>
+                    ${statsHtml}
+                    <div style="color: var(--fg-muted); font-size: 12px; margin-top: 10px;">
+                        <span style="color:var(--accent);">${sha}</span> &middot; ${author} &middot; ${dateDisplay}
                     </div>
                 </div>
-            `;
-        }).join('');
+            </div>
+        `;
+    }).join('');
 
-        listEl.innerHTML += rows;
-    } catch (e) {
-        listEl.innerHTML += '<p style="color:var(--destructive);">failed to load additional commits.</p>';
+    listEl.innerHTML += rows;
+
+    if (btn) {
+        if (commits.length < 10) {
+            btn.style.display = 'none';
+        } else {
+            btn.disabled = false;
+            btn.textContent = 'load more commits';
+        }
     }
 }
 
 window.loadMoreCommits = function () {
-    commitPage++;
     renderCommitsPage(document.getElementById('page-content'), false, activeRouteToken);
 };
 
