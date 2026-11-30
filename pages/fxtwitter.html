@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>fxtwitter</title>
   <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
   <style>
     :root {
       --x-bg: var(--bg-main, #141311);
@@ -656,23 +657,12 @@
     let rawTweetText = "";
 
     function syncTheme() {
-      try {
-        const parentTheme = window.parent && window.parent.document.documentElement.getAttribute('data-theme');
-        if (parentTheme) {
-          document.documentElement.setAttribute('data-theme', parentTheme);
-          return;
-        }
-      } catch (e) {}
-
-      const isDark = localStorage.getItem('dark-mode') !== 'false';
-      const theme = localStorage.getItem('theme') || 'primary';
-      document.documentElement.setAttribute('data-theme', !isDark ? 'light' : theme);
+      if (window.DevicalsTheme) {
+        window.DevicalsTheme.sync();
+      }
     }
 
     syncTheme();
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'theme' || e.key === 'dark-mode') syncTheme();
-    });
     window.onParentAuthChanged = syncTheme;
 
     function formatCount(num) {

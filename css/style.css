@@ -151,6 +151,29 @@
     --edge-hi: #403859;
     --edge-lo: #040308;
     --destructive: #ff595e;
+    --flag-v: linear-gradient(180deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%);
+    --flag-h: linear-gradient(90deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%);
+    --flag-h-bars: linear-gradient(90deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%);
+    --flag-d: linear-gradient(135deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 89, 94, 0.20) 0%, rgba(255, 146, 76, 0.17) 20%, rgba(255, 202, 58, 0.15) 40%, rgba(82, 214, 129, 0.13) 60%, rgba(78, 168, 222, 0.10) 80%, transparent 96%);
+    --flag-glow: rgba(255, 202, 58, 0.55);
+    --flag-pip-glow: rgba(255, 146, 76, 0.7);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #ff757a;
+    --flag-h2: #ffa654;
+    --flag-h3: #ffe066;
+    --flag-h4: #6ee7b7;
+    --flag-link: #67b8ff;
+    --flag-link-hover: #d094ff;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 89, 94, 0.16), rgba(255, 202, 58, 0.14), rgba(82, 214, 129, 0.14), rgba(78, 168, 222, 0.16), rgba(181, 101, 247, 0.16));
+    --flag-code: #6ee7b7;
+    --flag-code-border: #365249;
+    --flag-toast-fg: #09070e;
+    --flag-ring-1: #ff595e;
+    --flag-ring-2: #ffca3a;
+    --flag-ring-3: #52d681;
+    --flag-ring-4: #b565f7;
 }
 
 [data-theme="pride-light"] {
@@ -172,6 +195,29 @@
     --edge-hi: #faf8fd;
     --edge-lo: #837699;
     --destructive: #c92a2a;
+    --flag-v: linear-gradient(180deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%);
+    --flag-h: linear-gradient(90deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%);
+    --flag-h-bars: linear-gradient(90deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%);
+    --flag-d: linear-gradient(135deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 89, 94, 0.18) 0%, rgba(255, 146, 76, 0.15) 20%, rgba(255, 202, 58, 0.14) 40%, rgba(82, 214, 129, 0.12) 60%, rgba(78, 168, 222, 0.10) 80%, transparent 96%);
+    --flag-glow: rgba(255, 146, 76, 0.55);
+    --flag-pip-glow: rgba(255, 146, 76, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #c92a2a;
+    --flag-h2: #c45d00;
+    --flag-h3: #9c7400;
+    --flag-h4: #197a49;
+    --flag-link: #1a5fb4;
+    --flag-link-hover: #7928a1;
+    --flag-link-bg: linear-gradient(90deg, rgba(201, 42, 42, 0.12), rgba(217, 130, 0, 0.12), rgba(25, 122, 73, 0.12), rgba(26, 95, 180, 0.12), rgba(121, 40, 161, 0.12));
+    --flag-code: #197a49;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #09070e;
+    --flag-ring-1: #ff595e;
+    --flag-ring-2: #ffca3a;
+    --flag-ring-3: #52d681;
+    --flag-ring-4: #b565f7;
 }
 
 [data-theme="trans"] {
@@ -193,6 +239,29 @@
     --edge-hi: #344a63;
     --edge-lo: #03060a;
     --destructive: #f06584;
+    --flag-v: linear-gradient(180deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%);
+    --flag-h: linear-gradient(90deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%);
+    --flag-h-bars: linear-gradient(90deg, #5bcefa 0% 20%, #f5a9b8 20% 40%, #ffffff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #5bcefa 0% 20%, #f5a9b8 20% 40%, #ffffff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%);
+    --flag-d: linear-gradient(135deg, #5bcefa 0%, #f5a9b8 30%, #ffffff 50%, #f5a9b8 70%, #5bcefa 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(91, 206, 250, 0.22) 0%, rgba(245, 169, 184, 0.20) 35%, rgba(255, 255, 255, 0.14) 65%, transparent 96%);
+    --flag-glow: rgba(91, 206, 250, 0.65);
+    --flag-pip-glow: rgba(245, 169, 184, 0.75);
+    --flag-active-fg: #ffffff;
+    --flag-h1: #5bcefa;
+    --flag-h2: #f5a9b8;
+    --flag-h3: #ffffff;
+    --flag-h4: #5bcefa;
+    --flag-link: #5bcefa;
+    --flag-link-hover: #f5a9b8;
+    --flag-link-bg: linear-gradient(90deg, rgba(91, 206, 250, 0.18), rgba(245, 169, 184, 0.20), rgba(255, 255, 255, 0.14));
+    --flag-code: #f5a9b8;
+    --flag-code-border: #4f3a4a;
+    --flag-toast-fg: #060a10;
+    --flag-ring-1: #5bcefa;
+    --flag-ring-2: #f5a9b8;
+    --flag-ring-3: #ffffff;
+    --flag-ring-4: #f5a9b8;
 }
 
 [data-theme="trans-light"] {
@@ -214,6 +283,1261 @@
     --edge-hi: #ffffff;
     --edge-lo: #6f8fad;
     --destructive: #bf3b5d;
+    --flag-v: linear-gradient(180deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%);
+    --flag-h: linear-gradient(90deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%);
+    --flag-h-bars: linear-gradient(90deg, #5bcefa 0% 20%, #f5a9b8 20% 40%, #ffffff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #5bcefa 0% 20%, #f5a9b8 20% 40%, #ffffff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%);
+    --flag-d: linear-gradient(135deg, #5bcefa 0%, #f5a9b8 30%, #ffffff 50%, #f5a9b8 70%, #5bcefa 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(91, 206, 250, 0.24) 0%, rgba(245, 169, 184, 0.22) 35%, rgba(255, 255, 255, 0.28) 65%, transparent 96%);
+    --flag-glow: rgba(25, 137, 191, 0.55);
+    --flag-pip-glow: rgba(201, 86, 121, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #1479ab;
+    --flag-h2: #ba496b;
+    --flag-h3: #182533;
+    --flag-h4: #1479ab;
+    --flag-link: #1479ab;
+    --flag-link-hover: #ba496b;
+    --flag-link-bg: linear-gradient(90deg, rgba(91, 206, 250, 0.24), rgba(245, 169, 184, 0.28), rgba(255, 255, 255, 0.45));
+    --flag-code: #ba496b;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #060a10;
+    --flag-ring-1: #5bcefa;
+    --flag-ring-2: #f5a9b8;
+    --flag-ring-3: #ffffff;
+    --flag-ring-4: #f5a9b8;
+}
+
+[data-theme="nonbinary"] {
+    --bg-main: #09080c;
+    --bg-sidebar: rgba(14, 12, 19, 0.90);
+    --bg-workspace: rgba(10, 9, 14, 0.34);
+    --bg-panel: rgba(18, 16, 25, 0.86);
+    --bg-elevated: #161420;
+    --bg-hover: #221e30;
+    --bg-sunken: #0d0b14;
+    --fg-main: #f7f5f0;
+    --fg-muted: #b5adc4;
+    --accent: #fcf434;
+    --accent-hover: #c492f5;
+    --accent-dim: rgba(252, 244, 52, 0.16);
+    --accent-red: #9c59d1;
+    --border: #322b42;
+    --border-bright: #544770;
+    --edge-hi: #44395c;
+    --edge-lo: #050408;
+    --destructive: #f06575;
+    --flag-v: linear-gradient(180deg, #fcf434 0%, #ffffff 33%, #9c59d1 66%, #2c2c2c 100%);
+    --flag-h: linear-gradient(90deg, #fcf434 0%, #ffffff 33%, #9c59d1 66%, #2c2c2c 100%);
+    --flag-h-bars: linear-gradient(90deg, #fcf434 0% 25%, #ffffff 25% 50%, #9c59d1 50% 75%, #2c2c2c 75% 100%);
+    --flag-v-bars: linear-gradient(180deg, #fcf434 0% 25%, #ffffff 25% 50%, #9c59d1 50% 75%, #2c2c2c 75% 100%);
+    --flag-d: linear-gradient(135deg, #fcf434 0%, #ffffff 35%, #9c59d1 70%, #2c2c2c 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(252, 244, 52, 0.18) 0%, rgba(255, 255, 255, 0.12) 35%, rgba(156, 89, 209, 0.18) 70%, transparent 96%);
+    --flag-glow: rgba(252, 244, 52, 0.55);
+    --flag-pip-glow: rgba(156, 89, 209, 0.75);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #fcf434;
+    --flag-h2: #ffffff;
+    --flag-h3: #c492f5;
+    --flag-h4: #fcf434;
+    --flag-link: #fcf434;
+    --flag-link-hover: #c492f5;
+    --flag-link-bg: linear-gradient(90deg, rgba(252, 244, 52, 0.16), rgba(255, 255, 255, 0.12), rgba(156, 89, 209, 0.18));
+    --flag-code: #c492f5;
+    --flag-code-border: #4b3863;
+    --flag-toast-fg: #09080c;
+    --flag-ring-1: #fcf434;
+    --flag-ring-2: #ffffff;
+    --flag-ring-3: #9c59d1;
+    --flag-ring-4: #fcf434;
+}
+
+[data-theme="nonbinary-light"] {
+    --bg-main: #f4f1f8;
+    --bg-sidebar: rgba(238, 234, 245, 0.92);
+    --bg-workspace: rgba(246, 244, 250, 0.42);
+    --bg-panel: rgba(242, 239, 248, 0.90);
+    --bg-elevated: #eae4f2;
+    --bg-hover: #ded5eb;
+    --bg-sunken: #ffffff;
+    --fg-main: #1e1a26;
+    --fg-muted: #5c536e;
+    --accent: #8b42c4;
+    --accent-hover: #9e8200;
+    --accent-dim: rgba(139, 66, 196, 0.14);
+    --accent-red: #9c59d1;
+    --border: #c4b8d6;
+    --border-bright: #8f7ea8;
+    --edge-hi: #ffffff;
+    --edge-lo: #7c6b96;
+    --destructive: #c43b4b;
+    --flag-v: linear-gradient(180deg, #e0d419 0%, #ffffff 33%, #9c59d1 66%, #2c2c2c 100%);
+    --flag-h: linear-gradient(90deg, #e0d419 0%, #ffffff 33%, #9c59d1 66%, #2c2c2c 100%);
+    --flag-h-bars: linear-gradient(90deg, #e0d419 0% 25%, #ffffff 25% 50%, #9c59d1 50% 75%, #2c2c2c 75% 100%);
+    --flag-v-bars: linear-gradient(180deg, #e0d419 0% 25%, #ffffff 25% 50%, #9c59d1 50% 75%, #2c2c2c 75% 100%);
+    --flag-d: linear-gradient(135deg, #e0d419 0%, #ffffff 35%, #9c59d1 70%, #2c2c2c 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(224, 212, 25, 0.22) 0%, rgba(255, 255, 255, 0.30) 35%, rgba(156, 89, 209, 0.16) 70%, transparent 96%);
+    --flag-glow: rgba(139, 66, 196, 0.50);
+    --flag-pip-glow: rgba(139, 66, 196, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #7d36b5;
+    --flag-h2: #947a00;
+    --flag-h3: #2c2c2c;
+    --flag-h4: #7d36b5;
+    --flag-link: #7d36b5;
+    --flag-link-hover: #947a00;
+    --flag-link-bg: linear-gradient(90deg, rgba(252, 244, 52, 0.25), rgba(156, 89, 209, 0.16));
+    --flag-code: #7d36b5;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #09080c;
+    --flag-ring-1: #e0d419;
+    --flag-ring-2: #9c59d1;
+    --flag-ring-3: #2c2c2c;
+    --flag-ring-4: #9c59d1;
+}
+
+[data-theme="aroace"] {
+    --bg-main: #070a10;
+    --bg-sidebar: rgba(11, 16, 26, 0.90);
+    --bg-workspace: rgba(8, 12, 20, 0.34);
+    --bg-panel: rgba(14, 21, 34, 0.86);
+    --bg-elevated: #111a2b;
+    --bg-hover: #1a2840;
+    --bg-sunken: #090e18;
+    --fg-main: #f5f6fa;
+    --fg-muted: #96adc7;
+    --accent: #eccd00;
+    --accent-hover: #62aedc;
+    --accent-dim: rgba(236, 205, 0, 0.16);
+    --accent-red: #e28c00;
+    --border: #223654;
+    --border-bright: #3b5d8f;
+    --edge-hi: #2d4870;
+    --edge-lo: #03050a;
+    --destructive: #ef6461;
+    --flag-v: linear-gradient(180deg, #e28c00 0%, #eccd00 25%, #ffffff 50%, #62aedc 75%, #203856 100%);
+    --flag-h: linear-gradient(90deg, #e28c00 0%, #eccd00 25%, #ffffff 50%, #62aedc 75%, #203856 100%);
+    --flag-h-bars: linear-gradient(90deg, #e28c00 0% 20%, #eccd00 20% 40%, #ffffff 40% 60%, #62aedc 60% 80%, #203856 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #e28c00 0% 20%, #eccd00 20% 40%, #ffffff 40% 60%, #62aedc 60% 80%, #203856 80% 100%);
+    --flag-d: linear-gradient(135deg, #e28c00 0%, #eccd00 25%, #ffffff 50%, #62aedc 75%, #203856 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(226, 140, 0, 0.22) 0%, rgba(236, 205, 0, 0.18) 35%, rgba(98, 174, 220, 0.16) 70%, transparent 96%);
+    --flag-glow: rgba(236, 205, 0, 0.55);
+    --flag-pip-glow: rgba(98, 174, 220, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #e28c00;
+    --flag-h2: #eccd00;
+    --flag-h3: #ffffff;
+    --flag-h4: #62aedc;
+    --flag-link: #62aedc;
+    --flag-link-hover: #eccd00;
+    --flag-link-bg: linear-gradient(90deg, rgba(226, 140, 0, 0.16), rgba(236, 205, 0, 0.14), rgba(98, 174, 220, 0.18));
+    --flag-code: #62aedc;
+    --flag-code-border: #2c4a6b;
+    --flag-toast-fg: #070a10;
+    --flag-ring-1: #e28c00;
+    --flag-ring-2: #eccd00;
+    --flag-ring-3: #ffffff;
+    --flag-ring-4: #62aedc;
+}
+
+[data-theme="aroace-light"] {
+    --bg-main: #eef4fa;
+    --bg-sidebar: rgba(230, 239, 248, 0.92);
+    --bg-workspace: rgba(242, 247, 252, 0.42);
+    --bg-panel: rgba(236, 243, 250, 0.90);
+    --bg-elevated: #e1ecf7;
+    --bg-hover: #d2e2f2;
+    --bg-sunken: #ffffff;
+    --fg-main: #182436;
+    --fg-muted: #4e6682;
+    --accent: #c46f00;
+    --accent-hover: #1d6fa3;
+    --accent-dim: rgba(196, 111, 0, 0.15);
+    --accent-red: #e28c00;
+    --border: #b5cae0;
+    --border-bright: #7899bd;
+    --edge-hi: #ffffff;
+    --edge-lo: #6889ad;
+    --destructive: #c43b3b;
+    --flag-v: linear-gradient(180deg, #e28c00 0%, #eccd00 25%, #ffffff 50%, #62aedc 75%, #203856 100%);
+    --flag-h: linear-gradient(90deg, #e28c00 0%, #eccd00 25%, #ffffff 50%, #62aedc 75%, #203856 100%);
+    --flag-h-bars: linear-gradient(90deg, #e28c00 0% 20%, #eccd00 20% 40%, #ffffff 40% 60%, #62aedc 60% 80%, #203856 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #e28c00 0% 20%, #eccd00 20% 40%, #ffffff 40% 60%, #62aedc 60% 80%, #203856 80% 100%);
+    --flag-d: linear-gradient(135deg, #e28c00 0%, #eccd00 25%, #ffffff 50%, #62aedc 75%, #203856 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(226, 140, 0, 0.18) 0%, rgba(236, 205, 0, 0.16) 35%, rgba(98, 174, 220, 0.20) 70%, transparent 96%);
+    --flag-glow: rgba(196, 111, 0, 0.50);
+    --flag-pip-glow: rgba(29, 111, 163, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #c46f00;
+    --flag-h2: #9e8200;
+    --flag-h3: #1d6fa3;
+    --flag-h4: #203856;
+    --flag-link: #1d6fa3;
+    --flag-link-hover: #c46f00;
+    --flag-link-bg: linear-gradient(90deg, rgba(226, 140, 0, 0.14), rgba(236, 205, 0, 0.14), rgba(98, 174, 220, 0.18));
+    --flag-code: #1d6fa3;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #070a10;
+    --flag-ring-1: #e28c00;
+    --flag-ring-2: #eccd00;
+    --flag-ring-3: #62aedc;
+    --flag-ring-4: #203856;
+}
+
+[data-theme="aro"] {
+    --bg-main: #060a07;
+    --bg-sidebar: rgba(10, 17, 12, 0.90);
+    --bg-workspace: rgba(7, 12, 8, 0.34);
+    --bg-panel: rgba(13, 22, 15, 0.86);
+    --bg-elevated: #101c13;
+    --bg-hover: #192b1e;
+    --bg-sunken: #080e0a;
+    --fg-main: #f0f5f1;
+    --fg-muted: #92ab97;
+    --accent: #a7d379;
+    --accent-hover: #ffffff;
+    --accent-dim: rgba(167, 211, 121, 0.16);
+    --accent-red: #3da542;
+    --border: #223827;
+    --border-bright: #3a6343;
+    --edge-hi: #2d4d34;
+    --edge-lo: #030604;
+    --destructive: #e06060;
+    --flag-v: linear-gradient(180deg, #3da542 0%, #a7d379 25%, #ffffff 50%, #a9a9a9 75%, #1c1c1c 100%);
+    --flag-h: linear-gradient(90deg, #3da542 0%, #a7d379 25%, #ffffff 50%, #a9a9a9 75%, #1c1c1c 100%);
+    --flag-h-bars: linear-gradient(90deg, #3da542 0% 20%, #a7d379 20% 40%, #ffffff 40% 60%, #a9a9a9 60% 80%, #1c1c1c 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #3da542 0% 20%, #a7d379 20% 40%, #ffffff 40% 60%, #a9a9a9 60% 80%, #1c1c1c 80% 100%);
+    --flag-d: linear-gradient(135deg, #3da542 0%, #a7d379 30%, #ffffff 55%, #a9a9a9 80%, #1c1c1c 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(61, 165, 66, 0.22) 0%, rgba(167, 211, 121, 0.18) 38%, rgba(255, 255, 255, 0.12) 70%, transparent 96%);
+    --flag-glow: rgba(167, 211, 121, 0.55);
+    --flag-pip-glow: rgba(61, 165, 66, 0.75);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #55c45b;
+    --flag-h2: #a7d379;
+    --flag-h3: #ffffff;
+    --flag-h4: #a9a9a9;
+    --flag-link: #a7d379;
+    --flag-link-hover: #ffffff;
+    --flag-link-bg: linear-gradient(90deg, rgba(61, 165, 66, 0.18), rgba(167, 211, 121, 0.16), rgba(255, 255, 255, 0.12));
+    --flag-code: #a7d379;
+    --flag-code-border: #2f5236;
+    --flag-toast-fg: #060a07;
+    --flag-ring-1: #3da542;
+    --flag-ring-2: #a7d379;
+    --flag-ring-3: #ffffff;
+    --flag-ring-4: #a9a9a9;
+}
+
+[data-theme="aro-light"] {
+    --bg-main: #edf5ee;
+    --bg-sidebar: rgba(229, 240, 231, 0.92);
+    --bg-workspace: rgba(241, 247, 242, 0.42);
+    --bg-panel: rgba(235, 244, 236, 0.90);
+    --bg-elevated: #e0ede2;
+    --bg-hover: #d1e3d4;
+    --bg-sunken: #ffffff;
+    --fg-main: #172419;
+    --fg-muted: #4f6b53;
+    --accent: #2b822f;
+    --accent-hover: #568c24;
+    --accent-dim: rgba(43, 130, 47, 0.15);
+    --accent-red: #3da542;
+    --border: #b4ccb8;
+    --border-bright: #7ba181;
+    --edge-hi: #ffffff;
+    --edge-lo: #688f6e;
+    --destructive: #b83939;
+    --flag-v: linear-gradient(180deg, #3da542 0%, #a7d379 25%, #ffffff 50%, #a9a9a9 75%, #1c1c1c 100%);
+    --flag-h: linear-gradient(90deg, #3da542 0%, #a7d379 25%, #ffffff 50%, #a9a9a9 75%, #1c1c1c 100%);
+    --flag-h-bars: linear-gradient(90deg, #3da542 0% 20%, #a7d379 20% 40%, #ffffff 40% 60%, #a9a9a9 60% 80%, #1c1c1c 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #3da542 0% 20%, #a7d379 20% 40%, #ffffff 40% 60%, #a9a9a9 60% 80%, #1c1c1c 80% 100%);
+    --flag-d: linear-gradient(135deg, #3da542 0%, #a7d379 30%, #ffffff 55%, #a9a9a9 80%, #1c1c1c 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(61, 165, 66, 0.18) 0%, rgba(167, 211, 121, 0.22) 38%, rgba(255, 255, 255, 0.30) 70%, transparent 96%);
+    --flag-glow: rgba(43, 130, 47, 0.50);
+    --flag-pip-glow: rgba(43, 130, 47, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #2b822f;
+    --flag-h2: #568c24;
+    --flag-h3: #4f5e52;
+    --flag-h4: #2b822f;
+    --flag-link: #2b822f;
+    --flag-link-hover: #568c24;
+    --flag-link-bg: linear-gradient(90deg, rgba(61, 165, 66, 0.14), rgba(167, 211, 121, 0.22));
+    --flag-code: #2b822f;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #060a07;
+    --flag-ring-1: #3da542;
+    --flag-ring-2: #a7d379;
+    --flag-ring-3: #666666;
+    --flag-ring-4: #3da542;
+}
+
+[data-theme="ace"] {
+    --bg-main: #070609;
+    --bg-sidebar: rgba(13, 11, 17, 0.90);
+    --bg-workspace: rgba(9, 7, 12, 0.34);
+    --bg-panel: rgba(17, 14, 22, 0.86);
+    --bg-elevated: #15121c;
+    --bg-hover: #211c2b;
+    --bg-sunken: #0b090f;
+    --fg-main: #f4f2f7;
+    --fg-muted: #a39ba8;
+    --accent: #b86ef0;
+    --accent-hover: #ffffff;
+    --accent-dim: rgba(184, 110, 240, 0.18);
+    --accent-red: #9c4dcc;
+    --border: #2c2538;
+    --border-bright: #4d4063;
+    --edge-hi: #3f3452;
+    --edge-lo: #040305;
+    --destructive: #e05c70;
+    --flag-v: linear-gradient(180deg, #1a1a1a 0%, #a3a3a3 33%, #ffffff 66%, #9c4dcc 100%);
+    --flag-h: linear-gradient(90deg, #1a1a1a 0%, #a3a3a3 33%, #ffffff 66%, #9c4dcc 100%);
+    --flag-h-bars: linear-gradient(90deg, #1a1a1a 0% 25%, #a3a3a3 25% 50%, #ffffff 50% 75%, #9c4dcc 75% 100%);
+    --flag-v-bars: linear-gradient(180deg, #1a1a1a 0% 25%, #a3a3a3 25% 50%, #ffffff 50% 75%, #9c4dcc 75% 100%);
+    --flag-d: linear-gradient(135deg, #2e2e36 0%, #a3a3a3 33%, #ffffff 66%, #9c4dcc 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(163, 163, 163, 0.16) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(156, 77, 204, 0.22) 75%, transparent 96%);
+    --flag-glow: rgba(184, 110, 240, 0.60);
+    --flag-pip-glow: rgba(184, 110, 240, 0.75);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #b86ef0;
+    --flag-h2: #ffffff;
+    --flag-h3: #c4c4cc;
+    --flag-h4: #b86ef0;
+    --flag-link: #c994f5;
+    --flag-link-hover: #ffffff;
+    --flag-link-bg: linear-gradient(90deg, rgba(163, 163, 163, 0.14), rgba(255, 255, 255, 0.12), rgba(156, 77, 204, 0.20));
+    --flag-code: #c994f5;
+    --flag-code-border: #4a3561;
+    --flag-toast-fg: #070609;
+    --flag-ring-1: #a3a3a3;
+    --flag-ring-2: #ffffff;
+    --flag-ring-3: #b86ef0;
+    --flag-ring-4: #9c4dcc;
+}
+
+[data-theme="ace-light"] {
+    --bg-main: #f2eff5;
+    --bg-sidebar: rgba(235, 230, 240, 0.92);
+    --bg-workspace: rgba(245, 242, 248, 0.42);
+    --bg-panel: rgba(240, 236, 245, 0.90);
+    --bg-elevated: #e7e0ef;
+    --bg-hover: #dad0e6;
+    --bg-sunken: #ffffff;
+    --fg-main: #1e1a24;
+    --fg-muted: #5c5466;
+    --accent: #7a1fa2;
+    --accent-hover: #4a4a52;
+    --accent-dim: rgba(122, 31, 162, 0.14);
+    --accent-red: #800080;
+    --border: #c4bad1;
+    --border-bright: #8c7ca1;
+    --edge-hi: #ffffff;
+    --edge-lo: #7a6b8f;
+    --destructive: #b8394a;
+    --flag-v: linear-gradient(180deg, #1a1a1a 0%, #a3a3a3 33%, #ffffff 66%, #800080 100%);
+    --flag-h: linear-gradient(90deg, #1a1a1a 0%, #a3a3a3 33%, #ffffff 66%, #800080 100%);
+    --flag-h-bars: linear-gradient(90deg, #1a1a1a 0% 25%, #a3a3a3 25% 50%, #ffffff 50% 75%, #800080 75% 100%);
+    --flag-v-bars: linear-gradient(180deg, #1a1a1a 0% 25%, #a3a3a3 25% 50%, #ffffff 50% 75%, #800080 75% 100%);
+    --flag-d: linear-gradient(135deg, #1a1a1a 0%, #a3a3a3 33%, #ffffff 66%, #800080 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(163, 163, 163, 0.22) 0%, rgba(255, 255, 255, 0.30) 40%, rgba(128, 0, 128, 0.15) 75%, transparent 96%);
+    --flag-glow: rgba(122, 31, 162, 0.50);
+    --flag-pip-glow: rgba(122, 31, 162, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #7a1fa2;
+    --flag-h2: #4a4a52;
+    --flag-h3: #1e1a24;
+    --flag-h4: #7a1fa2;
+    --flag-link: #7a1fa2;
+    --flag-link-hover: #3d3d45;
+    --flag-link-bg: linear-gradient(90deg, rgba(163, 163, 163, 0.18), rgba(128, 0, 128, 0.14));
+    --flag-code: #7a1fa2;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #070609;
+    --flag-ring-1: #2c2c34;
+    --flag-ring-2: #a3a3a3;
+    --flag-ring-3: #800080;
+    --flag-ring-4: #a3a3a3;
+}
+
+[data-theme="bi"] {
+    --bg-main: #09060d;
+    --bg-sidebar: rgba(16, 10, 24, 0.90);
+    --bg-workspace: rgba(11, 7, 17, 0.34);
+    --bg-panel: rgba(20, 13, 30, 0.86);
+    --bg-elevated: #181026;
+    --bg-hover: #251838;
+    --bg-sunken: #0d0814;
+    --fg-main: #f5eef7;
+    --fg-muted: #aa94bd;
+    --accent: #ff4da6;
+    --accent-hover: #6ca0ff;
+    --accent-dim: rgba(214, 2, 112, 0.20);
+    --accent-red: #d60270;
+    --border: #36204f;
+    --border-bright: #623a8f;
+    --edge-hi: #4e2d73;
+    --edge-lo: #050308;
+    --destructive: #ff5277;
+    --flag-v: linear-gradient(180deg, #d60270 0%, #9b4f96 50%, #4b7bec 100%);
+    --flag-h: linear-gradient(90deg, #d60270 0%, #9b4f96 50%, #4b7bec 100%);
+    --flag-h-bars: linear-gradient(90deg, #d60270 0% 40%, #9b4f96 40% 60%, #4b7bec 60% 100%);
+    --flag-v-bars: linear-gradient(180deg, #d60270 0% 40%, #9b4f96 40% 60%, #4b7bec 60% 100%);
+    --flag-d: linear-gradient(135deg, #d60270 0%, #9b4f96 50%, #4b7bec 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(214, 2, 112, 0.22) 0%, rgba(155, 79, 150, 0.18) 45%, rgba(75, 123, 236, 0.16) 75%, transparent 96%);
+    --flag-glow: rgba(255, 77, 166, 0.60);
+    --flag-pip-glow: rgba(155, 79, 150, 0.75);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #ff4da6;
+    --flag-h2: #c678dd;
+    --flag-h3: #6ca0ff;
+    --flag-h4: #ff4da6;
+    --flag-link: #6ca0ff;
+    --flag-link-hover: #ff4da6;
+    --flag-link-bg: linear-gradient(90deg, rgba(214, 2, 112, 0.18), rgba(155, 79, 150, 0.18), rgba(75, 123, 236, 0.18));
+    --flag-code: #ff77bd;
+    --flag-code-border: #592659;
+    --flag-toast-fg: #09060d;
+    --flag-ring-1: #d60270;
+    --flag-ring-2: #9b4f96;
+    --flag-ring-3: #4b7bec;
+    --flag-ring-4: #ff4da6;
+}
+
+[data-theme="bi-light"] {
+    --bg-main: #f5eef7;
+    --bg-sidebar: rgba(240, 229, 245, 0.92);
+    --bg-workspace: rgba(248, 242, 250, 0.42);
+    --bg-panel: rgba(244, 236, 247, 0.90);
+    --bg-elevated: #ecdef2;
+    --bg-hover: #e0cce8;
+    --bg-sunken: #ffffff;
+    --fg-main: #24162e;
+    --fg-muted: #634c75;
+    --accent: #b80060;
+    --accent-hover: #0038a8;
+    --accent-dim: rgba(184, 0, 96, 0.14);
+    --accent-red: #d60270;
+    --border: #ccb5d9;
+    --border-bright: #9875ad;
+    --edge-hi: #ffffff;
+    --edge-lo: #85639c;
+    --destructive: #c42b4d;
+    --flag-v: linear-gradient(180deg, #d60270 0%, #9b4f96 50%, #0038a8 100%);
+    --flag-h: linear-gradient(90deg, #d60270 0%, #9b4f96 50%, #0038a8 100%);
+    --flag-h-bars: linear-gradient(90deg, #d60270 0% 40%, #9b4f96 40% 60%, #0038a8 60% 100%);
+    --flag-v-bars: linear-gradient(180deg, #d60270 0% 40%, #9b4f96 40% 60%, #0038a8 60% 100%);
+    --flag-d: linear-gradient(135deg, #d60270 0%, #9b4f96 50%, #0038a8 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(214, 2, 112, 0.16) 0%, rgba(155, 79, 150, 0.14) 45%, rgba(0, 56, 168, 0.14) 75%, transparent 96%);
+    --flag-glow: rgba(184, 0, 96, 0.50);
+    --flag-pip-glow: rgba(155, 79, 150, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #b80060;
+    --flag-h2: #7a3675;
+    --flag-h3: #0038a8;
+    --flag-h4: #b80060;
+    --flag-link: #0038a8;
+    --flag-link-hover: #b80060;
+    --flag-link-bg: linear-gradient(90deg, rgba(214, 2, 112, 0.12), rgba(155, 79, 150, 0.14), rgba(0, 56, 168, 0.12));
+    --flag-code: #9b4f96;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #ffffff;
+    --flag-ring-1: #d60270;
+    --flag-ring-2: #9b4f96;
+    --flag-ring-3: #0038a8;
+    --flag-ring-4: #d60270;
+}
+
+[data-theme="pan"] {
+    --bg-main: #08070d;
+    --bg-sidebar: rgba(14, 12, 22, 0.90);
+    --bg-workspace: rgba(10, 9, 16, 0.34);
+    --bg-panel: rgba(18, 16, 28, 0.86);
+    --bg-elevated: #151322;
+    --bg-hover: #211d34;
+    --bg-sunken: #0c0a14;
+    --fg-main: #f7f4fa;
+    --fg-muted: #a89ec0;
+    --accent: #ffd800;
+    --accent-hover: #21b1ff;
+    --accent-dim: rgba(255, 216, 0, 0.16);
+    --accent-red: #ff218c;
+    --border: #322b4a;
+    --border-bright: #54477d;
+    --edge-hi: #443966;
+    --edge-lo: #040308;
+    --destructive: #ff3b7f;
+    --flag-v: linear-gradient(180deg, #ff218c 0%, #ffd800 50%, #21b1ff 100%);
+    --flag-h: linear-gradient(90deg, #ff218c 0%, #ffd800 50%, #21b1ff 100%);
+    --flag-h-bars: linear-gradient(90deg, #ff218c 0% 33.3%, #ffd800 33.3% 66.6%, #21b1ff 66.6% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ff218c 0% 33.3%, #ffd800 33.3% 66.6%, #21b1ff 66.6% 100%);
+    --flag-d: linear-gradient(135deg, #ff218c 0%, #ffd800 50%, #21b1ff 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 33, 140, 0.20) 0%, rgba(255, 216, 0, 0.16) 45%, rgba(33, 177, 255, 0.18) 78%, transparent 96%);
+    --flag-glow: rgba(255, 216, 0, 0.55);
+    --flag-pip-glow: rgba(33, 177, 255, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #ff4fa3;
+    --flag-h2: #ffd800;
+    --flag-h3: #21b1ff;
+    --flag-h4: #ff4fa3;
+    --flag-link: #21b1ff;
+    --flag-link-hover: #ff4fa3;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 33, 140, 0.18), rgba(255, 216, 0, 0.14), rgba(33, 177, 255, 0.18));
+    --flag-code: #ff5ca8;
+    --flag-code-border: #5c2a4d;
+    --flag-toast-fg: #08070d;
+    --flag-ring-1: #ff218c;
+    --flag-ring-2: #ffd800;
+    --flag-ring-3: #21b1ff;
+    --flag-ring-4: #ffd800;
+}
+
+[data-theme="pan-light"] {
+    --bg-main: #f4f1f8;
+    --bg-sidebar: rgba(238, 233, 245, 0.92);
+    --bg-workspace: rgba(247, 244, 250, 0.42);
+    --bg-panel: rgba(243, 239, 248, 0.90);
+    --bg-elevated: #eae3f2;
+    --bg-hover: #ddd4e8;
+    --bg-sunken: #ffffff;
+    --fg-main: #211b2b;
+    --fg-muted: #5e5370;
+    --accent: #cf0e6c;
+    --accent-hover: #0c82c4;
+    --accent-dim: rgba(207, 14, 108, 0.14);
+    --accent-red: #ff218c;
+    --border: #c5bad6;
+    --border-bright: #917fa8;
+    --edge-hi: #ffffff;
+    --edge-lo: #7d6c94;
+    --destructive: #cc2954;
+    --flag-v: linear-gradient(180deg, #ff218c 0%, #e0b800 50%, #21b1ff 100%);
+    --flag-h: linear-gradient(90deg, #ff218c 0%, #e0b800 50%, #21b1ff 100%);
+    --flag-h-bars: linear-gradient(90deg, #ff218c 0% 33.3%, #e0b800 33.3% 66.6%, #21b1ff 66.6% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ff218c 0% 33.3%, #e0b800 33.3% 66.6%, #21b1ff 66.6% 100%);
+    --flag-d: linear-gradient(135deg, #ff218c 0%, #e0b800 50%, #21b1ff 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 33, 140, 0.16) 0%, rgba(255, 216, 0, 0.18) 45%, rgba(33, 177, 255, 0.18) 78%, transparent 96%);
+    --flag-glow: rgba(207, 14, 108, 0.45);
+    --flag-pip-glow: rgba(12, 130, 196, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #cf0e6c;
+    --flag-h2: #9e7d00;
+    --flag-h3: #0c82c4;
+    --flag-h4: #cf0e6c;
+    --flag-link: #0c82c4;
+    --flag-link-hover: #cf0e6c;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 33, 140, 0.12), rgba(255, 216, 0, 0.16), rgba(33, 177, 255, 0.14));
+    --flag-code: #cf0e6c;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #08070d;
+    --flag-ring-1: #ff218c;
+    --flag-ring-2: #e0b800;
+    --flag-ring-3: #21b1ff;
+    --flag-ring-4: #ff218c;
+}
+
+[data-theme="lesbian"] {
+    --bg-main: #0d0609;
+    --bg-sidebar: rgba(22, 10, 15, 0.90);
+    --bg-workspace: rgba(15, 7, 11, 0.34);
+    --bg-panel: rgba(26, 13, 19, 0.86);
+    --bg-elevated: #211018;
+    --bg-hover: #301824;
+    --bg-sunken: #12080d;
+    --fg-main: #faeff3;
+    --fg-muted: #ba95a3;
+    --accent: #ff9a56;
+    --accent-hover: #e67ec0;
+    --accent-dim: rgba(255, 154, 86, 0.17);
+    --accent-red: #ef7627;
+    --border: #452232;
+    --border-bright: #753b56;
+    --edge-hi: #5e2e44;
+    --edge-lo: #070305;
+    --destructive: #f2556b;
+    --flag-v: linear-gradient(180deg, #d52d00 0%, #ef7627 20%, #ff9a56 40%, #ffffff 55%, #d162a4 80%, #a30262 100%);
+    --flag-h: linear-gradient(90deg, #d52d00 0%, #ef7627 20%, #ff9a56 40%, #ffffff 55%, #d162a4 80%, #a30262 100%);
+    --flag-h-bars: linear-gradient(90deg, #d52d00 0% 16.6%, #ef7627 16.6% 33.3%, #ff9a56 33.3% 50%, #ffffff 50% 66.6%, #d162a4 66.6% 83.3%, #a30262 83.3% 100%);
+    --flag-v-bars: linear-gradient(180deg, #d52d00 0% 16.6%, #ef7627 16.6% 33.3%, #ff9a56 33.3% 50%, #ffffff 50% 66.6%, #d162a4 66.6% 83.3%, #a30262 83.3% 100%);
+    --flag-d: linear-gradient(135deg, #d52d00, #ef7627, #ff9a56, #ffffff, #d162a4, #a30262);
+    --flag-nav-bg: linear-gradient(90deg, rgba(213, 45, 0, 0.22) 0%, rgba(255, 154, 86, 0.18) 38%, rgba(209, 98, 164, 0.18) 74%, transparent 96%);
+    --flag-glow: rgba(255, 154, 86, 0.55);
+    --flag-pip-glow: rgba(209, 98, 164, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #ef7627;
+    --flag-h2: #ff9a56;
+    --flag-h3: #ffffff;
+    --flag-h4: #e67ec0;
+    --flag-link: #ff9a56;
+    --flag-link-hover: #e67ec0;
+    --flag-link-bg: linear-gradient(90deg, rgba(213, 45, 0, 0.18), rgba(255, 154, 86, 0.16), rgba(209, 98, 164, 0.18));
+    --flag-code: #e67ec0;
+    --flag-code-border: #63334c;
+    --flag-toast-fg: #0d0609;
+    --flag-ring-1: #ef7627;
+    --flag-ring-2: #ff9a56;
+    --flag-ring-3: #ffffff;
+    --flag-ring-4: #d162a4;
+}
+
+[data-theme="lesbian-light"] {
+    --bg-main: #faf0f3;
+    --bg-sidebar: rgba(245, 230, 235, 0.92);
+    --bg-workspace: rgba(250, 242, 245, 0.42);
+    --bg-panel: rgba(248, 236, 240, 0.90);
+    --bg-elevated: #f2dfe6;
+    --bg-hover: #e8ced7;
+    --bg-sunken: #ffffff;
+    --fg-main: #2b1720;
+    --fg-muted: #754f5e;
+    --accent: #c44700;
+    --accent-hover: #a30262;
+    --accent-dim: rgba(196, 71, 0, 0.14);
+    --accent-red: #d52d00;
+    --border: #d9b6c2;
+    --border-bright: #ad788b;
+    --edge-hi: #ffffff;
+    --edge-lo: #9c6579;
+    --destructive: #bf2e41;
+    --flag-v: linear-gradient(180deg, #d52d00 0%, #ef7627 20%, #ff9a56 40%, #ffffff 55%, #d162a4 80%, #a30262 100%);
+    --flag-h: linear-gradient(90deg, #d52d00 0%, #ef7627 20%, #ff9a56 40%, #ffffff 55%, #d162a4 80%, #a30262 100%);
+    --flag-h-bars: linear-gradient(90deg, #d52d00 0% 16.6%, #ef7627 16.6% 33.3%, #ff9a56 33.3% 50%, #ffffff 50% 66.6%, #d162a4 66.6% 83.3%, #a30262 83.3% 100%);
+    --flag-v-bars: linear-gradient(180deg, #d52d00 0% 16.6%, #ef7627 16.6% 33.3%, #ff9a56 33.3% 50%, #ffffff 50% 66.6%, #d162a4 66.6% 83.3%, #a30262 83.3% 100%);
+    --flag-d: linear-gradient(135deg, #d52d00, #ef7627, #ff9a56, #ffffff, #d162a4, #a30262);
+    --flag-nav-bg: linear-gradient(90deg, rgba(213, 45, 0, 0.16) 0%, rgba(255, 154, 86, 0.18) 38%, rgba(209, 98, 164, 0.18) 74%, transparent 96%);
+    --flag-glow: rgba(196, 71, 0, 0.45);
+    --flag-pip-glow: rgba(163, 2, 98, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #c43600;
+    --flag-h2: #c95810;
+    --flag-h3: #b03a7d;
+    --flag-h4: #a30262;
+    --flag-link: #c44700;
+    --flag-link-hover: #a30262;
+    --flag-link-bg: linear-gradient(90deg, rgba(213, 45, 0, 0.12), rgba(255, 154, 86, 0.16), rgba(163, 2, 98, 0.12));
+    --flag-code: #a30262;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #0d0609;
+    --flag-ring-1: #d52d00;
+    --flag-ring-2: #ff9a56;
+    --flag-ring-3: #d162a4;
+    --flag-ring-4: #a30262;
+}
+
+[data-theme="vincian"] {
+    --bg-main: #050a0c;
+    --bg-sidebar: rgba(8, 17, 20, 0.90);
+    --bg-workspace: rgba(6, 12, 14, 0.34);
+    --bg-panel: rgba(11, 22, 26, 0.86);
+    --bg-elevated: #0e1c21;
+    --bg-hover: #152b33;
+    --bg-sunken: #070f12;
+    --fg-main: #eef7f5;
+    --fg-muted: #8cb3b0;
+    --accent: #26ceaa;
+    --accent-hover: #7bade2;
+    --accent-dim: rgba(38, 206, 170, 0.17);
+    --accent-red: #7bade2;
+    --border: #1c383d;
+    --border-bright: #31636b;
+    --edge-hi: #264f57;
+    --edge-lo: #020506;
+    --destructive: #eb6377;
+    --flag-v: linear-gradient(180deg, #078d70 0%, #26ceaa 20%, #98e8c1 40%, #ffffff 55%, #7bade2 78%, #5049cc 100%);
+    --flag-h: linear-gradient(90deg, #078d70 0%, #26ceaa 20%, #98e8c1 40%, #ffffff 55%, #7bade2 78%, #5049cc 100%);
+    --flag-h-bars: linear-gradient(90deg, #078d70 0% 16.6%, #26ceaa 16.6% 33.3%, #98e8c1 33.3% 50%, #ffffff 50% 66.6%, #7bade2 66.6% 83.3%, #5049cc 83.3% 100%);
+    --flag-v-bars: linear-gradient(180deg, #078d70 0% 16.6%, #26ceaa 16.6% 33.3%, #98e8c1 33.3% 50%, #ffffff 50% 66.6%, #7bade2 66.6% 83.3%, #5049cc 83.3% 100%);
+    --flag-d: linear-gradient(135deg, #078d70, #26ceaa, #98e8c1, #ffffff, #7bade2, #5049cc);
+    --flag-nav-bg: linear-gradient(90deg, rgba(7, 141, 112, 0.22) 0%, rgba(38, 206, 170, 0.18) 40%, rgba(123, 173, 226, 0.16) 75%, transparent 96%);
+    --flag-glow: rgba(38, 206, 170, 0.55);
+    --flag-pip-glow: rgba(123, 173, 226, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #26ceaa;
+    --flag-h2: #98e8c1;
+    --flag-h3: #ffffff;
+    --flag-h4: #7bade2;
+    --flag-link: #26ceaa;
+    --flag-link-hover: #7bade2;
+    --flag-link-bg: linear-gradient(90deg, rgba(38, 206, 170, 0.16), rgba(152, 232, 193, 0.14), rgba(123, 173, 226, 0.18));
+    --flag-code: #7bade2;
+    --flag-code-border: #2a4c6e;
+    --flag-toast-fg: #050a0c;
+    --flag-ring-1: #26ceaa;
+    --flag-ring-2: #98e8c1;
+    --flag-ring-3: #7bade2;
+    --flag-ring-4: #5049cc;
+}
+
+[data-theme="vincian-light"] {
+    --bg-main: #ebf5f5;
+    --bg-sidebar: rgba(225, 240, 240, 0.92);
+    --bg-workspace: rgba(238, 247, 247, 0.42);
+    --bg-panel: rgba(232, 244, 244, 0.90);
+    --bg-elevated: #dceeed;
+    --bg-hover: #cce3e2;
+    --bg-sunken: #ffffff;
+    --fg-main: #142626;
+    --fg-muted: #4a6e6e;
+    --accent: #078d70;
+    --accent-hover: #3b4cc0;
+    --accent-dim: rgba(7, 141, 112, 0.14);
+    --accent-red: #5049cc;
+    --border: #b0cfcf;
+    --border-bright: #73a1a1;
+    --edge-hi: #ffffff;
+    --edge-lo: #618f8f;
+    --destructive: #bf3b4f;
+    --flag-v: linear-gradient(180deg, #078d70 0%, #26ceaa 20%, #98e8c1 40%, #ffffff 55%, #7bade2 78%, #5049cc 100%);
+    --flag-h: linear-gradient(90deg, #078d70 0%, #26ceaa 20%, #98e8c1 40%, #ffffff 55%, #7bade2 78%, #5049cc 100%);
+    --flag-h-bars: linear-gradient(90deg, #078d70 0% 16.6%, #26ceaa 16.6% 33.3%, #98e8c1 33.3% 50%, #ffffff 50% 66.6%, #7bade2 66.6% 83.3%, #5049cc 83.3% 100%);
+    --flag-v-bars: linear-gradient(180deg, #078d70 0% 16.6%, #26ceaa 16.6% 33.3%, #98e8c1 33.3% 50%, #ffffff 50% 66.6%, #7bade2 66.6% 83.3%, #5049cc 83.3% 100%);
+    --flag-d: linear-gradient(135deg, #078d70, #26ceaa, #98e8c1, #ffffff, #7bade2, #5049cc);
+    --flag-nav-bg: linear-gradient(90deg, rgba(7, 141, 112, 0.16) 0%, rgba(38, 206, 170, 0.18) 40%, rgba(123, 173, 226, 0.18) 75%, transparent 96%);
+    --flag-glow: rgba(7, 141, 112, 0.45);
+    --flag-pip-glow: rgba(59, 76, 192, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #078d70;
+    --flag-h2: #0e9e82;
+    --flag-h3: #3b6ca8;
+    --flag-h4: #3b4cc0;
+    --flag-link: #078d70;
+    --flag-link-hover: #3b4cc0;
+    --flag-link-bg: linear-gradient(90deg, rgba(7, 141, 112, 0.14), rgba(38, 206, 170, 0.16), rgba(80, 73, 204, 0.14));
+    --flag-code: #3b4cc0;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #050a0c;
+    --flag-ring-1: #078d70;
+    --flag-ring-2: #26ceaa;
+    --flag-ring-3: #7bade2;
+    --flag-ring-4: #5049cc;
+}
+
+[data-theme="genderfluid"] {
+    --bg-main: #09060d;
+    --bg-sidebar: rgba(15, 10, 22, 0.90);
+    --bg-workspace: rgba(10, 7, 15, 0.34);
+    --bg-panel: rgba(18, 12, 27, 0.86);
+    --bg-elevated: #160f22;
+    --bg-hover: #231836;
+    --bg-sunken: #0c0812;
+    --fg-main: #f7f0fa;
+    --fg-muted: #ae94c4;
+    --accent: #ff75a2;
+    --accent-hover: #6e7bff;
+    --accent-dim: rgba(255, 117, 162, 0.17);
+    --accent-red: #be18d6;
+    --border: #32204a;
+    --border-bright: #583982;
+    --edge-hi: #472d69;
+    --edge-lo: #040307;
+    --destructive: #ff5478;
+    --flag-v: linear-gradient(180deg, #ff75a2 0%, #ffffff 25%, #be18d6 50%, #1a1a1a 75%, #333ebd 100%);
+    --flag-h: linear-gradient(90deg, #ff75a2 0%, #ffffff 25%, #be18d6 50%, #1a1a1a 75%, #333ebd 100%);
+    --flag-h-bars: linear-gradient(90deg, #ff75a2 0% 20%, #ffffff 20% 40%, #be18d6 40% 60%, #1a1a1a 60% 80%, #333ebd 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ff75a2 0% 20%, #ffffff 20% 40%, #be18d6 40% 60%, #1a1a1a 60% 80%, #333ebd 80% 100%);
+    --flag-d: linear-gradient(135deg, #ff75a2 0%, #ffffff 30%, #be18d6 60%, #333ebd 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 117, 162, 0.22) 0%, rgba(190, 24, 214, 0.18) 45%, rgba(51, 62, 189, 0.20) 78%, transparent 96%);
+    --flag-glow: rgba(255, 117, 162, 0.55);
+    --flag-pip-glow: rgba(190, 24, 214, 0.75);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #ff75a2;
+    --flag-h2: #ffffff;
+    --flag-h3: #db69eb;
+    --flag-h4: #7b87ff;
+    --flag-link: #ff75a2;
+    --flag-link-hover: #7b87ff;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 117, 162, 0.18), rgba(190, 24, 214, 0.18), rgba(51, 62, 189, 0.18));
+    --flag-code: #db69eb;
+    --flag-code-border: #5a2c6b;
+    --flag-toast-fg: #09060d;
+    --flag-ring-1: #ff75a2;
+    --flag-ring-2: #ffffff;
+    --flag-ring-3: #be18d6;
+    --flag-ring-4: #6e7bff;
+}
+
+[data-theme="genderfluid-light"] {
+    --bg-main: #f4effa;
+    --bg-sidebar: rgba(238, 230, 247, 0.92);
+    --bg-workspace: rgba(247, 242, 252, 0.42);
+    --bg-panel: rgba(242, 236, 250, 0.90);
+    --bg-elevated: #eadff5;
+    --bg-hover: #ded0ed;
+    --bg-sunken: #ffffff;
+    --fg-main: #22182e;
+    --fg-muted: #5f4f73;
+    --accent: #c9386b;
+    --accent-hover: #333ebd;
+    --accent-dim: rgba(201, 56, 107, 0.14);
+    --accent-red: #be18d6;
+    --border: #c8b6db;
+    --border-bright: #9378b0;
+    --edge-hi: #ffffff;
+    --edge-lo: #81659e;
+    --destructive: #c42d4c;
+    --flag-v: linear-gradient(180deg, #ff75a2 0%, #ffffff 25%, #be18d6 50%, #1a1a1a 75%, #333ebd 100%);
+    --flag-h: linear-gradient(90deg, #ff75a2 0%, #ffffff 25%, #be18d6 50%, #1a1a1a 75%, #333ebd 100%);
+    --flag-h-bars: linear-gradient(90deg, #ff75a2 0% 20%, #ffffff 20% 40%, #be18d6 40% 60%, #1a1a1a 60% 80%, #333ebd 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ff75a2 0% 20%, #ffffff 20% 40%, #be18d6 40% 60%, #1a1a1a 60% 80%, #333ebd 80% 100%);
+    --flag-d: linear-gradient(135deg, #ff75a2 0%, #ffffff 30%, #be18d6 60%, #333ebd 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 117, 162, 0.22) 0%, rgba(190, 24, 214, 0.14) 45%, rgba(51, 62, 189, 0.14) 78%, transparent 96%);
+    --flag-glow: rgba(201, 56, 107, 0.45);
+    --flag-pip-glow: rgba(190, 24, 214, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #c9386b;
+    --flag-h2: #9e14b3;
+    --flag-h3: #333ebd;
+    --flag-h4: #c9386b;
+    --flag-link: #c9386b;
+    --flag-link-hover: #333ebd;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 117, 162, 0.18), rgba(190, 24, 214, 0.12), rgba(51, 62, 189, 0.14));
+    --flag-code: #9e14b3;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #ffffff;
+    --flag-ring-1: #ff75a2;
+    --flag-ring-2: #be18d6;
+    --flag-ring-3: #333ebd;
+    --flag-ring-4: #ff75a2;
+}
+
+[data-theme="genderqueer"] {
+    --bg-main: #080908;
+    --bg-sidebar: rgba(14, 15, 13, 0.90);
+    --bg-workspace: rgba(9, 11, 9, 0.34);
+    --bg-panel: rgba(17, 19, 16, 0.86);
+    --bg-elevated: #141713;
+    --bg-hover: #20241e;
+    --bg-sunken: #0a0c0a;
+    --fg-main: #f2f5f0;
+    --fg-muted: #a2aba0;
+    --accent: #b57edc;
+    --accent-hover: #7dc949;
+    --accent-dim: rgba(181, 126, 220, 0.18);
+    --accent-red: #7dc949;
+    --border: #2a3028;
+    --border-bright: #4b5747;
+    --edge-hi: #3c4539;
+    --edge-lo: #040504;
+    --destructive: #de5b6b;
+    --flag-v: linear-gradient(180deg, #b57edc 0%, #ffffff 50%, #4a8123 100%);
+    --flag-h: linear-gradient(90deg, #b57edc 0%, #ffffff 50%, #4a8123 100%);
+    --flag-h-bars: linear-gradient(90deg, #b57edc 0% 33.3%, #ffffff 33.3% 66.6%, #4a8123 66.6% 100%);
+    --flag-v-bars: linear-gradient(180deg, #b57edc 0% 33.3%, #ffffff 33.3% 66.6%, #4a8123 66.6% 100%);
+    --flag-d: linear-gradient(135deg, #b57edc 0%, #ffffff 50%, #4a8123 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(181, 126, 220, 0.22) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(74, 129, 35, 0.20) 78%, transparent 96%);
+    --flag-glow: rgba(181, 126, 220, 0.55);
+    --flag-pip-glow: rgba(125, 201, 73, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #b57edc;
+    --flag-h2: #ffffff;
+    --flag-h3: #7dc949;
+    --flag-h4: #b57edc;
+    --flag-link: #b57edc;
+    --flag-link-hover: #7dc949;
+    --flag-link-bg: linear-gradient(90deg, rgba(181, 126, 220, 0.18), rgba(255, 255, 255, 0.12), rgba(74, 129, 35, 0.18));
+    --flag-code: #7dc949;
+    --flag-code-border: #385229;
+    --flag-toast-fg: #080908;
+    --flag-ring-1: #b57edc;
+    --flag-ring-2: #ffffff;
+    --flag-ring-3: #7dc949;
+    --flag-ring-4: #b57edc;
+}
+
+[data-theme="genderqueer-light"] {
+    --bg-main: #f1f0f4;
+    --bg-sidebar: rgba(235, 232, 240, 0.92);
+    --bg-workspace: rgba(245, 244, 248, 0.42);
+    --bg-panel: rgba(240, 238, 244, 0.90);
+    --bg-elevated: #e5e2ec;
+    --bg-hover: #d8d3e3;
+    --bg-sunken: #ffffff;
+    --fg-main: #1e1d24;
+    --fg-muted: #5b5866;
+    --accent: #7e42a8;
+    --accent-hover: #3c6e18;
+    --accent-dim: rgba(126, 66, 168, 0.14);
+    --accent-red: #4a8123;
+    --border: #c1bcc9;
+    --border-bright: #8c8599;
+    --edge-hi: #ffffff;
+    --edge-lo: #7a7387;
+    --destructive: #b8394a;
+    --flag-v: linear-gradient(180deg, #b57edc 0%, #ffffff 50%, #4a8123 100%);
+    --flag-h: linear-gradient(90deg, #b57edc 0%, #ffffff 50%, #4a8123 100%);
+    --flag-h-bars: linear-gradient(90deg, #b57edc 0% 33.3%, #ffffff 33.3% 66.6%, #4a8123 66.6% 100%);
+    --flag-v-bars: linear-gradient(180deg, #b57edc 0% 33.3%, #ffffff 33.3% 66.6%, #4a8123 66.6% 100%);
+    --flag-d: linear-gradient(135deg, #b57edc 0%, #ffffff 50%, #4a8123 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(181, 126, 220, 0.20) 0%, rgba(255, 255, 255, 0.28) 48%, rgba(74, 129, 35, 0.16) 78%, transparent 96%);
+    --flag-glow: rgba(126, 66, 168, 0.45);
+    --flag-pip-glow: rgba(60, 110, 24, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #7e42a8;
+    --flag-h2: #4f4b59;
+    --flag-h3: #3c6e18;
+    --flag-h4: #7e42a8;
+    --flag-link: #7e42a8;
+    --flag-link-hover: #3c6e18;
+    --flag-link-bg: linear-gradient(90deg, rgba(181, 126, 220, 0.18), rgba(74, 129, 35, 0.14));
+    --flag-code: #3c6e18;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #080908;
+    --flag-ring-1: #b57edc;
+    --flag-ring-2: #4a8123;
+    --flag-ring-3: #b57edc;
+    --flag-ring-4: #4a8123;
+}
+
+[data-theme="agender"] {
+    --bg-main: #070808;
+    --bg-sidebar: rgba(13, 15, 14, 0.90);
+    --bg-workspace: rgba(9, 10, 9, 0.34);
+    --bg-panel: rgba(16, 19, 17, 0.86);
+    --bg-elevated: #141715;
+    --bg-hover: #1f2420;
+    --bg-sunken: #0a0c0a;
+    --fg-main: #f2f5f2;
+    --fg-muted: #9da6a0;
+    --accent: #b7f684;
+    --accent-hover: #ffffff;
+    --accent-dim: rgba(183, 246, 132, 0.16);
+    --accent-red: #bcc4c7;
+    --border: #282e29;
+    --border-bright: #465248;
+    --edge-hi: #38423a;
+    --edge-lo: #030403;
+    --destructive: #e05c65;
+    --flag-v: linear-gradient(180deg, #1a1a1a 0%, #bcc4c7 20%, #ffffff 36%, #b7f684 50%, #ffffff 64%, #bcc4c7 80%, #1a1a1a 100%);
+    --flag-h: linear-gradient(90deg, #1a1a1a 0%, #bcc4c7 20%, #ffffff 36%, #b7f684 50%, #ffffff 64%, #bcc4c7 80%, #1a1a1a 100%);
+    --flag-h-bars: linear-gradient(90deg, #1a1a1a 0% 14.2%, #bcc4c7 14.2% 28.5%, #ffffff 28.5% 42.8%, #b7f684 42.8% 57.1%, #ffffff 57.1% 71.4%, #bcc4c7 71.4% 85.7%, #1a1a1a 85.7% 100%);
+    --flag-v-bars: linear-gradient(180deg, #1a1a1a 0% 14.2%, #bcc4c7 14.2% 28.5%, #ffffff 28.5% 42.8%, #b7f684 42.8% 57.1%, #ffffff 57.1% 71.4%, #bcc4c7 71.4% 85.7%, #1a1a1a 85.7% 100%);
+    --flag-d: linear-gradient(135deg, #2d302e 0%, #bcc4c7 25%, #ffffff 42%, #b7f684 55%, #ffffff 72%, #bcc4c7 88%, #2d302e 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(188, 196, 199, 0.16) 0%, rgba(255, 255, 255, 0.12) 35%, rgba(183, 246, 132, 0.20) 68%, transparent 96%);
+    --flag-glow: rgba(183, 246, 132, 0.55);
+    --flag-pip-glow: rgba(183, 246, 132, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #b7f684;
+    --flag-h2: #ffffff;
+    --flag-h3: #bcc4c7;
+    --flag-h4: #b7f684;
+    --flag-link: #b7f684;
+    --flag-link-hover: #ffffff;
+    --flag-link-bg: linear-gradient(90deg, rgba(188, 196, 199, 0.14), rgba(183, 246, 132, 0.18));
+    --flag-code: #b7f684;
+    --flag-code-border: #3a522e;
+    --flag-toast-fg: #070808;
+    --flag-ring-1: #bcc4c7;
+    --flag-ring-2: #ffffff;
+    --flag-ring-3: #b7f684;
+    --flag-ring-4: #bcc4c7;
+}
+
+[data-theme="agender-light"] {
+    --bg-main: #eef2ef;
+    --bg-sidebar: rgba(230, 237, 232, 0.92);
+    --bg-workspace: rgba(243, 246, 244, 0.42);
+    --bg-panel: rgba(236, 242, 238, 0.90);
+    --bg-elevated: #dfe8e1;
+    --bg-hover: #d0ddd3;
+    --bg-sunken: #ffffff;
+    --fg-main: #191f1a;
+    --fg-muted: #535e55;
+    --accent: #3e8514;
+    --accent-hover: #566158;
+    --accent-dim: rgba(62, 133, 20, 0.14);
+    --accent-red: #4f5951;
+    --border: #b7c4ba;
+    --border-bright: #809485;
+    --edge-hi: #ffffff;
+    --edge-lo: #6e8273;
+    --destructive: #b83942;
+    --flag-v: linear-gradient(180deg, #1a1a1a 0%, #9fa8a3 20%, #ffffff 36%, #7fd14b 50%, #ffffff 64%, #9fa8a3 80%, #1a1a1a 100%);
+    --flag-h: linear-gradient(90deg, #1a1a1a 0%, #9fa8a3 20%, #ffffff 36%, #7fd14b 50%, #ffffff 64%, #9fa8a3 80%, #1a1a1a 100%);
+    --flag-h-bars: linear-gradient(90deg, #1a1a1a 0% 14.2%, #9fa8a3 14.2% 28.5%, #ffffff 28.5% 42.8%, #7fd14b 42.8% 57.1%, #ffffff 57.1% 71.4%, #9fa8a3 71.4% 85.7%, #1a1a1a 85.7% 100%);
+    --flag-v-bars: linear-gradient(180deg, #1a1a1a 0% 14.2%, #9fa8a3 14.2% 28.5%, #ffffff 28.5% 42.8%, #7fd14b 42.8% 57.1%, #ffffff 57.1% 71.4%, #9fa8a3 71.4% 85.7%, #1a1a1a 85.7% 100%);
+    --flag-d: linear-gradient(135deg, #2d302e 0%, #9fa8a3 25%, #ffffff 42%, #7fd14b 55%, #ffffff 72%, #9fa8a3 88%, #2d302e 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(159, 168, 163, 0.20) 0%, rgba(255, 255, 255, 0.28) 35%, rgba(127, 209, 75, 0.22) 68%, transparent 96%);
+    --flag-glow: rgba(62, 133, 20, 0.45);
+    --flag-pip-glow: rgba(62, 133, 20, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #3e8514;
+    --flag-h2: #4f5951;
+    --flag-h3: #191f1a;
+    --flag-h4: #3e8514;
+    --flag-link: #3e8514;
+    --flag-link-hover: #2d362e;
+    --flag-link-bg: linear-gradient(90deg, rgba(159, 168, 163, 0.18), rgba(127, 209, 75, 0.20));
+    --flag-code: #3e8514;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #070808;
+    --flag-ring-1: #4f5951;
+    --flag-ring-2: #7fd14b;
+    --flag-ring-3: #2d302e;
+    --flag-ring-4: #7fd14b;
+}
+
+[data-theme="intersex"] {
+    --bg-main: #09070b;
+    --bg-sidebar: rgba(15, 12, 18, 0.90);
+    --bg-workspace: rgba(11, 9, 13, 0.34);
+    --bg-panel: rgba(19, 15, 23, 0.86);
+    --bg-elevated: #18131d;
+    --bg-hover: #251d2e;
+    --bg-sunken: #0c090f;
+    --fg-main: #faf5eb;
+    --fg-muted: #b5a6bd;
+    --accent: #ffd800;
+    --accent-hover: #c46bff;
+    --accent-dim: rgba(255, 216, 0, 0.17);
+    --accent-red: #9c3de0;
+    --border: #362942;
+    --border-bright: #5e4675;
+    --edge-hi: #4c385e;
+    --edge-lo: #050406;
+    --destructive: #eb596e;
+    --flag-v: linear-gradient(180deg, #ffd800 0%, #9c3de0 50%, #ffd800 100%);
+    --flag-h: linear-gradient(90deg, #ffd800 0%, #9c3de0 50%, #ffd800 100%);
+    --flag-h-bars: linear-gradient(90deg, #ffd800 0% 35%, #9c3de0 35% 65%, #ffd800 65% 100%);
+    --flag-v-bars: linear-gradient(180deg, #ffd800 0% 35%, #9c3de0 35% 65%, #ffd800 65% 100%);
+    --flag-d: linear-gradient(135deg, #ffd800 0%, #9c3de0 50%, #ffd800 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 216, 0, 0.20) 0%, rgba(156, 61, 224, 0.20) 55%, transparent 96%);
+    --flag-glow: rgba(255, 216, 0, 0.55);
+    --flag-pip-glow: rgba(156, 61, 224, 0.75);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #ffd800;
+    --flag-h2: #c46bff;
+    --flag-h3: #ffe866;
+    --flag-h4: #c46bff;
+    --flag-link: #ffd800;
+    --flag-link-hover: #c46bff;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 216, 0, 0.16), rgba(156, 61, 224, 0.20));
+    --flag-code: #c46bff;
+    --flag-code-border: #553073;
+    --flag-toast-fg: #09070b;
+    --flag-ring-1: #ffd800;
+    --flag-ring-2: #9c3de0;
+    --flag-ring-3: #ffd800;
+    --flag-ring-4: #c46bff;
+}
+
+[data-theme="intersex-light"] {
+    --bg-main: #faf6e8;
+    --bg-sidebar: rgba(247, 241, 220, 0.92);
+    --bg-workspace: rgba(252, 249, 237, 0.42);
+    --bg-panel: rgba(249, 244, 228, 0.90);
+    --bg-elevated: #f2ebd2;
+    --bg-hover: #e8dec0;
+    --bg-sunken: #ffffff;
+    --fg-main: #241b2b;
+    --fg-muted: #63546e;
+    --accent: #7902aa;
+    --accent-hover: #b58c00;
+    --accent-dim: rgba(121, 2, 170, 0.14);
+    --accent-red: #7902aa;
+    --border: #d6caa6;
+    --border-bright: #a39162;
+    --edge-hi: #ffffff;
+    --edge-lo: #917e4f;
+    --destructive: #bf3246;
+    --flag-v: linear-gradient(180deg, #e0b800 0%, #7902aa 50%, #e0b800 100%);
+    --flag-h: linear-gradient(90deg, #e0b800 0%, #7902aa 50%, #e0b800 100%);
+    --flag-h-bars: linear-gradient(90deg, #e0b800 0% 35%, #7902aa 35% 65%, #e0b800 65% 100%);
+    --flag-v-bars: linear-gradient(180deg, #e0b800 0% 35%, #7902aa 35% 65%, #e0b800 65% 100%);
+    --flag-d: linear-gradient(135deg, #e0b800 0%, #7902aa 50%, #e0b800 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(255, 216, 0, 0.24) 0%, rgba(121, 2, 170, 0.16) 55%, transparent 96%);
+    --flag-glow: rgba(121, 2, 170, 0.45);
+    --flag-pip-glow: rgba(121, 2, 170, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #7902aa;
+    --flag-h2: #9e7800;
+    --flag-h3: #7902aa;
+    --flag-h4: #9e7800;
+    --flag-link: #7902aa;
+    --flag-link-hover: #9e7800;
+    --flag-link-bg: linear-gradient(90deg, rgba(255, 216, 0, 0.22), rgba(121, 2, 170, 0.14));
+    --flag-code: #7902aa;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #ffffff;
+    --flag-ring-1: #e0b800;
+    --flag-ring-2: #7902aa;
+    --flag-ring-3: #e0b800;
+    --flag-ring-4: #7902aa;
+}
+
+[data-theme="omni"] {
+    --bg-main: #07050c;
+    --bg-sidebar: rgba(12, 8, 22, 0.90);
+    --bg-workspace: rgba(9, 6, 16, 0.34);
+    --bg-panel: rgba(16, 10, 28, 0.86);
+    --bg-elevated: #140d24;
+    --bg-hover: #20153b;
+    --bg-sunken: #0a0712;
+    --fg-main: #f6f0fa;
+    --fg-muted: #a896c7;
+    --accent: #fe9ace;
+    --accent-hover: #8ea6ff;
+    --accent-dim: rgba(254, 154, 206, 0.18);
+    --accent-red: #ff53bf;
+    --border: #2e1e52;
+    --border-bright: #543794;
+    --edge-hi: #422b75;
+    --edge-lo: #030206;
+    --destructive: #ff4f7a;
+    --flag-v: linear-gradient(180deg, #fe9ace 0%, #ff53bf 25%, #200044 50%, #6760fe 75%, #8ea6ff 100%);
+    --flag-h: linear-gradient(90deg, #fe9ace 0%, #ff53bf 25%, #200044 50%, #6760fe 75%, #8ea6ff 100%);
+    --flag-h-bars: linear-gradient(90deg, #fe9ace 0% 20%, #ff53bf 20% 40%, #200044 40% 60%, #6760fe 60% 80%, #8ea6ff 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #fe9ace 0% 20%, #ff53bf 20% 40%, #200044 40% 60%, #6760fe 60% 80%, #8ea6ff 80% 100%);
+    --flag-d: linear-gradient(135deg, #fe9ace 0%, #ff53bf 30%, #6760fe 70%, #8ea6ff 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(254, 154, 206, 0.22) 0%, rgba(255, 83, 191, 0.18) 38%, rgba(103, 96, 254, 0.18) 72%, transparent 96%);
+    --flag-glow: rgba(254, 154, 206, 0.55);
+    --flag-pip-glow: rgba(142, 166, 255, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #fe9ace;
+    --flag-h2: #ff53bf;
+    --flag-h3: #8ea6ff;
+    --flag-h4: #6760fe;
+    --flag-link: #8ea6ff;
+    --flag-link-hover: #fe9ace;
+    --flag-link-bg: linear-gradient(90deg, rgba(254, 154, 206, 0.16), rgba(255, 83, 191, 0.16), rgba(103, 96, 254, 0.18));
+    --flag-code: #fe9ace;
+    --flag-code-border: #4d2e70;
+    --flag-toast-fg: #07050c;
+    --flag-ring-1: #fe9ace;
+    --flag-ring-2: #ff53bf;
+    --flag-ring-3: #6760fe;
+    --flag-ring-4: #8ea6ff;
+}
+
+[data-theme="omni-light"] {
+    --bg-main: #f4effa;
+    --bg-sidebar: rgba(237, 230, 247, 0.92);
+    --bg-workspace: rgba(247, 243, 252, 0.42);
+    --bg-panel: rgba(242, 237, 250, 0.90);
+    --bg-elevated: #e8dff5;
+    --bg-hover: #dbd0ed;
+    --bg-sunken: #ffffff;
+    --fg-main: #201433;
+    --fg-muted: #5c4b7a;
+    --accent: #c9288e;
+    --accent-hover: #433be0;
+    --accent-dim: rgba(201, 40, 142, 0.14);
+    --accent-red: #ff53bf;
+    --border: #c7b6de;
+    --border-bright: #9176b8;
+    --edge-hi: #ffffff;
+    --edge-lo: #7d62a6;
+    --destructive: #c42b52;
+    --flag-v: linear-gradient(180deg, #fe9ace 0%, #ff53bf 25%, #200044 50%, #6760fe 75%, #8ea6ff 100%);
+    --flag-h: linear-gradient(90deg, #fe9ace 0%, #ff53bf 25%, #200044 50%, #6760fe 75%, #8ea6ff 100%);
+    --flag-h-bars: linear-gradient(90deg, #fe9ace 0% 20%, #ff53bf 20% 40%, #200044 40% 60%, #6760fe 60% 80%, #8ea6ff 80% 100%);
+    --flag-v-bars: linear-gradient(180deg, #fe9ace 0% 20%, #ff53bf 20% 40%, #200044 40% 60%, #6760fe 60% 80%, #8ea6ff 80% 100%);
+    --flag-d: linear-gradient(135deg, #fe9ace 0%, #ff53bf 30%, #6760fe 70%, #8ea6ff 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(254, 154, 206, 0.24) 0%, rgba(255, 83, 191, 0.16) 38%, rgba(103, 96, 254, 0.16) 72%, transparent 96%);
+    --flag-glow: rgba(201, 40, 142, 0.45);
+    --flag-pip-glow: rgba(67, 59, 224, 0.60);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #c9288e;
+    --flag-h2: #8a2468;
+    --flag-h3: #433be0;
+    --flag-h4: #c9288e;
+    --flag-link: #433be0;
+    --flag-link-hover: #c9288e;
+    --flag-link-bg: linear-gradient(90deg, rgba(254, 154, 206, 0.20), rgba(103, 96, 254, 0.14));
+    --flag-code: #c9288e;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #ffffff;
+    --flag-ring-1: #e063af;
+    --flag-ring-2: #ff53bf;
+    --flag-ring-3: #6760fe;
+    --flag-ring-4: #8ea6ff;
+}
+
+[data-theme="devicals"] {
+    --bg-main: #06050b;
+    --bg-sidebar: rgba(12, 9, 20, 0.90);
+    --bg-workspace: rgba(8, 6, 15, 0.34);
+    --bg-panel: rgba(16, 12, 26, 0.86);
+    --bg-elevated: #130f20;
+    --bg-hover: #1f1833;
+    --bg-sunken: #090710;
+    --fg-main: #f4f2f8;
+    --fg-muted: #a39eb0;
+    --accent: #b86ef0;
+    --accent-hover: #fcf434;
+    --accent-dim: rgba(184, 110, 240, 0.18);
+    --accent-red: #62aedc;
+    --border: #2c2342;
+    --border-bright: #4e3d73;
+    --edge-hi: #3e305c;
+    --edge-lo: #030206;
+    --destructive: #f05975;
+    --flag-v: linear-gradient(180deg, #9c4dcc 0%, #b86ef0 26%, #fcf434 50%, #ffffff 64%, #62aedc 82%, #2a3b6e 100%);
+    --flag-h: linear-gradient(90deg, #9c4dcc 0%, #b86ef0 26%, #fcf434 50%, #ffffff 64%, #62aedc 82%, #2a3b6e 100%);
+    --flag-h-bars: linear-gradient(90deg, #1b1726 0% 10%, #a3a0b5 10% 22%, #9c4dcc 22% 46%, #fcf434 46% 60%, #ffffff 60% 72%, #62aedc 72% 86%, #2a3b6e 86% 100%);
+    --flag-v-bars: linear-gradient(180deg, #1b1726 0% 10%, #a3a0b5 10% 22%, #9c4dcc 22% 46%, #fcf434 46% 60%, #ffffff 60% 72%, #62aedc 72% 86%, #2a3b6e 86% 100%);
+    --flag-d: linear-gradient(135deg, #9c4dcc 0%, #b86ef0 30%, #fcf434 56%, #ffffff 70%, #62aedc 86%, #2a3b6e 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(156, 77, 204, 0.24) 0%, rgba(184, 110, 240, 0.18) 40%, rgba(252, 244, 52, 0.10) 68%, rgba(98, 174, 220, 0.14) 86%, transparent 98%);
+    --flag-glow: rgba(184, 110, 240, 0.65);
+    --flag-pip-glow: rgba(252, 244, 52, 0.70);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #b86ef0;
+    --flag-h2: #fcf434;
+    --flag-h3: #ffffff;
+    --flag-h4: #62aedc;
+    --flag-link: #c58aff;
+    --flag-link-hover: #fcf434;
+    --flag-link-bg: linear-gradient(90deg, rgba(156, 77, 204, 0.20), rgba(252, 244, 52, 0.12), rgba(98, 174, 220, 0.16));
+    --flag-code: #c58aff;
+    --flag-code-border: #4a3566;
+    --flag-toast-fg: #06050b;
+    --flag-ring-1: #9c4dcc;
+    --flag-ring-2: #fcf434;
+    --flag-ring-3: #ffffff;
+    --flag-ring-4: #62aedc;
+}
+
+[data-theme="devicals-light"] {
+    --bg-main: #f1edf7;
+    --bg-sidebar: rgba(234, 228, 243, 0.92);
+    --bg-workspace: rgba(244, 241, 250, 0.42);
+    --bg-panel: rgba(239, 234, 247, 0.90);
+    --bg-elevated: #e5def2;
+    --bg-hover: #d8cee8;
+    --bg-sunken: #ffffff;
+    --fg-main: #1c1726;
+    --fg-muted: #5c546b;
+    --accent: #7e22ce;
+    --accent-hover: #1d6fa3;
+    --accent-dim: rgba(126, 34, 206, 0.14);
+    --accent-red: #b86e00;
+    --border: #c4b8d9;
+    --border-bright: #8c7ca8;
+    --edge-hi: #ffffff;
+    --edge-lo: #786894;
+    --destructive: #bd334a;
+    --flag-v: linear-gradient(180deg, #7e22ce 0%, #9c4dcc 28%, #d4b800 52%, #ffffff 64%, #3c8ec4 82%, #203856 100%);
+    --flag-h: linear-gradient(90deg, #7e22ce 0%, #9c4dcc 28%, #d4b800 52%, #ffffff 64%, #3c8ec4 82%, #203856 100%);
+    --flag-h-bars: linear-gradient(90deg, #24202e 0% 10%, #8c8799 10% 22%, #7e22ce 22% 46%, #d4b800 46% 60%, #ffffff 60% 72%, #3c8ec4 72% 86%, #203856 86% 100%);
+    --flag-v-bars: linear-gradient(180deg, #24202e 0% 10%, #8c8799 10% 22%, #7e22ce 22% 46%, #d4b800 46% 60%, #ffffff 60% 72%, #3c8ec4 72% 86%, #203856 86% 100%);
+    --flag-d: linear-gradient(135deg, #7e22ce 0%, #9c4dcc 30%, #d4b800 56%, #ffffff 70%, #3c8ec4 86%, #203856 100%);
+    --flag-nav-bg: linear-gradient(90deg, rgba(126, 34, 206, 0.18) 0%, rgba(156, 77, 204, 0.14) 40%, rgba(212, 184, 0, 0.14) 68%, rgba(60, 142, 196, 0.14) 86%, transparent 98%);
+    --flag-glow: rgba(126, 34, 206, 0.50);
+    --flag-pip-glow: rgba(29, 111, 163, 0.65);
+    --flag-active-fg: var(--accent);
+    --flag-h1: #7e22ce;
+    --flag-h2: #9e7a00;
+    --flag-h3: #1c1726;
+    --flag-h4: #1d6fa3;
+    --flag-link: #7e22ce;
+    --flag-link-hover: #1d6fa3;
+    --flag-link-bg: linear-gradient(90deg, rgba(126, 34, 206, 0.14), rgba(212, 184, 0, 0.16), rgba(60, 142, 196, 0.14));
+    --flag-code: #7e22ce;
+    --flag-code-border: var(--border);
+    --flag-toast-fg: #ffffff;
+    --flag-ring-1: #7e22ce;
+    --flag-ring-2: #d4b800;
+    --flag-ring-3: #5c546b;
+    --flag-ring-4: #3c8ec4;
 }
 
 * {
@@ -996,6 +2320,243 @@ select.ui-input {
     border-color: var(--accent);
 }
 
+.cselect-native {
+    display: none !important;
+}
+
+.cselect {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin-bottom: 0;
+    font-family: var(--font-ui);
+}
+
+.ui-input + .cselect {
+    margin-bottom: 14px;
+}
+
+.cselect.cselect--inline {
+    display: inline-block;
+    width: auto;
+    min-width: 115px;
+}
+
+.cselect-trigger {
+    width: 100%;
+    min-height: 34px;
+    background: var(--bg-sunken);
+    border-top: 1px solid var(--edge-lo);
+    border-left: 1px solid var(--edge-lo);
+    border-right: 1px solid var(--edge-hi);
+    border-bottom: 1px solid var(--edge-hi);
+    color: var(--fg-main);
+    padding: 6px 10px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.35;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    outline: none;
+    transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cselect-trigger:hover,
+.cselect-trigger:focus-visible,
+.cselect-trigger.is-open {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+    color: var(--fg-main);
+}
+
+.cselect-trigger.is-open {
+    box-shadow: 0 0 12px var(--accent-dim);
+}
+
+.cselect-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cselect-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fg-muted);
+    flex-shrink: 0;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.14s ease;
+}
+
+.cselect-trigger:hover .cselect-arrow,
+.cselect-trigger.is-open .cselect-arrow {
+    color: var(--accent);
+}
+
+.cselect-trigger.is-open .cselect-arrow {
+    transform: rotate(180deg);
+}
+
+.cselect-menu {
+    position: fixed;
+    z-index: 5000;
+    background: var(--bg-elevated);
+    border-top: 2px solid var(--edge-hi);
+    border-left: 2px solid var(--edge-hi);
+    border-right: 2px solid var(--edge-lo);
+    border-bottom: 2px solid var(--edge-lo);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    transform-origin: top center;
+}
+
+.cselect-menu.cselect-menu--up {
+    transform-origin: bottom center;
+}
+
+.cselect-menu.is-open {
+    display: flex;
+    animation: cselectReveal 0.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cselect-menu.cselect-menu--up.is-open {
+    animation: cselectRevealUp 0.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cselectReveal {
+    from {
+        opacity: 0;
+        transform: translateY(-5px) scaleY(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+@keyframes cselectRevealUp {
+    from {
+        opacity: 0;
+        transform: translateY(5px) scaleY(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+.cselect-options {
+    overflow-y: auto;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.cselect-group-label {
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 0.9px;
+    color: var(--accent);
+    padding: 7px 8px 4px 8px;
+    margin-top: 4px;
+    border-top: 1px dashed var(--border-bright);
+    opacity: 0.9;
+}
+
+.cselect-group-label:first-child {
+    margin-top: 0;
+    border-top: none;
+    padding-top: 4px;
+}
+
+.cselect-option {
+    position: relative;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--fg-muted);
+    padding: 6px 10px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    outline: none;
+    overflow: hidden;
+    transition: color 0.12s ease, padding-left 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.12s ease, background 0.12s ease;
+}
+
+.cselect-option::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--accent-dim) 0%, transparent 92%);
+    opacity: 0;
+    transform: translateX(-8px);
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cselect-option:hover,
+.cselect-option.is-focused {
+    color: var(--fg-main);
+    padding-left: 14px;
+    border-color: var(--border-bright);
+}
+
+.cselect-option:hover::before,
+.cselect-option.is-focused::before {
+    opacity: 0.7;
+    transform: translateX(0);
+}
+
+.cselect-option.is-selected {
+    color: var(--accent);
+    font-weight: bold;
+    border-color: var(--accent);
+    padding-left: 14px;
+}
+
+.cselect-option.is-selected::before {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.cselect-option-pip {
+    width: 5px;
+    height: 5px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    transform: rotate(45deg) scale(0.6);
+    opacity: 0;
+    margin-left: auto;
+    flex-shrink: 0;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.cselect-option:hover .cselect-option-pip,
+.cselect-option.is-focused .cselect-option-pip {
+    opacity: 0.55;
+    transform: rotate(45deg) scale(0.85);
+}
+
+.cselect-option.is-selected .cselect-option-pip {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+}
+
 .ui-btn,
 a.ui-btn,
 button.ui-btn {
@@ -1482,285 +3043,539 @@ body > div > h1:first-child {
     color: var(--fg-main);
 }
 
-[data-theme="pride"] .sidebar,
-[data-theme="pride-light"] .sidebar {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .sidebar {
     border-right: 2px solid transparent;
-    border-image: linear-gradient(180deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%) 1;
+    border-image: var(--flag-v) 1;
 }
 
-[data-theme="pride"] .top-bar,
-[data-theme="pride-light"] .top-bar,
-[data-theme="pride"] .modal-title,
-[data-theme="pride-light"] .modal-title,
-[data-theme="pride"] .markdown-body h1,
-[data-theme="pride-light"] .markdown-body h1,
-[data-theme="pride"] .about-header,
-[data-theme="pride-light"] .about-header,
-[data-theme="pride"] .win-titlebar,
-[data-theme="pride-light"] .win-titlebar,
-[data-theme="pride"] .admin-tab-bar,
-[data-theme="pride-light"] .admin-tab-bar {
-    border-image: linear-gradient(90deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%) 1;
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) :is(.top-bar, .modal-title, .markdown-body h1, .about-header, .win-titlebar, .admin-tab-bar) {
+    border-image: var(--flag-h) 1;
 }
 
-[data-theme="pride"] .sidebar-bottom-actions,
-[data-theme="pride-light"] .sidebar-bottom-actions {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .sidebar-bottom-actions {
     border-top: 1px solid transparent;
-    border-image: linear-gradient(90deg, #ff595e 0%, #ff924c 20%, #ffca3a 40%, #52d681 60%, #4ea8de 80%, #b565f7 100%) 1;
+    border-image: var(--flag-h) 1;
 }
 
-[data-theme="pride"] .nav-indicator,
-[data-theme="pride-light"] .nav-indicator {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .nav-indicator {
     width: 3px;
-    background: linear-gradient(180deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%);
-    box-shadow: 0 0 12px rgba(255, 202, 58, 0.55);
+    background: var(--flag-v-bars);
+    box-shadow: 0 0 12px var(--flag-glow);
 }
 
-[data-theme="pride"] .reading-progress,
-[data-theme="pride-light"] .reading-progress {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .reading-progress {
     height: 3px;
 }
 
-[data-theme="pride"] .reading-progress-fill,
-[data-theme="pride-light"] .reading-progress-fill,
-[data-theme="pride"] .announcement-progress,
-[data-theme="pride-light"] .announcement-progress {
-    background: linear-gradient(90deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%);
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) :is(.reading-progress-fill, .announcement-progress) {
+    background: var(--flag-h-bars);
 }
 
-[data-theme="pride"] .nav-item::before,
-[data-theme="pride-light"] .nav-item::before {
-    background: linear-gradient(90deg, rgba(255, 89, 94, 0.20) 0%, rgba(255, 146, 76, 0.17) 20%, rgba(255, 202, 58, 0.15) 40%, rgba(82, 214, 129, 0.13) 60%, rgba(78, 168, 222, 0.10) 80%, transparent 96%);
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) :is(.nav-item::before, .cselect-option::before) {
+    background: var(--flag-nav-bg);
 }
 
-[data-theme="pride"] .nav-item.active::after,
-[data-theme="pride-light"] .nav-item.active::after {
-    background: linear-gradient(135deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7);
-    box-shadow: 0 0 8px rgba(255, 146, 76, 0.7);
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .nav-item.active {
+    color: var(--flag-active-fg);
 }
 
-[data-theme="pride"] .nav-children,
-[data-theme="pride-light"] .nav-children {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) :is(.nav-item.active::after, .cselect-option.is-selected .cselect-option-pip) {
+    background: var(--flag-d);
+    box-shadow: 0 0 8px var(--flag-pip-glow);
+}
+
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .nav-children {
     border-left: 1px solid transparent;
-    border-image: linear-gradient(180deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7) 1;
+    border-image: var(--flag-v) 1;
 }
 
-[data-theme="pride"] .markdown-body h1 { color: #ff757a; }
-[data-theme="pride"] .markdown-body h2 { color: #ffa654; }
-[data-theme="pride"] .markdown-body h3 { color: #ffe066; }
-[data-theme="pride"] .markdown-body h4 { color: #6ee7b7; }
-[data-theme="pride"] a:not(.ui-btn):not(.folder-toc-row) { color: #67b8ff !important; }
-[data-theme="pride"] a:not(.ui-btn):not(.folder-toc-row):hover {
-    color: #d094ff !important;
-    background: linear-gradient(90deg, rgba(255, 89, 94, 0.16), rgba(255, 202, 58, 0.14), rgba(82, 214, 129, 0.14), rgba(78, 168, 222, 0.16), rgba(181, 101, 247, 0.16));
-}
-[data-theme="pride"] .markdown-body code { color: #6ee7b7; border-color: #365249; }
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .markdown-body h1 { color: var(--flag-h1); }
 
-[data-theme="pride-light"] .markdown-body h1 { color: #c92a2a; }
-[data-theme="pride-light"] .markdown-body h2 { color: #c45d00; }
-[data-theme="pride-light"] .markdown-body h3 { color: #9c7400; }
-[data-theme="pride-light"] .markdown-body h4 { color: #197a49; }
-[data-theme="pride-light"] a:not(.ui-btn):not(.folder-toc-row) { color: #1a5fb4 !important; }
-[data-theme="pride-light"] a:not(.ui-btn):not(.folder-toc-row):hover {
-    color: #7928a1 !important;
-    background: linear-gradient(90deg, rgba(201, 42, 42, 0.12), rgba(217, 130, 0, 0.12), rgba(25, 122, 73, 0.12), rgba(26, 95, 180, 0.12), rgba(121, 40, 161, 0.12));
-}
-[data-theme="pride-light"] .markdown-body code { color: #197a49; }
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .markdown-body h2 { color: var(--flag-h2); }
 
-[data-theme="pride"] .markdown-body blockquote,
-[data-theme="pride-light"] .markdown-body blockquote {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .markdown-body h3 { color: var(--flag-h3); }
+
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .markdown-body h4 { color: var(--flag-h4); }
+
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) a:not(.ui-btn):not(.folder-toc-row) { color: var(--flag-link) !important; }
+
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) a:not(.ui-btn):not(.folder-toc-row):hover {
+    color: var(--flag-link-hover) !important;
+    background: var(--flag-link-bg);
+}
+
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .markdown-body code {
+    color: var(--flag-code);
+    border-color: var(--flag-code-border);
+}
+
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .markdown-body blockquote {
     border-left: 3px solid transparent;
-    border-image: linear-gradient(180deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7) 1;
+    border-image: var(--flag-v) 1;
 }
 
-[data-theme="pride"] .modal-box,
-[data-theme="pride-light"] .modal-box,
-[data-theme="pride"] .announcement-toast:not(.warning-toast),
-[data-theme="pride-light"] .announcement-toast:not(.warning-toast),
-[data-theme="pride"] .ui-btn:not(.ui-icon-del):hover,
-[data-theme="pride-light"] .ui-btn:not(.ui-icon-del):hover,
-[data-theme="pride"] .action-btn:hover,
-[data-theme="pride-light"] .action-btn:hover,
-[data-theme="pride"] .folder-toc-row:hover,
-[data-theme="pride-light"] .folder-toc-row:hover,
-[data-theme="pride"] .flat-list-item:hover,
-[data-theme="pride-light"] .flat-list-item:hover,
-[data-theme="pride"] .admin-card:hover,
-[data-theme="pride-light"] .admin-card:hover,
-[data-theme="pride"] .admin-user-card:hover,
-[data-theme="pride-light"] .admin-user-card:hover,
-[data-theme="pride"] .admin-tab-btn.active,
-[data-theme="pride-light"] .admin-tab-btn.active,
-[data-theme="pride"] .admin-tab-btn:hover,
-[data-theme="pride-light"] .admin-tab-btn:hover,
-[data-theme="pride"] .ui-input:focus,
-[data-theme="pride-light"] .ui-input:focus {
-    border-image: linear-gradient(135deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7) 1;
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) :is(
+    .modal-box,
+    .announcement-toast:not(.warning-toast),
+    .ui-btn:not(.ui-icon-del):hover,
+    .action-btn:hover,
+    .folder-toc-row:hover,
+    .flat-list-item:hover,
+    .admin-card:hover,
+    .admin-user-card:hover,
+    .admin-tab-btn.active,
+    .admin-tab-btn:hover,
+    .ui-input:focus,
+    .cselect-trigger:hover,
+    .cselect-trigger.is-open,
+    .cselect-menu,
+    .cselect-option.is-selected,
+    .cselect-option:hover
+) {
+    border-image: var(--flag-d) 1;
 }
 
-[data-theme="pride"] .ui-icon-del:hover,
-[data-theme="pride-light"] .ui-icon-del:hover,
-[data-theme="pride"] .warning-toast,
-[data-theme="pride-light"] .warning-toast {
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) :is(.ui-icon-del:hover, .warning-toast) {
     border-image: none !important;
 }
 
-[data-theme="pride"] .copy-toast,
-[data-theme="pride-light"] .copy-toast {
-    background: linear-gradient(90deg, #ff595e, #ff924c, #ffca3a, #52d681, #4ea8de, #b565f7);
-    color: #09070e;
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .copy-toast {
+    background: var(--flag-h-bars);
+    color: var(--flag-toast-fg);
 }
 
-[data-theme="pride"] .custom-cursor-ring svg path:nth-child(1),
-[data-theme="pride-light"] .custom-cursor-ring svg path:nth-child(1) { stroke: #ff595e; }
-[data-theme="pride"] .custom-cursor-ring svg path:nth-child(2),
-[data-theme="pride-light"] .custom-cursor-ring svg path:nth-child(2) { stroke: #ffca3a; }
-[data-theme="pride"] .custom-cursor-ring svg path:nth-child(3),
-[data-theme="pride-light"] .custom-cursor-ring svg path:nth-child(3) { stroke: #52d681; }
-[data-theme="pride"] .custom-cursor-ring svg path:nth-child(4),
-[data-theme="pride-light"] .custom-cursor-ring svg path:nth-child(4) { stroke: #b565f7; }
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .custom-cursor-ring svg path:nth-child(1) { stroke: var(--flag-ring-1); }
 
-[data-theme="trans"] .sidebar,
-[data-theme="trans-light"] .sidebar {
-    border-right: 2px solid transparent;
-    border-image: linear-gradient(180deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%) 1;
-}
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .custom-cursor-ring svg path:nth-child(2) { stroke: var(--flag-ring-2); }
 
-[data-theme="trans"] .top-bar,
-[data-theme="trans-light"] .top-bar,
-[data-theme="trans"] .modal-title,
-[data-theme="trans-light"] .modal-title,
-[data-theme="trans"] .markdown-body h1,
-[data-theme="trans-light"] .markdown-body h1,
-[data-theme="trans"] .about-header,
-[data-theme="trans-light"] .about-header,
-[data-theme="trans"] .win-titlebar,
-[data-theme="trans-light"] .win-titlebar,
-[data-theme="trans"] .admin-tab-bar,
-[data-theme="trans-light"] .admin-tab-bar {
-    border-image: linear-gradient(90deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%) 1;
-}
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .custom-cursor-ring svg path:nth-child(3) { stroke: var(--flag-ring-3); }
 
-[data-theme="trans"] .sidebar-bottom-actions,
-[data-theme="trans-light"] .sidebar-bottom-actions {
-    border-top: 1px solid transparent;
-    border-image: linear-gradient(90deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%) 1;
-}
-
-[data-theme="trans"] .nav-indicator,
-[data-theme="trans-light"] .nav-indicator {
-    width: 3px;
-    background: linear-gradient(180deg, #5bcefa 0% 20%, #f5a9b8 20% 40%, #ffffff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%);
-    box-shadow: 0 0 12px rgba(91, 206, 250, 0.65);
-}
-
-[data-theme="trans"] .reading-progress,
-[data-theme="trans-light"] .reading-progress {
-    height: 3px;
-}
-
-[data-theme="trans"] .reading-progress-fill,
-[data-theme="trans-light"] .reading-progress-fill,
-[data-theme="trans"] .announcement-progress,
-[data-theme="trans-light"] .announcement-progress {
-    background: linear-gradient(90deg, #5bcefa 0% 20%, #f5a9b8 20% 40%, #ffffff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80% 100%);
-}
-
-[data-theme="trans"] .nav-item::before,
-[data-theme="trans-light"] .nav-item::before {
-    background: linear-gradient(90deg, rgba(91, 206, 250, 0.22) 0%, rgba(245, 169, 184, 0.20) 35%, rgba(255, 255, 255, 0.14) 65%, transparent 96%);
-}
-
-[data-theme="trans"] .nav-item.active {
-    color: #ffffff;
-}
-
-[data-theme="trans"] .nav-item.active::after,
-[data-theme="trans-light"] .nav-item.active::after {
-    background: linear-gradient(135deg, #5bcefa 0%, #f5a9b8 50%, #ffffff 100%);
-    box-shadow: 0 0 8px rgba(245, 169, 184, 0.75);
-}
-
-[data-theme="trans"] .nav-children,
-[data-theme="trans-light"] .nav-children {
-    border-left: 1px solid transparent;
-    border-image: linear-gradient(180deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%) 1;
-}
-
-[data-theme="trans"] .markdown-body h1 { color: #5bcefa; }
-[data-theme="trans"] .markdown-body h2 { color: #f5a9b8; }
-[data-theme="trans"] .markdown-body h3 { color: #ffffff; }
-[data-theme="trans"] .markdown-body h4 { color: #5bcefa; }
-[data-theme="trans"] a:not(.ui-btn):not(.folder-toc-row) { color: #5bcefa !important; }
-[data-theme="trans"] a:not(.ui-btn):not(.folder-toc-row):hover {
-    color: #f5a9b8 !important;
-    background: linear-gradient(90deg, rgba(91, 206, 250, 0.18), rgba(245, 169, 184, 0.20), rgba(255, 255, 255, 0.14));
-}
-[data-theme="trans"] .markdown-body code { color: #f5a9b8; border-color: #4f3a4a; }
-
-[data-theme="trans-light"] .markdown-body h1 { color: #1479ab; }
-[data-theme="trans-light"] .markdown-body h2 { color: #ba496b; }
-[data-theme="trans-light"] .markdown-body h3 { color: #182533; }
-[data-theme="trans-light"] .markdown-body h4 { color: #1479ab; }
-[data-theme="trans-light"] a:not(.ui-btn):not(.folder-toc-row) { color: #1479ab !important; }
-[data-theme="trans-light"] a:not(.ui-btn):not(.folder-toc-row):hover {
-    color: #ba496b !important;
-    background: linear-gradient(90deg, rgba(91, 206, 250, 0.24), rgba(245, 169, 184, 0.28), rgba(255, 255, 255, 0.45));
-}
-[data-theme="trans-light"] .markdown-body code { color: #ba496b; }
-
-[data-theme="trans"] .markdown-body blockquote,
-[data-theme="trans-light"] .markdown-body blockquote {
-    border-left: 3px solid transparent;
-    border-image: linear-gradient(180deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%) 1;
-}
-
-[data-theme="trans"] .modal-box,
-[data-theme="trans-light"] .modal-box,
-[data-theme="trans"] .announcement-toast:not(.warning-toast),
-[data-theme="trans-light"] .announcement-toast:not(.warning-toast),
-[data-theme="trans"] .ui-btn:not(.ui-icon-del):hover,
-[data-theme="trans-light"] .ui-btn:not(.ui-icon-del):hover,
-[data-theme="trans"] .action-btn:hover,
-[data-theme="trans-light"] .action-btn:hover,
-[data-theme="trans"] .folder-toc-row:hover,
-[data-theme="trans-light"] .folder-toc-row:hover,
-[data-theme="trans"] .flat-list-item:hover,
-[data-theme="trans-light"] .flat-list-item:hover,
-[data-theme="trans"] .admin-card:hover,
-[data-theme="trans-light"] .admin-card:hover,
-[data-theme="trans"] .admin-user-card:hover,
-[data-theme="trans-light"] .admin-user-card:hover,
-[data-theme="trans"] .admin-tab-btn.active,
-[data-theme="trans-light"] .admin-tab-btn.active,
-[data-theme="trans"] .admin-tab-btn:hover,
-[data-theme="trans-light"] .admin-tab-btn:hover,
-[data-theme="trans"] .ui-input:focus,
-[data-theme="trans-light"] .ui-input:focus {
-    border-image: linear-gradient(135deg, #5bcefa 0%, #f5a9b8 30%, #ffffff 50%, #f5a9b8 70%, #5bcefa 100%) 1;
-}
-
-[data-theme="trans"] .ui-icon-del:hover,
-[data-theme="trans-light"] .ui-icon-del:hover,
-[data-theme="trans"] .warning-toast,
-[data-theme="trans-light"] .warning-toast {
-    border-image: none !important;
-}
-
-[data-theme="trans"] .copy-toast,
-[data-theme="trans-light"] .copy-toast {
-    background: linear-gradient(90deg, #5bcefa 0%, #f5a9b8 25%, #ffffff 50%, #f5a9b8 75%, #5bcefa 100%);
-    color: #060a10;
-}
-
-[data-theme="trans"] .custom-cursor-ring svg path:nth-child(1),
-[data-theme="trans-light"] .custom-cursor-ring svg path:nth-child(1) { stroke: #5bcefa; }
-[data-theme="trans"] .custom-cursor-ring svg path:nth-child(2),
-[data-theme="trans-light"] .custom-cursor-ring svg path:nth-child(2) { stroke: #f5a9b8; }
-[data-theme="trans"] .custom-cursor-ring svg path:nth-child(3),
-[data-theme="trans-light"] .custom-cursor-ring svg path:nth-child(3) { stroke: #ffffff; }
-[data-theme="trans"] .custom-cursor-ring svg path:nth-child(4),
-[data-theme="trans-light"] .custom-cursor-ring svg path:nth-child(4) { stroke: #f5a9b8; }
+:is(
+    [data-theme="pride"], [data-theme="pride-light"],
+    [data-theme="trans"], [data-theme="trans-light"],
+    [data-theme="nonbinary"], [data-theme="nonbinary-light"],
+    [data-theme="aroace"], [data-theme="aroace-light"],
+    [data-theme="aro"], [data-theme="aro-light"],
+    [data-theme="ace"], [data-theme="ace-light"],
+    [data-theme="bi"], [data-theme="bi-light"],
+    [data-theme="pan"], [data-theme="pan-light"],
+    [data-theme="lesbian"], [data-theme="lesbian-light"],
+    [data-theme="vincian"], [data-theme="vincian-light"],
+    [data-theme="genderfluid"], [data-theme="genderfluid-light"],
+    [data-theme="genderqueer"], [data-theme="genderqueer-light"],
+    [data-theme="agender"], [data-theme="agender-light"],
+    [data-theme="intersex"], [data-theme="intersex-light"],
+    [data-theme="omni"], [data-theme="omni-light"],
+    [data-theme="devicals"], [data-theme="devicals-light"]
+) .custom-cursor-ring svg path:nth-child(4) { stroke: var(--flag-ring-4); }
 
 @media (hover: none) {
     .nav-folder-open {

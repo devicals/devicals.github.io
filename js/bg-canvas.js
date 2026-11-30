@@ -18,7 +18,7 @@
             lastHovering = false;
             return false;
         }
-        lastHovering = !!target.closest('a, button, input, select, textarea, label, .nav-item, .action-btn, .folder-toc-row, .icon-btn, .latest-blog-window, .tilt-wrapper, [onclick]');
+        lastHovering = !!target.closest('a, button, input, select, textarea, label, .nav-item, .action-btn, .folder-toc-row, .icon-btn, .latest-blog-window, .tilt-wrapper, .cselect-trigger, .cselect-option, [onclick]');
         return lastHovering;
     }
 
@@ -100,6 +100,9 @@
     function resolveActiveBgTheme() {
         var attr = document.documentElement.getAttribute('data-theme');
         if (attr) return attr;
+        if (window.DevicalsTheme) {
+            return window.DevicalsTheme.getEffectiveDataTheme();
+        }
         var isDark = localStorage.getItem('dark-mode') !== 'false';
         var base = localStorage.getItem('theme') || 'primary';
         if (localStorage.getItem('seasonal-pride-themes') !== 'false') {
@@ -119,6 +122,9 @@
 
     function getThemePalettes() {
         var theme = resolveActiveBgTheme();
+        if (window.DevicalsTheme && window.DevicalsTheme.getBgPalette) {
+            return window.DevicalsTheme.getBgPalette(theme);
+        }
         if (theme === 'light') {
             return {
                 bg: '#dcd6c7',
@@ -132,118 +138,6 @@
                 starCool: '#2f586b',
                 starWhite: '#363026',
                 isLight: 1.0,
-                spectrumMode: 0.0
-            };
-        }
-        if (theme === 'pride-light') {
-            return {
-                bg: '#f0ecf5',
-                oxy: '#3b82b6',
-                oxyBright: '#197a49',
-                rust: '#c92a2a',
-                amber: '#d98200',
-                hot: '#7928a1',
-                dark: '#cfc7de',
-                starWarm: '#c92a2a',
-                starCool: '#1a5fb4',
-                starWhite: '#4c1d95',
-                isLight: 1.0,
-                spectrumMode: 1.0
-            };
-        }
-        if (theme === 'trans-light') {
-            return {
-                bg: '#e6f1fa',
-                oxy: '#3a9fd1',
-                oxyBright: '#1989bf',
-                rust: '#c96787',
-                amber: '#e089a3',
-                hot: '#ffffff',
-                dark: '#bdd3e8',
-                starWarm: '#c95679',
-                starCool: '#1989bf',
-                starWhite: '#4f6780',
-                isLight: 1.0,
-                spectrumMode: 2.0
-            };
-        }
-        if (theme === 'pride') {
-            return {
-                bg: '#08070d',
-                oxy: '#3b82f6',
-                oxyBright: '#52d681',
-                rust: '#ff595e',
-                amber: '#ffca3a',
-                hot: '#f8f4ff',
-                dark: '#040308',
-                starWarm: '#ff924c',
-                starCool: '#4ea8de',
-                starWhite: '#ffca3a',
-                isLight: 0.0,
-                spectrumMode: 1.0
-            };
-        }
-        if (theme === 'trans') {
-            return {
-                bg: '#060a10',
-                oxy: '#2c82b0',
-                oxyBright: '#5bcefa',
-                rust: '#9e526b',
-                amber: '#f5a9b8',
-                hot: '#ffffff',
-                dark: '#030508',
-                starWarm: '#f5a9b8',
-                starCool: '#5bcefa',
-                starWhite: '#ffffff',
-                isLight: 0.0,
-                spectrumMode: 2.0
-            };
-        }
-        if (theme === 'obsidian') {
-            return {
-                bg: '#05060b',
-                oxy: '#2b5e7a',
-                oxyBright: '#6bc2de',
-                rust: '#7a2f56',
-                amber: '#7b62d9',
-                hot: '#e5ddff',
-                dark: '#030307',
-                starWarm: '#e0a9d4',
-                starCool: '#9fd8ff',
-                starWhite: '#eceaff',
-                isLight: 0.0,
-                spectrumMode: 0.0
-            };
-        }
-        if (theme === 'phosphor') {
-            return {
-                bg: '#040907',
-                oxy: '#225e59',
-                oxyBright: '#61cfa8',
-                rust: '#6e5f2b',
-                amber: '#54b872',
-                hot: '#dcffe6',
-                dark: '#020503',
-                starWarm: '#d6e39d',
-                starCool: '#9ef2e2',
-                starWhite: '#dff5e6',
-                isLight: 0.0,
-                spectrumMode: 0.0
-            };
-        }
-        if (theme === 'redshift') {
-            return {
-                bg: '#080507',
-                oxy: '#294c5e',
-                oxyBright: '#6ca4bd',
-                rust: '#802730',
-                amber: '#c76840',
-                hot: '#ffe1cf',
-                dark: '#040203',
-                starWarm: '#ffb399',
-                starCool: '#9bc9e0',
-                starWhite: '#f5e4e4',
-                isLight: 0.0,
                 spectrumMode: 0.0
             };
         }

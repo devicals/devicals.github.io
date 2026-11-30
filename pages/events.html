@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>events & timezones</title>
     <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
     <style>
@@ -247,7 +248,6 @@
             color: var(--destructive);
         }
 
-        /* At-a-glance grid for Tracked Timezones inside main left area */
         .tz-people-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
@@ -256,7 +256,6 @@
             box-sizing: border-box;
         }
 
-        /* Vertical sidebar list for World Clocks */
         .tz-clocks-sidebar {
             display: flex;
             flex-direction: column;
@@ -530,7 +529,6 @@
             white-space: nowrap;
         }
 
-        /* Structured Modal & Preview Styles */
         .modal {
             display: none;
             position: fixed;
@@ -724,7 +722,6 @@
             <button id="notif-btn" class="ui-btn" style="width:auto; margin:0; padding:4px 10px;" onclick="requestNotifPermission()">enable</button>
         </div>
 
-        <!-- Bulk Edit Drawers (for power-user batch editing) -->
         <div id="edit-event-box" style="display:none; background:var(--bg-hover); border:1px solid var(--border); padding:20px; margin-bottom:28px;">
             <div style="font-size:12px; font-family:var(--font-ui); color:var(--accent); margin-bottom:8px; font-weight:bold;">
                 bulk edit events
@@ -809,7 +806,6 @@
         </div>
     </div>
 
-    <!-- Event Add / Edit Modal -->
     <div id="event-modal" class="modal" onclick="if(event.target===this) closeEventModal()">
         <div class="modal-box">
             <div class="modal-title">
@@ -849,7 +845,6 @@
         </div>
     </div>
 
-    <!-- Birthday Add / Edit Modal -->
     <div id="edit-birthday-modal" class="modal" onclick="if(event.target===this) closeEditBirthdayModal()">
         <div class="modal-box">
             <div class="modal-title">
@@ -887,7 +882,6 @@
         </div>
     </div>
 
-    <!-- World Clock Add / Edit Modal -->
     <div id="clock-modal" class="modal" onclick="if(event.target===this) closeClockModal()">
         <div class="modal-box">
             <div class="modal-title">
@@ -918,7 +912,6 @@
         </div>
     </div>
 
-    <!-- Tracked Person Add / Edit Modal -->
     <div id="person-modal" class="modal" onclick="if(event.target===this) closePersonModal()">
         <div class="modal-box">
             <div class="modal-title">
@@ -949,7 +942,6 @@
     </div>
 
     <div id="custom-tooltip" class="custom-tooltip"></div>
-
     <script>
         const DateTime = luxon.DateTime;
 
@@ -976,11 +968,8 @@
         let activeHoveredBdayName = null;
         let isSidebarCollapsed = false;
 
-        // Comprehensive Timezone Codes, Countries, and Regional Shortcuts
         const KNOWN_MAP = {
-            // Universal
             'utc': 'UTC', 'gmt': 'UTC', 'z': 'UTC', 'zulu': 'UTC', 'uct': 'UTC',
-            // North America
             'et': 'America/New_York', 'est': 'America/New_York', 'edt': 'America/New_York',
             'ct': 'America/Chicago', 'cst': 'America/Chicago', 'cdt': 'America/Chicago',
             'mt': 'America/Denver', 'mst': 'America/Denver', 'mdt': 'America/Denver',
@@ -990,7 +979,6 @@
             'at': 'America/Halifax', 'ast': 'America/Halifax', 'adt': 'America/Halifax',
             'nt': 'America/St_Johns', 'nst': 'America/St_Johns', 'ndt': 'America/St_Johns',
             'sst': 'Pacific/Pago_Pago', 'chst': 'Pacific/Guam',
-            // South & Central America
             'art': 'America/Argentina/Buenos_Aires', 'brt': 'America/Sao_Paulo', 'brst': 'America/Sao_Paulo',
             'fnt': 'America/Noronha', 'clt': 'America/Santiago', 'clst': 'America/Santiago',
             'pyt': 'America/Asuncion', 'pyst': 'America/Asuncion', 'uyt': 'America/Montevideo', 'uyst': 'America/Montevideo',
@@ -998,16 +986,13 @@
             'pet': 'America/Lima', 'ect': 'America/Guayaquil', 'gft': 'America/Cayenne',
             'srt': 'America/Paramaribo', 'gyt': 'America/Guyana', 'fkt': 'Atlantic/Stanley',
             'fkst': 'Atlantic/Stanley', 'galt': 'Pacific/Galapagos',
-            // Europe
             'wet': 'Europe/Lisbon', 'west': 'Europe/Lisbon', 'bst': 'Europe/London',
             'cet': 'Europe/Paris', 'cest': 'Europe/Paris', 'met': 'Europe/Paris', 'mest': 'Europe/Paris',
             'eet': 'Europe/Athens', 'eest': 'Europe/Athens', 'fet': 'Europe/Minsk',
             'msk': 'Europe/Moscow', 'msd': 'Europe/Moscow', 'samt': 'Europe/Samara',
             'trt': 'Europe/Istanbul', 'azot': 'Atlantic/Azores', 'azost': 'Atlantic/Azores',
             'cvt': 'Atlantic/Cape_Verde',
-            // Africa
             'wat': 'Africa/Lagos', 'cat': 'Africa/Harare', 'sast': 'Africa/Johannesburg', 'eat': 'Africa/Nairobi',
-            // Middle East & Asia
             'idt': 'Asia/Jerusalem', 'irst': 'Asia/Tehran', 'irdt': 'Asia/Tehran',
             'gst': 'Asia/Dubai', 'aft': 'Asia/Kabul', 'pkt': 'Asia/Karachi',
             'ist': 'Asia/Kolkata', 'slst': 'Asia/Colombo', 'npt': 'Asia/Kathmandu',
@@ -1023,7 +1008,6 @@
             'yekt': 'Asia/Yekaterinburg', 'omst': 'Asia/Omsk', 'krat': 'Asia/Krasnoyarsk',
             'irkt': 'Asia/Irkutsk', 'yakt': 'Asia/Yakutsk', 'vlat': 'Asia/Vladivostok',
             'magt': 'Asia/Magadan', 'pett': 'Asia/Kamchatka',
-            // Australia, NZ & Pacific
             'aet': 'Australia/Sydney', 'aest': 'Australia/Sydney', 'aedt': 'Australia/Sydney',
             'acst': 'Australia/Adelaide', 'acdt': 'Australia/Adelaide',
             'awt': 'Australia/Perth', 'awst': 'Australia/Perth', 'awdt': 'Australia/Perth',
@@ -1034,7 +1018,6 @@
             'sbt': 'Pacific/Guadalcanal', 'vut': 'Pacific/Efate', 'nct': 'Pacific/Noumea',
             'tot': 'Pacific/Tongatapu', 'lint': 'Pacific/Kiritimati', 'wakt': 'Pacific/Wake',
             'nrt': 'Pacific/Nauru', 'tvt': 'Pacific/Funafuti', 'mht': 'Pacific/Majuro',
-            // Major single-zone / primary countries & regional shortcuts
             'london': 'Europe/London', 'tokyo': 'Asia/Tokyo', 'paris': 'Europe/Paris',
             'berlin': 'Europe/Berlin', 'sydney': 'Australia/Sydney', 'melbourne': 'Australia/Melbourne',
             'brisbane': 'Australia/Brisbane', 'perth': 'Australia/Perth', 'adelaide': 'Australia/Adelaide',
@@ -1060,7 +1043,6 @@
             'new zealand': 'Pacific/Auckland', 'nz': 'Pacific/Auckland', 'fiji': 'Pacific/Fiji',
             'argentina': 'America/Argentina/Buenos_Aires', 'chile': 'America/Santiago',
             'colombia': 'America/Bogota', 'peru': 'America/Lima', 'venezuela': 'America/Caracas',
-            // Australian states/territories
             'vic': 'Australia/Melbourne', 'victoria, australia': 'Australia/Melbourne', 'vic, aus': 'Australia/Melbourne', 'vic, au': 'Australia/Melbourne',
             'nsw': 'Australia/Sydney', 'new south wales': 'Australia/Sydney', 'nsw, aus': 'Australia/Sydney', 'nsw, au': 'Australia/Sydney',
             'qld': 'Australia/Brisbane', 'queensland': 'Australia/Brisbane', 'qld, aus': 'Australia/Brisbane', 'qld, au': 'Australia/Brisbane',
@@ -1069,7 +1051,6 @@
             'tas': 'Australia/Hobart', 'tasmania': 'Australia/Hobart', 'tas, aus': 'Australia/Hobart', 'tas, au': 'Australia/Hobart',
             'northern territory': 'Australia/Darwin', 'nt, aus': 'Australia/Darwin', 'nt, au': 'Australia/Darwin',
             'act, aus': 'Australia/Sydney', 'act, au': 'Australia/Sydney', 'australian capital territory': 'Australia/Sydney',
-            // US states (common full names)
             'california': 'America/Los_Angeles', 'oregon': 'America/Los_Angeles', 'nevada': 'America/Los_Angeles', 'washington': 'America/Los_Angeles',
             'texas': 'America/Chicago', 'illinois': 'America/Chicago', 'minnesota': 'America/Chicago', 'wisconsin': 'America/Chicago',
             'louisiana': 'America/Chicago', 'oklahoma': 'America/Chicago', 'alabama': 'America/Chicago', 'missouri': 'America/Chicago',
@@ -1081,9 +1062,7 @@
         };
 
         const COUNTRY_ALIASES = {
-            'aus': ['aus', 'au', 'australia'],
-            'au': ['au', 'aus', 'australia'],
-            'australia': ['australia', 'au'],
+            'aus': ['aus', 'au', 'australia'], 'au': ['au', 'aus', 'australia'], 'australia': ['australia', 'au'],
             'us': ['us', 'usa', 'united states', 'united states of america', 'america'],
             'usa': ['usa', 'us', 'united states', 'united states of america', 'america'],
             'america': ['america', 'united states', 'united states of america', 'usa', 'us'],
@@ -1093,70 +1072,40 @@
             'united kingdom': ['united kingdom', 'uk', 'gb', 'england'],
             'england': ['england', 'united kingdom', 'uk', 'gb'],
             'britain': ['great britain', 'united kingdom', 'uk', 'gb'],
-            'ca': ['ca', 'can', 'canada'],
-            'can': ['can', 'ca', 'canada'],
-            'canada': ['canada', 'ca'],
-            'nz': ['nz', 'new zealand'],
-            'new zealand': ['new zealand', 'nz'],
-            'de': ['de', 'germany', 'deutschland'],
-            'fr': ['fr', 'france'],
-            'jp': ['jp', 'japan'],
-            'cn': ['cn', 'china'],
-            'in': ['in', 'india'],
-            'br': ['br', 'brazil', 'brasil'],
-            'mx': ['mx', 'mexico'],
-            'es': ['es', 'spain'],
-            'it': ['it', 'italy'],
-            'kr': ['kr', 'south korea', 'korea'],
-            'sg': ['sg', 'singapore'],
-            'hk': ['hk', 'hong kong'],
-            'tw': ['tw', 'taiwan'],
-            'id': ['id', 'indonesia'],
-            'ph': ['ph', 'philippines'],
-            'th': ['th', 'thailand'],
-            'vn': ['vn', 'vietnam'],
-            'my': ['my', 'malaysia'],
-            'nl': ['nl', 'netherlands'],
-            'se': ['se', 'sweden'],
-            'no': ['no', 'norway'],
-            'fi': ['fi', 'finland'],
-            'dk': ['dk', 'denmark'],
-            'ch': ['ch', 'switzerland'],
-            'ie': ['ie', 'ireland'],
-            'pt': ['pt', 'portugal'],
-            'za': ['za', 'south africa'],
-            'ar': ['ar', 'argentina'],
-            'cl': ['cl', 'chile'],
-            'ru': ['ru', 'russia'],
-            'ae': ['ae', 'uae', 'united arab emirates'],
-            'uae': ['uae', 'ae', 'united arab emirates']
+            'ca': ['ca', 'can', 'canada'], 'can': ['can', 'ca', 'canada'], 'canada': ['canada', 'ca'],
+            'nz': ['nz', 'new zealand'], 'new zealand': ['new zealand', 'nz'],
+            'de': ['de', 'germany', 'deutschland'], 'fr': ['fr', 'france'], 'jp': ['jp', 'japan'],
+            'cn': ['cn', 'china'], 'in': ['in', 'india'], 'br': ['br', 'brazil', 'brasil'],
+            'mx': ['mx', 'mexico'], 'es': ['es', 'spain'], 'it': ['it', 'italy'],
+            'kr': ['kr', 'south korea', 'korea'], 'sg': ['sg', 'singapore'], 'hk': ['hk', 'hong kong'],
+            'tw': ['tw', 'taiwan'], 'id': ['id', 'indonesia'], 'ph': ['ph', 'philippines'],
+            'th': ['th', 'thailand'], 'vn': ['vn', 'vietnam'], 'my': ['my', 'malaysia'],
+            'nl': ['nl', 'netherlands'], 'se': ['se', 'sweden'], 'no': ['no', 'norway'],
+            'fi': ['fi', 'finland'], 'dk': ['dk', 'denmark'], 'ch': ['ch', 'switzerland'],
+            'ie': ['ie', 'ireland'], 'pt': ['pt', 'portugal'], 'za': ['za', 'south africa'],
+            'ar': ['ar', 'argentina'], 'cl': ['cl', 'chile'], 'ru': ['ru', 'russia'],
+            'ae': ['ae', 'uae', 'united arab emirates'], 'uae': ['uae', 'ae', 'united arab emirates']
         };
 
         const ADMIN1_ALIASES = {
-            // Australia
-            'vic': ['victoria'], 'victoria': ['victoria'],
-            'nsw': ['new south wales'], 'qld': ['queensland'],
-            'wa': ['western australia', 'washington'], 'sa': ['south australia'],
-            'tas': ['tasmania'], 'act': ['australian capital territory'], 'nt': ['northern territory', 'northwest territories'],
-            // Canada
-            'on': ['ontario'], 'ont': ['ontario'], 'bc': ['british columbia'],
-            'qc': ['quebec', 'québec'], 'ab': ['alberta'], 'mb': ['manitoba'],
-            'sk': ['saskatchewan'], 'ns': ['nova scotia'], 'nb': ['new brunswick'],
-            'pe': ['prince edward island'], 'pei': ['prince edward island'],
-            // USA
+            'vic': ['victoria'], 'victoria': ['victoria'], 'nsw': ['new south wales'], 'qld': ['queensland'],
+            'wa': ['western australia', 'washington'], 'sa': ['south australia'], 'tas': ['tasmania'],
+            'act': ['australian capital territory'], 'nt': ['northern territory', 'northwest territories'],
+            'on': ['ontario'], 'ont': ['ontario'], 'bc': ['british columbia'], 'qc': ['quebec', 'québec'],
+            'ab': ['alberta'], 'mb': ['manitoba'], 'sk': ['saskatchewan'], 'ns': ['nova scotia'],
+            'nb': ['new brunswick'], 'pe': ['prince edward island'], 'pei': ['prince edward island'],
             'al': ['alabama'], 'ak': ['alaska'], 'az': ['arizona'], 'ar': ['arkansas'],
-            'ca': ['california', 'canada'], 'co': ['colorado'], 'ct': ['connecticut'],
-            'de': ['delaware'], 'fl': ['florida'], 'ga': ['georgia'], 'hi': ['hawaii'],
-            'id': ['idaho'], 'il': ['illinois'], 'in': ['indiana'], 'ia': ['iowa'],
-            'ks': ['kansas'], 'ky': ['kentucky'], 'la': ['louisiana'], 'me': ['maine'],
-            'md': ['maryland'], 'ma': ['massachusetts'], 'mi': ['michigan'], 'mn': ['minnesota'],
-            'ms': ['mississippi'], 'mo': ['missouri'], 'mt': ['montana'], 'ne': ['nebraska'],
-            'nv': ['nevada'], 'nh': ['new hampshire'], 'nj': ['new jersey'], 'nm': ['new mexico'],
-            'ny': ['new york'], 'nc': ['north carolina'], 'nd': ['north dakota'], 'oh': ['ohio'],
-            'ok': ['oklahoma'], 'or': ['oregon'], 'pa': ['pennsylvania'], 'ri': ['rhode island'],
-            'sc': ['south carolina'], 'sd': ['south dakota'], 'tn': ['tennessee'], 'tx': ['texas'],
-            'ut': ['utah'], 'vt': ['vermont'], 'va': ['virginia'], 'wv': ['west virginia'],
-            'wi': ['wisconsin'], 'wy': ['wyoming'], 'dc': ['district of columbia', 'washington, d.c.']
+            'ca': ['california', 'canada'], 'co': ['colorado'], 'ct': ['connecticut'], 'de': ['delaware'],
+            'fl': ['florida'], 'ga': ['georgia'], 'hi': ['hawaii'], 'id': ['idaho'], 'il': ['illinois'],
+            'in': ['indiana'], 'ia': ['iowa'], 'ks': ['kansas'], 'ky': ['kentucky'], 'la': ['louisiana'],
+            'me': ['maine'], 'md': ['maryland'], 'ma': ['massachusetts'], 'mi': ['michigan'], 'mn': ['minnesota'],
+            'ms': ['mississippi'], 'mo': ['missouri'], 'mt': ['montana'], 'ne': ['nebraska'], 'nv': ['nevada'],
+            'nh': ['new hampshire'], 'nj': ['new jersey'], 'nm': ['new mexico'], 'ny': ['new york'],
+            'nc': ['north carolina'], 'nd': ['north dakota'], 'oh': ['ohio'], 'ok': ['oklahoma'],
+            'or': ['oregon'], 'pa': ['pennsylvania'], 'ri': ['rhode island'], 'sc': ['south carolina'],
+            'sd': ['south dakota'], 'tn': ['tennessee'], 'tx': ['texas'], 'ut': ['utah'], 'vt': ['vermont'],
+            'va': ['virginia'], 'wv': ['west virginia'], 'wi': ['wisconsin'], 'wy': ['wyoming'],
+            'dc': ['district of columbia', 'washington, d.c.']
         };
 
         const resolvedCache = JSON.parse(localStorage.getItem('tz_resolved_cache') || '{}');
@@ -1196,7 +1145,6 @@
                 clean = clean.slice(1).trim();
             }
 
-            // HH:MM
             const colonMatch = clean.match(/^(\d{1,2}):(\d{2})$/);
             if (colonMatch) {
                 const h = parseInt(colonMatch[1], 10);
@@ -1207,7 +1155,6 @@
                 }
             }
 
-            // Compact HHMM (only when prefixed or signed, e.g. +0530, utc+0900)
             if (hadPrefix || hadSign) {
                 const compactMatch = clean.match(/^(\d{2})(\d{2})$/);
                 if (compactMatch) {
@@ -1220,7 +1167,6 @@
                 }
             }
 
-            // Integer or decimal hours (e.g. 4, -3, 5.5, 5.75)
             const numMatch = clean.match(/^(\d+(?:\.\d+)?)$/);
             if (numMatch) {
                 const val = parseFloat(numMatch[1]);
@@ -1313,7 +1259,6 @@
                 score += bestAliasScore;
             }
 
-            // Tie-breaker by population / prominence
             const pop = typeof result.population === 'number' ? result.population : 0;
             score += Math.min(25, Math.log10(pop + 1) * 3);
             return score;
@@ -1359,7 +1304,6 @@
 
             if (!allResults.length) return null;
 
-            // Filter valid Luxon zones
             const validResults = allResults.filter(r => r.timezone && DateTime.now().setZone(r.timezone).isValid);
             if (!validResults.length) return null;
 
@@ -1376,7 +1320,6 @@
 
             if (!ranked.length) return null;
 
-            // Store unique timezone suggestions for disambiguation UI
             const seenLabels = new Set();
             const sugList = [];
             for (const item of ranked) {
@@ -1482,16 +1425,9 @@
         }
 
         function syncTheme() {
-            try {
-                const parentTheme = window.parent && window.parent.document.documentElement.getAttribute('data-theme');
-                if (parentTheme) {
-                    document.documentElement.setAttribute('data-theme', parentTheme);
-                    return;
-                }
-            } catch (e) {}
-            const isDark = localStorage.getItem('dark-mode') !== 'false';
-            const theme = localStorage.getItem('theme') || 'primary';
-            document.documentElement.setAttribute('data-theme', !isDark ? 'light' : theme);
+            if (window.DevicalsTheme) {
+                window.DevicalsTheme.sync();
+            }
         }
 
         function escapeHTML(str) {
@@ -2002,7 +1938,6 @@
             };
         }
 
-        /* ================= Live Preview & Disambiguation for Modals ================= */
         const previewTimers = {};
 
         function applyQuickTz(inputId, value, mode) {
@@ -2087,7 +2022,6 @@
             if (document.getElementById('edit-birthday-modal').style.display === 'flex') updateTzPreview('bday');
         }
 
-        /* ================= Event Modal & Bulk Edit ================= */
         function toggleEventRangeFields() {
             const checked = document.getElementById('event-is-range').checked;
             document.getElementById('event-end-group').style.display = checked ? 'block' : 'none';
@@ -2206,7 +2140,6 @@
             toggleEditEventBox();
         }
 
-        /* ================= Birthday Modal & Bulk Edit ================= */
         function openBirthdayModal(id = null) {
             const errEl = document.getElementById('bday-modal-error');
             errEl.style.display = 'none';
@@ -2353,7 +2286,6 @@
             toggleEditBox();
         }
 
-        /* ================= World Clock Modal ================= */
         function openClockModal(idx = -1) {
             const errEl = document.getElementById('clock-modal-error');
             errEl.style.display = 'none';
@@ -2410,7 +2342,6 @@
             await syncAllToServer();
         }
 
-        /* ================= Tracked Person Modal & Bulk Edit ================= */
         function openPersonModal(personId = null, prefillTz = '') {
             const errEl = document.getElementById('person-modal-error');
             errEl.style.display = 'none';
@@ -2988,5 +2919,6 @@
         });
     </script>
     <script src="../js/bg-canvas.js"></script>
+    <script src="../js/custom-select.js"></script>
 </body>
 </html>

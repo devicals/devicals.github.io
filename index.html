@@ -6,6 +6,7 @@
     <title>devicals</title>
     <link rel="icon" href="assets/favicon.ico">
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/theme.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js" crossorigin="anonymous"></script>
@@ -110,13 +111,35 @@
             <div class="settings-group">
                 <label>theme options</label>
                 <button id="toggle-dark-mode" class="ui-btn">toggle dark/light mode</button>
-                <select id="theme-selector" class="ui-input">
-                    <option value="primary">classic amber (default)</option>
-                    <option value="obsidian">quasar violet</option>
-                    <option value="phosphor">p31 green phosphor</option>
-                    <option value="redshift">red-shift crimson</option>
-                    <option value="pride">pride month (rainbow)</option>
-                    <option value="trans">trans awareness (blue, pink &amp; white)</option>
+                <select id="theme-selector" class="ui-input" data-cselect-preview="theme">
+                    <optgroup label="base">
+                        <option value="primary">classic amber (default)</option>
+                        <option value="obsidian">quasar violet</option>
+                        <option value="phosphor">p31 green phosphor</option>
+                        <option value="redshift">red-shift crimson</option>
+                    </optgroup>
+                    <optgroup label="pride and custom">
+                        <option value="devicals">devicals theme</option>
+                        <option value="pride">pride theme</option>
+                    </optgroup>
+                    <optgroup label="(pride) orientation">
+                        <option value="aro">aromantic</option>
+                        <option value="ace">asexual</option>
+                        <option value="aroace">aroace</option>
+                        <option value="bi">bisexual</option>
+                        <option value="pan">pansexual</option>
+                        <option value="omni">omnisexual</option>
+                        <option value="lesbian">lesbian</option>
+                        <option value="vincian">gay / vincian</option>
+                    </optgroup>
+                    <optgroup label="(pride) gender &amp; identity">
+                        <option value="trans">transgender</option>
+                        <option value="nonbinary">non-binary</option>
+                        <option value="genderfluid">genderfluid</option>
+                        <option value="genderqueer">genderqueer</option>
+                        <option value="agender">agender</option>
+                        <option value="intersex">intersex</option>
+                    </optgroup>
                 </select>
                 <label class="ui-checkbox-row" for="seasonal-themes-toggle">
                     <input type="checkbox" id="seasonal-themes-toggle" checked>
@@ -207,6 +230,7 @@
         }
     </script>
     <script src="js/bg-canvas.js"></script>
+    <script src="js/custom-select.js"></script>
     <script src="js/app.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/inbox.js"></script>

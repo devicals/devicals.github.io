@@ -6,6 +6,7 @@
     <title>404 — devicals</title>
     <link rel="icon" href="/assets/favicon.ico">
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/theme.js"></script>
     <script>
         (function () {
             var pathname = window.location.pathname || '/';
@@ -155,22 +156,6 @@
             } else {
                 showNotFound();
             }
-
-            var isDark = localStorage.getItem('dark-mode') !== 'false';
-            var theme = localStorage.getItem('theme') || 'primary';
-            if (localStorage.getItem('seasonal-pride-themes') !== 'false') {
-                var now = new Date();
-                var m = now.getMonth() + 1;
-                var d = now.getDate();
-                if (m === 6) theme = 'pride';
-                else if (m === 11 && d >= 13 && d <= 19) theme = 'trans';
-            }
-            if (!isDark) {
-                if (theme === 'pride') theme = 'pride-light';
-                else if (theme === 'trans') theme = 'trans-light';
-                else theme = 'light';
-            }
-            document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
     <style>
