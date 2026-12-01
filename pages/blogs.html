@@ -1,261 +1,162 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>blogs</title>
-    <link rel="stylesheet" href="../css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
-</head>
-<body style="padding: 40px; overflow-y: auto;">
-    <div style="max-width: 900px; margin: 0 auto; padding-bottom: 80px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; border-bottom:1px solid var(--border); padding-bottom:15px;">
-            <h1 style="margin:0; font-size:32px;">blogs</h1>
-            <div id="admin-add-blog-btn" style="display:none;">
-                <button class="ui-btn" style="width:auto; margin:0;" onclick="addBlogInline()">+ add blog</button>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>blogs</title>
+        <link rel="stylesheet" href="../css/style.css">
+        <script src="../js/main.js" data-page="blogs"></script>
+    </head>
+    <body class="page-body">
+        <div class="page-shell">
+            <div class="page-header">
+                <h1>blogs</h1>
+                <div id="admin-add-blog-btn" class="page-header-actions" style="display:none;">
+                    <button class="ui-btn" style="width:auto; margin:0;" onclick="addBlogInline()">+ add blog</button>
+                </div>
+            </div>
+            <div id="blogs-container" class="flat-list-container" style="gap:24px;">
+                <span style="color:var(--fg-muted);">loading blogs...</span>
             </div>
         </div>
-        <div id="blogs-container" class="flat-list-container" style="gap:24px;">
-            <span style="color:var(--fg-muted);">loading blogs...</span>
-        </div>
-    </div>
 
-    <div class="copy-toast" id="copy-toast" style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--accent); color:var(--bg-main); padding:10px 20px; font-family:var(--font-ui); font-size:12px; font-weight:bold; z-index:999; opacity:0; transition:opacity 0.2s;">link copied</div>
+        <script>
+            let supabaseClient = null;
+            let blogsList = [];
+            let authorMap = {};
+            let isAdminLocal = false;
+            let isOwnerLocal = false;
+            let currentUserId = null;
+            let currentUsername = "";
 
-    <script>
-        const supabaseUrl = "https://wtasesmqwpnbwzdynnas.supabase.co";
-        const supabaseKey = "sb_publishable_ay0PuIePjZwrEgP5XpD5iQ_W5wC-5g9";
-        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+            async function initBlogsPage() {
+                const ident = Devicals.getIdentity();
+                currentUserId = ident.user ? ident.user.id : null;
+                currentUsername = ident.username ? ident.username.toLowerCase() : '';
+                isAdminLocal = ident.isAdmin;
+                isOwnerLocal = ident.isOwner;
 
-        let blogsList = [];
-        let authorMap = {};
-        let isAdminLocal = false;
-        let isOwnerLocal = false;
-        let currentUserId = null;
-        let currentUsername = "";
-        marked.use({ breaks: true, gfm: true });
+                const addBtn = document.getElementById('admin-add-blog-btn');
+                if (addBtn) addBtn.style.display = isAdminLocal ? 'flex' : 'none';
 
-        function escapeAttr(str) { return (str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-
-        async function formPrompt(fields, title) {
-            if (window.parent && window.parent.guiForm) return window.parent.guiForm(fields, title);
-            const result = {};
-            for (const f of fields) {
-                const val = prompt(f.label, f.value || '');
-                if (val === null) return null;
-                result[f.key] = val;
-            }
-            return result;
-        }
-        async function confirmAction(msg) {
-            if (window.parent && window.parent.guiConfirm) return window.parent.guiConfirm(msg);
-            return confirm(msg);
-        }
-
-        function authorTag(profile) {
-            if (window.parent && window.parent.authorTagHTML) return window.parent.authorTagHTML(profile);
-            if (!profile) return '';
-            const isOwnerAuthor = profile.is_owner === true || profile.username?.toLowerCase() === 'error dev';
-            const label = isOwnerAuthor ? 'error dev' : (profile.username || 'unnamed');
-            const color = isOwnerAuthor ? 'var(--accent)' : 'var(--fg-muted)';
-            return `<span style="font-size:10px; color:${color}; border:1px solid var(--border); padding:2px 6px; margin-left:6px;">${label}</span>`;
-        }
-
-        async function resolveAuthors(ids) {
-            if (window.parent && window.parent.resolveAuthorsMap) return window.parent.resolveAuthorsMap(ids);
-            const uniqueIds = [...new Set((ids || []).filter(Boolean))];
-            if (!uniqueIds.length) return {};
-            const { data } = await supabaseClient.from('profiles').select('id, username, is_owner, is_admin').in('id', uniqueIds);
-            const map = {};
-            (data || []).forEach(p => { map[p.id] = p; });
-            return map;
-        }
-
-        async function initBlogsPage() {
-            const ident = window.parent && window.parent.getUserIdentity ? window.parent.getUserIdentity() : { user: null, isOwner: false, isAdmin: false };
-            currentUserId = ident.user ? ident.user.id : null;
-            currentUsername = ident.username ? ident.username.toLowerCase() : '';
-            isAdminLocal = ident.isAdmin;
-            isOwnerLocal = ident.isOwner;
-
-            const addBtn = document.getElementById('admin-add-blog-btn');
-            if (addBtn) addBtn.style.display = isAdminLocal ? 'block' : 'none';
-
-            const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'blogs').single();
-            if (data && data.data) {
-                blogsList = data.data;
-            }
-            authorMap = await resolveAuthors(blogsList.map(b => b.author_id));
-            renderBlogs();
-        }
-
-        window.onParentAuthChanged = initBlogsPage;
-
-        function renderBlogs() {
-            const container = document.getElementById('blogs-container');
-            if (!blogsList.length) {
-                container.innerHTML = '<p style="color:var(--fg-muted)">No blog posts available.</p>';
-                return;
-            }
-            container.innerHTML = blogsList.map((b) => {
-                const canModify = isAdminLocal && (isOwnerLocal || String(b.author_id) === String(currentUserId) || (b.author_name && b.author_name.toLowerCase() === currentUsername));
-                return `
-                    <div class="flat-list-item" id="blog-${b.id}" data-id="${b.id}" style="padding-bottom:24px; margin-bottom:0;">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                            <div class="flat-meta" style="font-size:12px; margin-bottom:6px; color:var(--fg-muted); display:flex; align-items:center; flex-wrap:wrap;">
-                                <button class="post-id-btn" style="cursor:pointer; background:none; border:none; padding:0; width:auto; margin:0; color:var(--fg-muted); font-size:12px; font-family:var(--font-ui);" onclick="copyBlogLink('${b.id}')">ID: #${b.id}</button>
-                                &nbsp;&middot; Date: ${b.date} ${authorTag(authorMap[b.author_id])}
-                            </div>
-                            ${canModify ? `<div style="display:flex; gap:6px;">
-                                <button class="ui-btn ui-btn-sm ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editBlogInline('${b.id}')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
-                                <button class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteBlogInline('${b.id}')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
-                            </div>` : ''}
-                        </div>
-                        <div class="flat-title" style="font-size:22px; margin-bottom:14px;">${b.title}</div>
-                        <div class="flat-desc markdown-body" style="font-size:14px; line-height:1.7;">${marked.parse(b.content)}</div>
-                    </div>
-                `;
-            }).join('');
-
-            const params = new URLSearchParams(window.location.search);
-            const targetId = params.get('id');
-            if (targetId) {
-                setTimeout(() => {
-                    const el = document.getElementById(`blog-${targetId}`);
-                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }, 300);
-            }
-        }
-
-        window.copyBlogLink = function (id) {
-            const url = `${window.parent.location.origin}${window.parent.location.pathname}#Index/Blogs?id=${id}`;
-            navigator.clipboard.writeText(url).then(() => {
-                const toast = document.getElementById('copy-toast');
-                toast.classList.add('show');
-                toast.style.opacity = '1';
-                setTimeout(() => { toast.style.opacity = '0'; }, 1600);
-            });
-        };
-
-        window.addBlogInline = async function () {
-            if (!isAdminLocal) return;
-            const result = await formPrompt([
-                { key: 'title', label: 'blog title' },
-                { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10 }
-            ], 'new blog post');
-            if (!result || !result.title) return;
-
-            const nextId = blogsList.length > 0 ? Math.max(...blogsList.map(x => x.id || 0)) + 1 : 1;
-            const today = new Date();
-            const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
-            blogsList.unshift({ id: nextId, date: dateStr, title: result.title, content: result.content, author_id: currentUserId, author_name: currentUsername });
-            
-            const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
-            if (error || !updateData || updateData.length === 0) {
-                if (window.parent && window.parent.guiAlert) window.parent.guiAlert("Save failed! Please check database permissions.");
-                else alert("Save failed!");
-                return;
-            }
-            
-            authorMap = await resolveAuthors(blogsList.map(b => b.author_id));
-            renderBlogs();
-        };
-
-        window.editBlogInline = async function (id) {
-            if (!isAdminLocal) return;
-            const idx = blogsList.findIndex(b => String(b.id) === String(id));
-            if (idx < 0) return;
-            const b = blogsList[idx];
-            if (!isOwnerLocal && b.author_id !== currentUserId) {
-                alert("You can only edit blogs that you posted.");
-                return;
-            }
-            const result = await formPrompt([
-                { key: 'title', label: 'blog title', value: b.title },
-                { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10, value: b.content }
-            ], 'edit blog post');
-            if (!result) return;
-            blogsList[idx].title = result.title;
-            blogsList[idx].content = result.content;
-            
-            const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
-            if (error || !updateData || updateData.length === 0) {
-                if (window.parent && window.parent.guiAlert) window.parent.guiAlert("Save failed! Permission Denied.", "Error");
-                else alert("Save failed!");
-                return;
-            }
-            renderBlogs();
-        };
-
-        window.deleteBlogInline = async function (id) {
-            if (!isAdminLocal) return;
-            const b = blogsList.find(x => String(x.id) === String(id));
-            if (!isOwnerLocal && b?.author_id !== currentUserId) {
-                alert("You can only delete blogs that you posted.");
-                return;
-            }
-            const ok = await confirmAction('delete this blog post?');
-            if (!ok) return;
-            blogsList = blogsList.filter(x => String(x.id) !== String(id));
-            
-            const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
-            if (error || !updateData || updateData.length === 0) {
-                if (window.parent && window.parent.guiAlert) window.parent.guiAlert("Save failed! Permission Denied.", "Error");
-                else alert("Save failed!");
-                return;
-            }
-            renderBlogs();
-        };
-
-        document.addEventListener('DOMContentLoaded', initBlogsPage);
-
-        document.addEventListener('click', (e) => {
-            const link = e.target.closest('a');
-            if (!link) return;
-
-            const href = link.getAttribute('href');
-            if (!href || href.startsWith('javascript:')) return;
-            if (href.startsWith('mailto:') || link.hasAttribute('download')) return;
-            if (link.target === '_blank') return;
-
-            let urlObj;
-            try {
-                urlObj = new URL(link.href, window.location.href);
-            } catch (err) {
-                return;
+                const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'blogs').single();
+                if (data && data.data) blogsList = data.data;
+                authorMap = await Devicals.resolveAuthors(blogsList.map(b => b.author_id));
+                renderBlogs();
             }
 
-            const isSameOrigin = urlObj.origin === window.location.origin;
-            const isHashOnly = href.startsWith('#');
-            const cleanPath = urlObj.pathname.replace(/^\/+/, '');
-            const isIndexRoute = isHashOnly || (isSameOrigin && urlObj.hash && (cleanPath === '' || cleanPath === 'index.html'));
+            window.onParentAuthChanged = () => Devicals.ready(initBlogsPage);
 
-            if (isIndexRoute) {
-                e.preventDefault();
-                let targetHash = urlObj.hash ? urlObj.hash.substring(1) : 'Index/Home';
-                if (targetHash.startsWith('/')) targetHash = targetHash.substring(1);
-
-                const parentWin = (window.parent && window.parent !== window) ? window.parent : window;
-                if (parentWin.location.hash === '#' + targetHash) {
-                    if (parentWin.handleRoute) parentWin.handleRoute();
-                } else {
-                    parentWin.location.hash = targetHash;
+            function renderBlogs() {
+                const container = document.getElementById('blogs-container');
+                if (!blogsList.length) {
+                    container.innerHTML = '<p style="color:var(--fg-muted)">no blog posts available.</p>';
+                    return;
                 }
-                return;
+                container.innerHTML = blogsList.map((b) => {
+                    const canModify = isAdminLocal && (isOwnerLocal || String(b.author_id) === String(currentUserId) || (b.author_name && b.author_name.toLowerCase() === currentUsername));
+                    return `
+                        <div class="flat-list-item" id="blog-${b.id}" data-id="${b.id}" style="padding-bottom:24px; margin-bottom:0;">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                                <div class="flat-meta" style="margin-bottom:6px; display:flex; align-items:center; flex-wrap:wrap;">
+                                    <button class="post-id-btn" onclick="copyBlogLink('${b.id}')">id: #${b.id}</button>
+                                    &nbsp;&middot; date: ${Devicals.escapeHTML(b.date)} ${Devicals.authorTag(authorMap[b.author_id])}
+                                </div>
+                                ${canModify ? `<div style="display:flex; gap:6px;">
+                                    <button class="ui-btn ui-btn-sm ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editBlogInline('${b.id}')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
+                                    <button class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteBlogInline('${b.id}')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+                                </div>` : ''}
+                            </div>
+                            <div class="flat-title" style="font-size:22px; margin-bottom:14px;">${Devicals.escapeHTML(b.title)}</div>
+                            <div class="flat-desc markdown-body" style="font-size:14px; line-height:1.7;">${Devicals.renderMarkdown(b.content || '')}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                const targetId = new URLSearchParams(window.location.search).get('id');
+                if (targetId) {
+                    setTimeout(() => {
+                        const el = document.getElementById(`blog-${targetId}`);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                }
             }
 
-            if (isSameOrigin) {
-                e.preventDefault();
-                const topWin = (window.top && window.top !== window) ? window.top : window;
-                topWin.location.href = urlObj.href;
-                return;
-            }
+            window.copyBlogLink = function (id) {
+                const url = `${window.parent.location.origin}${window.parent.location.pathname}#Index/Blogs?id=${id}`;
+                navigator.clipboard.writeText(url).then(() => Devicals.showCopyToast('link copied'));
+            };
 
-            e.preventDefault();
-            window.open(link.href, '_blank', 'noopener,noreferrer');
-        });
-    </script>
-    <script src="../js/bg-canvas.js"></script>
-</body>
+            window.addBlogInline = async function () {
+                if (!isAdminLocal) return;
+                const result = await Devicals.formPrompt([
+                    { key: 'title', label: 'blog title' },
+                    { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10 }
+                ], 'new blog post');
+                if (!result || !result.title) return;
+
+                const nextId = blogsList.length > 0 ? Math.max(...blogsList.map(x => x.id || 0)) + 1 : 1;
+                const today = new Date();
+                const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+                blogsList.unshift({ id: nextId, date: dateStr, title: result.title, content: result.content, author_id: currentUserId, author_name: currentUsername });
+
+                const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
+                if (error || !updateData || updateData.length === 0) {
+                    Devicals.alertAction('save failed! please check database permissions.', 'error');
+                    return;
+                }
+                authorMap = await Devicals.resolveAuthors(blogsList.map(b => b.author_id));
+                renderBlogs();
+            };
+
+            window.editBlogInline = async function (id) {
+                if (!isAdminLocal) return;
+                const idx = blogsList.findIndex(b => String(b.id) === String(id));
+                if (idx < 0) return;
+                const b = blogsList[idx];
+                if (!isOwnerLocal && b.author_id !== currentUserId) {
+                    Devicals.alertAction('you can only edit blogs that you posted.', 'restricted');
+                    return;
+                }
+                const result = await Devicals.formPrompt([
+                    { key: 'title', label: 'blog title', value: b.title },
+                    { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10, value: b.content }
+                ], 'edit blog post');
+                if (!result) return;
+                blogsList[idx].title = result.title;
+                blogsList[idx].content = result.content;
+
+                const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
+                if (error || !updateData || updateData.length === 0) {
+                    Devicals.alertAction('save failed! permission denied.', 'error');
+                    return;
+                }
+                renderBlogs();
+            };
+
+            window.deleteBlogInline = async function (id) {
+                if (!isAdminLocal) return;
+                const b = blogsList.find(x => String(x.id) === String(id));
+                if (!isOwnerLocal && b?.author_id !== currentUserId) {
+                    Devicals.alertAction('you can only delete blogs that you posted.', 'restricted');
+                    return;
+                }
+                if (!await Devicals.confirmAction('delete this blog post?')) return;
+                blogsList = blogsList.filter(x => String(x.id) !== String(id));
+
+                const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
+                if (error || !updateData || updateData.length === 0) {
+                    Devicals.alertAction('save failed! permission denied.', 'error');
+                    return;
+                }
+                renderBlogs();
+            };
+
+            Devicals.ready(() => {
+                supabaseClient = Devicals.getSupabase();
+                marked.use({ breaks: true, gfm: true });
+                initBlogsPage();
+            });
+        </script>
+    </body>
 </html>

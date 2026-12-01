@@ -1,34 +1,353 @@
-function checkOwnerAccess() {
+const INBOX_LAST_CHECKED_KEY = 'inbox_last_checked_ts';
+const INBOX_POLL_MS = 15000;
+const INBOX_TOP_THRESHOLD = 40;
+
+let inboxPollTimer = null;
+let inboxRealtimeChannel = null;
+let inboxPollInFlight = false;
+let renderedInboxKeys = new Set();
+let pendingNewRows = [];
+let inboxScrollBound = false;
+
+function isOwnerSilent() {
     let ident = null;
     if (window.getUserIdentity) {
         ident = window.getUserIdentity();
     } else if (window.parent && window.parent.getUserIdentity) {
         ident = window.parent.getUserIdentity();
     }
-    const isOwner = ident ? ident.isOwner : (window.isOwner === true);
-    if (!isOwner) {
-        const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
-        if (rawHash === 'inbox') {
+    return ident ? !!ident.isOwner : (window.isOwner === true);
+}
+
+function isOnInboxRoute() {
+    const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
+    return rawHash === 'inbox';
+}
+
+function checkOwnerAccess() {
+    if (!isOwnerSilent()) {
+        if (isOnInboxRoute()) {
             window.location.hash = 'Index/Home';
         }
         const container = document.getElementById('page-content');
-        if (container) container.innerHTML = '';
+        if (container && isOnInboxRoute()) container.innerHTML = '';
         return false;
     }
     return true;
 }
 
-if (!window._inboxKickInterval) {
-    window._inboxKickInterval = setInterval(() => {
-        const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
-        if (rawHash === 'inbox') {
-            checkOwnerAccess();
-        }
-    }, 500);
+function extractKeyTimestamp(key) {
+    const m = String(key || '').match(/^anon_msg_(\d{10,})_/);
+    return m ? Number(m[1]) : 0;
 }
+
+function getRowTimestamp(row) {
+    const dataTs = new Date(row?.data?.created_at || 0).getTime();
+    if (Number.isFinite(dataTs) && dataTs > 0) return dataTs;
+    return extractKeyTimestamp(row?.key);
+}
+
+function getInboxLastChecked() {
+    const localTs = Number(localStorage.getItem(INBOX_LAST_CHECKED_KEY) || 0);
+    const profileTs = Number((typeof currentProfile !== 'undefined' && currentProfile?.settings?.inbox_last_checked) || 0);
+    return Math.max(Number.isFinite(localTs) ? localTs : 0, Number.isFinite(profileTs) ? profileTs : 0);
+}
+
+function markInboxChecked(ts) {
+    const prev = getInboxLastChecked();
+    const next = Math.max(prev, Number(ts) || Date.now());
+    localStorage.setItem(INBOX_LAST_CHECKED_KEY, String(next));
+    if (next > prev && typeof currentProfile !== 'undefined' && currentProfile) {
+        currentProfile.settings = { ...(currentProfile.settings || {}), inbox_last_checked: next };
+        if (typeof currentUser !== 'undefined' && currentUser) {
+            currentUser.settings = currentProfile.settings;
+        }
+        if (typeof window.syncSettingsToServer === 'function') {
+            window.syncSettingsToServer();
+        }
+    }
+}
+
+function updateInboxBadge(count) {
+    const badge = document.getElementById('inbox-badge');
+    const trigger = document.getElementById('inbox-trigger');
+    if (!badge || !trigger) return;
+    const n = Math.max(0, Number(count) || 0);
+    if (n > 0) {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.classList.add('is-visible');
+        trigger.title = `inbox (${n} new)`;
+    } else {
+        badge.textContent = '';
+        badge.classList.remove('is-visible');
+        trigger.title = 'inbox';
+    }
+}
+
+function updateInboxPendingBanner() {
+    const banner = document.getElementById('inbox-new-banner');
+    if (!banner) return;
+    if (pendingNewRows.length > 0) {
+        const count = pendingNewRows.length;
+        banner.textContent = `${count} new ${count === 1 ? 'message' : 'messages'} — scroll up or click to load ↑`;
+        banner.classList.add('is-visible');
+    } else {
+        banner.textContent = '';
+        banner.classList.remove('is-visible');
+    }
+}
+
+function buildInboxCardHTML(row) {
+    const msg = row.data || {};
+    const hasName = !!(msg.author_name && String(msg.author_name).trim());
+    const senderDisplay = hasName ? window.escapeAttr(String(msg.author_name).trim()) : 'anonymous';
+    const senderBadge = hasName
+        ? (msg.is_logged_in ? '<span class="user-tag admin">account</span>' : '<span class="user-tag">guest</span>')
+        : '<span class="user-tag">anon</span>';
+    const dateStr = msg.created_at ? new Date(msg.created_at).toLocaleString() : 'unknown date';
+    const textHtml = msg.message
+        ? `<div style="font-size:14px; line-height:1.7; color:var(--fg-main); white-space:pre-wrap; word-break:break-word; margin-top:10px;">${window.escapeAttr(msg.message)}</div>`
+        : '';
+
+    const isValidDrawing = typeof msg.drawing === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(msg.drawing);
+    const drawingHtml = isValidDrawing
+        ? `<div style="margin-top:12px;"><img src="${msg.drawing}" alt="drawing" style="max-width:100%; max-height:360px; border:1px solid var(--border); background:#1c1b18; display:block;"></div>`
+        : '';
+
+    return `
+        <div class="admin-card" id="inbox-item-${window.escapeAttr(row.key)}" data-inbox-key="${window.escapeAttr(row.key)}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                <div>
+                    <strong style="color:${hasName ? 'var(--accent)' : 'var(--fg-muted)'}; font-family:var(--font-ui); font-size:13px;">${senderDisplay}</strong>
+                    ${senderBadge}
+                    <div style="font-family:var(--font-ui); font-size:11px; color:var(--fg-muted); margin-top:4px;">${window.escapeAttr(dateStr)}</div>
+                </div>
+                <button class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteInboxMessage('${window.escapeAttr(row.key)}')">
+                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg>
+                </button>
+            </div>
+            ${textHtml}
+            ${drawingHtml}
+        </div>
+    `;
+}
+
+function prependRowsToInboxDOM(rows) {
+    const listEl = document.getElementById('inbox-list');
+    if (!listEl || !rows.length) return;
+    const emptyNote = listEl.querySelector('[data-inbox-empty]');
+    if (emptyNote) emptyNote.remove();
+
+    const ordered = [...rows].sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
+    const fragmentHtml = ordered.map(r => {
+        renderedInboxKeys.add(r.key);
+        return buildInboxCardHTML(r);
+    }).join('');
+    listEl.insertAdjacentHTML('afterbegin', fragmentHtml);
+}
+
+function flushPendingInboxMessages() {
+    if (!pendingNewRows.length || !isOnInboxRoute()) return;
+    const toInsert = pendingNewRows.filter(r => !renderedInboxKeys.has(r.key));
+    pendingNewRows = [];
+    if (toInsert.length) {
+        prependRowsToInboxDOM(toInsert);
+        const newestTs = Math.max(...toInsert.map(getRowTimestamp), Date.now());
+        markInboxChecked(newestTs);
+    }
+    updateInboxPendingBanner();
+    updateInboxBadge(0);
+}
+
+window.scrollToTopAndLoadInbox = function () {
+    const pageEl = document.getElementById('page-content');
+    if (pageEl) {
+        pageEl.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    flushPendingInboxMessages();
+};
+
+function bindInboxScrollWatcher() {
+    if (inboxScrollBound) return;
+    const pageEl = document.getElementById('page-content');
+    if (!pageEl) return;
+    inboxScrollBound = true;
+    pageEl.addEventListener('scroll', () => {
+        if (!isOnInboxRoute()) return;
+        if (pendingNewRows.length > 0 && pageEl.scrollTop <= INBOX_TOP_THRESHOLD) {
+            flushPendingInboxMessages();
+        }
+    }, { passive: true });
+}
+
+async function fetchInboxKeysOnly() {
+    const { data, error } = await supabaseClient
+        .from('site_content')
+        .select('key')
+        .like('key', 'anon_msg_%');
+    if (error) throw error;
+    return (data || []).map(r => r.key);
+}
+
+async function fetchInboxRowsByKeys(keys) {
+    if (!keys || !keys.length) return [];
+    const { data, error } = await supabaseClient
+        .from('site_content')
+        .select('*')
+        .in('key', keys);
+    if (error) throw error;
+    return (data || []).sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
+}
+
+async function pollInbox(forceRender) {
+    if (!isOwnerSilent() || inboxPollInFlight) return;
+    inboxPollInFlight = true;
+    try {
+        const onInbox = isOnInboxRoute();
+        const listEl = document.getElementById('inbox-list');
+
+        if (onInbox && listEl) {
+            if (forceRender) {
+                const { data, error } = await supabaseClient
+                    .from('site_content')
+                    .select('*')
+                    .like('key', 'anon_msg_%');
+                if (error) throw error;
+                const sorted = (data || []).sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
+
+                renderedInboxKeys = new Set();
+                pendingNewRows = [];
+                if (!sorted.length) {
+                    listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
+                } else {
+                    sorted.forEach(r => renderedInboxKeys.add(r.key));
+                    listEl.innerHTML = sorted.map(buildInboxCardHTML).join('');
+                }
+                const newestTs = sorted.length ? Math.max(getRowTimestamp(sorted[0]), Date.now()) : Date.now();
+                markInboxChecked(newestTs);
+                updateInboxPendingBanner();
+                updateInboxBadge(0);
+                return;
+            }
+
+            const allKeys = await fetchInboxKeysOnly();
+            const dbKeys = new Set(allKeys);
+            const pageEl = document.getElementById('page-content');
+            const isAtTop = !pageEl || pageEl.scrollTop <= INBOX_TOP_THRESHOLD;
+
+            Array.from(renderedInboxKeys).forEach(k => {
+                if (!dbKeys.has(k)) {
+                    renderedInboxKeys.delete(k);
+                    const card = listEl.querySelector(`[data-inbox-key="${CSS.escape(k)}"]`);
+                    if (card) card.remove();
+                }
+            });
+
+            pendingNewRows = pendingNewRows.filter(r => dbKeys.has(r.key) && !renderedInboxKeys.has(r.key));
+            const pendingKeys = new Set(pendingNewRows.map(r => r.key));
+            const incomingKeys = allKeys.filter(k => !renderedInboxKeys.has(k) && !pendingKeys.has(k));
+
+            if (incomingKeys.length) {
+                const incoming = await fetchInboxRowsByKeys(incomingKeys);
+                if (isAtTop) {
+                    prependRowsToInboxDOM(incoming);
+                    const newestTs = Math.max(...incoming.map(getRowTimestamp), Date.now());
+                    markInboxChecked(newestTs);
+                    updateInboxPendingBanner();
+                    updateInboxBadge(0);
+                } else {
+                    pendingNewRows = [...incoming, ...pendingNewRows].sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
+                    updateInboxPendingBanner();
+                    updateInboxBadge(pendingNewRows.length);
+                }
+            } else if (!renderedInboxKeys.size && !pendingNewRows.length) {
+                if (!listEl.querySelector('[data-inbox-empty]')) {
+                    listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
+                }
+                updateInboxPendingBanner();
+                updateInboxBadge(0);
+            } else {
+                updateInboxPendingBanner();
+                updateInboxBadge(pendingNewRows.length);
+            }
+        } else {
+            const allKeys = await fetchInboxKeysOnly();
+            const lastChecked = getInboxLastChecked();
+            let unreadCount = 0;
+            const legacyKeys = [];
+
+            allKeys.forEach(k => {
+                const ts = extractKeyTimestamp(k);
+                if (ts > 0) {
+                    if (ts > lastChecked) unreadCount++;
+                } else {
+                    legacyKeys.push(k);
+                }
+            });
+
+            if (legacyKeys.length) {
+                const legacyRows = await fetchInboxRowsByKeys(legacyKeys);
+                legacyRows.forEach(r => {
+                    if (getRowTimestamp(r) > lastChecked) unreadCount++;
+                });
+            }
+
+            updateInboxBadge(unreadCount);
+        }
+    } catch (e) {
+        if (forceRender) {
+            const listEl = document.getElementById('inbox-list');
+            if (listEl) {
+                listEl.innerHTML = `<span style="color:var(--destructive); font-family:var(--font-ui); font-size:12px;">failed to load messages: ${window.escapeAttr(e.message)}</span>`;
+            }
+        }
+    } finally {
+        inboxPollInFlight = false;
+    }
+}
+
+window.startInboxMonitor = function () {
+    if (!isOwnerSilent()) return;
+    bindInboxScrollWatcher();
+    if (!inboxPollTimer) {
+        inboxPollTimer = setInterval(() => {
+            if (!document.hidden && isOwnerSilent()) {
+                pollInbox(false);
+            }
+        }, INBOX_POLL_MS);
+    }
+    if (!inboxRealtimeChannel && typeof supabaseClient !== 'undefined') {
+        inboxRealtimeChannel = supabaseClient.channel('inbox-anon-realtime')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'site_content' }, (payload) => {
+                const k = payload?.new?.key || payload?.old?.key || '';
+                if (k.startsWith('anon_msg_') && isOwnerSilent()) {
+                    pollInbox(false);
+                }
+            })
+            .subscribe();
+    }
+    pollInbox(false);
+};
+
+window.stopInboxMonitor = function () {
+    if (inboxPollTimer) {
+        clearInterval(inboxPollTimer);
+        inboxPollTimer = null;
+    }
+    if (inboxRealtimeChannel && typeof supabaseClient !== 'undefined') {
+        supabaseClient.removeChannel(inboxRealtimeChannel);
+        inboxRealtimeChannel = null;
+    }
+    renderedInboxKeys = new Set();
+    pendingNewRows = [];
+    updateInboxBadge(0);
+};
 
 window.renderInboxPage = async function () {
     if (!checkOwnerAccess()) return;
+    bindInboxScrollWatcher();
+    renderedInboxKeys = new Set();
+    pendingNewRows = [];
     const container = document.getElementById('page-content');
     container.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; padding-bottom:12px; border-bottom:1px dashed var(--border-bright);">
@@ -40,73 +359,22 @@ window.renderInboxPage = async function () {
                 <button class="ui-btn ui-btn-sm ui-icon-del" style="width:auto; margin:0;" onclick="clearAllInboxMessages()">clear all</button>
             </div>
         </div>
+        <div id="inbox-new-banner" class="inbox-new-banner" onclick="scrollToTopAndLoadInbox()"></div>
         <div id="inbox-list" class="flat-list-container">
             <span style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">loading messages...</span>
         </div>
     `;
-    await loadInboxMessages();
+    await pollInbox(true);
+    window.startInboxMonitor();
 };
 
 window.loadInboxMessages = async function () {
     if (!checkOwnerAccess()) return;
-    const listEl = document.getElementById('inbox-list');
-    if (!listEl) return;
-
-    try {
-        const { data, error } = await supabaseClient
-            .from('site_content')
-            .select('*')
-            .like('key', 'anon_msg_%');
-
-        if (error) throw error;
-
-        if (!data || !data.length) {
-            listEl.innerHTML = '<span style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
-            return;
-        }
-
-        const sorted = [...data].sort((a, b) => {
-            const ta = new Date(a.data?.created_at || 0).getTime();
-            const tb = new Date(b.data?.created_at || 0).getTime();
-            return tb - ta;
-        });
-
-        listEl.innerHTML = sorted.map(row => {
-            const msg = row.data || {};
-            const hasName = !!(msg.author_name && String(msg.author_name).trim());
-            const senderDisplay = hasName ? window.escapeAttr(String(msg.author_name).trim()) : 'anonymous';
-            const senderBadge = hasName
-                ? (msg.is_logged_in ? '<span class="user-tag admin">account</span>' : '<span class="user-tag">guest</span>')
-                : '<span class="user-tag">anon</span>';
-            const dateStr = msg.created_at ? new Date(msg.created_at).toLocaleString() : 'unknown date';
-            const textHtml = msg.message
-                ? `<div style="font-size:14px; line-height:1.7; color:var(--fg-main); white-space:pre-wrap; word-break:break-word; margin-top:10px;">${window.escapeAttr(msg.message)}</div>`
-                : '';
-
-            const isValidDrawing = typeof msg.drawing === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(msg.drawing);
-            const drawingHtml = isValidDrawing
-                ? `<div style="margin-top:12px;"><img src="${msg.drawing}" alt="drawing" style="max-width:100%; max-height:360px; border:1px solid var(--border); background:#1c1b18; display:block;"></div>`
-                : '';
-
-            return `
-                <div class="admin-card" id="inbox-item-${window.escapeAttr(row.key)}">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-                        <div>
-                            <strong style="color:${hasName ? 'var(--accent)' : 'var(--fg-muted)'}; font-family:var(--font-ui); font-size:13px;">${senderDisplay}</strong>
-                            ${senderBadge}
-                            <div style="font-family:var(--font-ui); font-size:11px; color:var(--fg-muted); margin-top:4px;">${window.escapeAttr(dateStr)}</div>
-                        </div>
-                        <button class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteInboxMessage('${window.escapeAttr(row.key)}')">
-                            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg>
-                        </button>
-                    </div>
-                    ${textHtml}
-                    ${drawingHtml}
-                </div>
-            `;
-        }).join('');
-    } catch (e) {
-        listEl.innerHTML = `<span style="color:var(--destructive); font-family:var(--font-ui); font-size:12px;">failed to load messages: ${window.escapeAttr(e.message)}</span>`;
+    const pageEl = document.getElementById('page-content');
+    const isAtTop = !pageEl || pageEl.scrollTop <= INBOX_TOP_THRESHOLD;
+    await pollInbox(isAtTop && renderedInboxKeys.size === 0);
+    if (isAtTop && pendingNewRows.length > 0) {
+        flushPendingInboxMessages();
     }
 };
 
@@ -114,12 +382,38 @@ window.deleteInboxMessage = async function (key) {
     if (!checkOwnerAccess()) return;
     if (!await window.guiConfirm('delete this message?', 'confirm deletion')) return;
     await supabaseClient.from('site_content').delete().eq('key', key);
-    await loadInboxMessages();
+    renderedInboxKeys.delete(key);
+    pendingNewRows = pendingNewRows.filter(r => r.key !== key);
+    const card = document.querySelector(`[data-inbox-key="${CSS.escape(key)}"]`);
+    if (card) card.remove();
+    const listEl = document.getElementById('inbox-list');
+    if (listEl && !renderedInboxKeys.size && !pendingNewRows.length) {
+        listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
+    }
+    updateInboxPendingBanner();
+    updateInboxBadge(pendingNewRows.length);
 };
 
 window.clearAllInboxMessages = async function () {
     if (!checkOwnerAccess()) return;
     if (!await window.guiConfirm('permanently delete ALL inbox messages?', 'clear inbox')) return;
     await supabaseClient.from('site_content').delete().like('key', 'anon_msg_%');
-    await loadInboxMessages();
+    renderedInboxKeys = new Set();
+    pendingNewRows = [];
+    const listEl = document.getElementById('inbox-list');
+    if (listEl) {
+        listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
+    }
+    updateInboxPendingBanner();
+    updateInboxBadge(0);
 };
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && isOwnerSilent()) {
+        pollInbox(false);
+    }
+});
+
+if (isOwnerSilent()) {
+    window.startInboxMonitor();
+}

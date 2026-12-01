@@ -1,144 +1,120 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>downloads</title>
-    <link rel="stylesheet" href="../css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body style="padding: 40px; overflow-y: auto;">
-    <div style="max-width: 900px; margin: 0 auto; padding-bottom: 80px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 1px solid var(--border); padding-bottom: 20px;">
-            <h1 style="margin:0; font-size:32px;">downloads</h1>
-            <div id="admin-add-download-btn" style="display:none;">
-                <button class="ui-btn" style="width:auto; margin:0;" onclick="addDownload()">+ add download</button>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>downloads</title>
+        <link rel="stylesheet" href="../css/style.css">
+        <script src="../js/main.js" data-page="downloads"></script>
+    </head>
+    <body class="page-body">
+        <div class="page-shell">
+            <div class="page-header">
+                <h1>downloads</h1>
+                <div id="admin-add-download-btn" class="page-header-actions" style="display:none;">
+                    <button class="ui-btn" style="width:auto; margin:0;" onclick="addDownload()">+ add download</button>
+                </div>
             </div>
+            <div id="downloads-list" class="flat-list-container" style="gap:40px;"></div>
         </div>
-        <div id="downloads-list" class="flat-list-container" style="gap:40px;"></div>
-    </div>
 
-    <div class="copy-toast" id="copy-toast" style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--accent); color:var(--bg-main); padding:10px 20px; font-family:var(--font-ui); font-size:12px; font-weight:bold; z-index:999; opacity:0; transition:opacity 0.2s;">link copied</div>
+        <script>
+            let supabaseClient = null;
+            let dlList = [];
+            let isOwnerLocal = false;
 
-    <script>
-        const supabaseUrl = "https://wtasesmqwpnbwzdynnas.supabase.co";
-        const supabaseKey = "sb_publishable_ay0PuIePjZwrEgP5XpD5iQ_W5wC-5g9";
-        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+            async function initDownloadsPage() {
+                const ident = Devicals.getIdentity();
+                isOwnerLocal = ident.isOwner;
 
-        let dlList = [];
-        let isOwnerLocal = false;
+                const addBtn = document.getElementById('admin-add-download-btn');
+                if (addBtn) addBtn.style.display = isOwnerLocal ? 'flex' : 'none';
 
-        async function formPrompt(fields, title) {
-            if (window.parent && window.parent.guiForm) return window.parent.guiForm(fields, title);
-            const result = {};
-            for (const f of fields) {
-                const val = prompt(f.label, f.value || '');
-                if (val === null) return null;
-                result[f.key] = val;
+                const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'downloads').single();
+                if (data && data.data) dlList = data.data;
+                renderDownloads();
+
+                const targetId = new URLSearchParams(window.location.search).get('id');
+                if (targetId) {
+                    setTimeout(() => {
+                        const el = document.getElementById(`download-${targetId}`);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                }
             }
-            return result;
-        }
-        async function confirmAction(msg) {
-            if (window.parent && window.parent.guiConfirm) return window.parent.guiConfirm(msg);
-            return confirm(msg);
-        }
 
-        async function initDownloadsPage() {
-            const ident = window.parent && window.parent.getUserIdentity ? window.parent.getUserIdentity() : { user: null, isOwner: false, isAdmin: false };
-            isOwnerLocal = ident.isOwner;
+            window.onParentAuthChanged = () => Devicals.ready(initDownloadsPage);
 
-            const addBtn = document.getElementById('admin-add-download-btn');
-            if (addBtn) addBtn.style.display = isOwnerLocal ? 'block' : 'none';
-
-            const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'downloads').single();
-            if (data && data.data) {
-                dlList = data.data;
-            }
-            renderDownloads();
-
-            const params = new URLSearchParams(window.location.search);
-            const targetId = params.get('id');
-            if (targetId) {
-                setTimeout(() => {
-                    const el = document.getElementById(`download-${targetId}`);
-                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }, 300);
-            }
-        }
-
-        window.onParentAuthChanged = initDownloadsPage;
-
-        function renderDownloads() {
-            document.getElementById('downloads-list').innerHTML = dlList.map((d, idx) => `
-                <div class="flat-list-item" id="download-${d.id}" style="flex-direction: row; justify-content: space-between; align-items: center; padding-bottom:30px;">
-                    <div style="flex:1;">
-                        <div class="flat-title" style="font-size:22px; margin-bottom:8px;">${d.name}</div>
-                        <div class="flat-meta" style="font-size:14px; color:var(--fg-main); margin-bottom:6px;">${d.description}</div>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <button class="post-id-btn" style="cursor:pointer; background:none; border:none; padding:0; width:auto; margin:0; color:var(--fg-muted); font-size:12px; font-family:var(--font-ui);" onclick="copyDownloadLink('${d.id}')">ID: #${d.id}</button>
+            function renderDownloads() {
+                document.getElementById('downloads-list').innerHTML = dlList.map((d, idx) => `
+                    <div class="flat-list-item" id="download-${d.id}" style="flex-direction: row; justify-content: space-between; align-items: center; padding-bottom:30px;">
+                        <div style="flex:1;">
+                            <div class="flat-title" style="font-size:22px; margin-bottom:8px;">${Devicals.escapeHTML(d.name)}</div>
+                            <div class="flat-meta" style="font-size:14px; color:var(--fg-main); margin-bottom:6px;">${Devicals.escapeHTML(d.description)}</div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <button class="post-id-btn" onclick="copyDownloadLink('${d.id}')">id: #${d.id}</button>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <a href="${Devicals.escapeHTML(d.url)}" target="_blank" class="ui-btn" style="width:auto; margin:0; padding:8px 16px;">download</a>
+                            ${isOwnerLocal ? `
+                                <button class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editDownload(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
+                                <button class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteDownload(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+                            ` : ''}
                         </div>
                     </div>
-                    <div style="display:flex; gap:10px; align-items:center;">
-                        <a href="${d.url}" target="_blank" class="ui-btn" style="width:auto; margin:0; padding:8px 16px;">download</a>
-                        ${isOwnerLocal ? `
-                            <button class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editDownload(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
-                            <button class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteDownload(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
-                        ` : ''}
-                    </div>
-                </div>
-            `).join('');
-        }
+                `).join('');
+            }
 
-        window.copyDownloadLink = function (id) {
-            const url = `${window.parent.location.origin}${window.parent.location.pathname}#Content/Downloads?id=${id}`;
-            navigator.clipboard.writeText(url).then(() => {
-                const toast = document.getElementById('copy-toast');
-                toast.classList.add('show');
-                toast.style.opacity = '1';
-                setTimeout(() => { toast.style.opacity = '0'; }, 1600);
-            });
-        };
+            window.copyDownloadLink = function (id) {
+                const url = `${window.parent.location.origin}${window.parent.location.pathname}#Content/Downloads?id=${id}`;
+                navigator.clipboard.writeText(url).then(() => Devicals.showCopyToast('link copied'));
+            };
 
-        window.addDownload = async () => {
-            if (!isOwnerLocal) return;
-            const result = await formPrompt([
-                { key: 'name', label: 'download name' },
-                { key: 'description', label: 'description', type: 'textarea', rows: 4 },
-                { key: 'url', label: 'download URL', value: 'https://' }
-            ], 'new download');
-            if (!result || !result.name) return;
+            window.addDownload = async () => {
+                if (!isOwnerLocal) return;
+                const result = await Devicals.formPrompt([
+                    { key: 'name', label: 'download name' },
+                    { key: 'description', label: 'description', type: 'textarea', rows: 4 },
+                    { key: 'url', label: 'download url', value: 'https://' }
+                ], 'new download');
+                if (!result || !result.name) return;
 
-            const nextId = dlList.length > 0 ? Math.max(...dlList.map(x => x.id || 0)) + 1 : 1;
-            dlList.push({ id: nextId, name: result.name, description: result.description, url: result.url });
-            await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
-            renderDownloads();
-        };
-
-        window.editDownload = async (idx) => {
-            if (!isOwnerLocal) return;
-            const d = dlList[idx];
-            const result = await formPrompt([
-                { key: 'name', label: 'download name', value: d.name },
-                { key: 'description', label: 'description', type: 'textarea', rows: 4, value: d.description },
-                { key: 'url', label: 'URL', value: d.url }
-            ], 'edit download');
-            if (!result) return;
-            dlList[idx].name = result.name; dlList[idx].description = result.description; dlList[idx].url = result.url;
-            await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
-            renderDownloads();
-        };
-
-        window.deleteDownload = async (idx) => {
-            if (!isOwnerLocal) return;
-            const conf = await confirmAction("delete this download link?");
-            if (conf) {
-                dlList.splice(idx, 1);
+                const nextId = dlList.length > 0 ? Math.max(...dlList.map(x => x.id || 0)) + 1 : 1;
+                dlList.push({ id: nextId, name: result.name, description: result.description, url: result.url });
                 await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
                 renderDownloads();
-            }
-        };
+            };
 
-        document.addEventListener('DOMContentLoaded', initDownloadsPage);
-    </script>
-    <script src="../js/bg-canvas.js"></script>
-</body>
+            window.editDownload = async (idx) => {
+                if (!isOwnerLocal) return;
+                const d = dlList[idx];
+                const result = await Devicals.formPrompt([
+                    { key: 'name', label: 'download name', value: d.name },
+                    { key: 'description', label: 'description', type: 'textarea', rows: 4, value: d.description },
+                    { key: 'url', label: 'url', value: d.url }
+                ], 'edit download');
+                if (!result) return;
+                dlList[idx].name = result.name;
+                dlList[idx].description = result.description;
+                dlList[idx].url = result.url;
+                await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
+                renderDownloads();
+            };
+
+            window.deleteDownload = async (idx) => {
+                if (!isOwnerLocal) return;
+                if (await Devicals.confirmAction('delete this download link?')) {
+                    dlList.splice(idx, 1);
+                    await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
+                    renderDownloads();
+                }
+            };
+
+            Devicals.ready(() => {
+                supabaseClient = Devicals.getSupabase();
+                initDownloadsPage();
+            });
+        </script>
+    </body>
 </html>

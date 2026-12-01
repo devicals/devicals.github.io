@@ -1,239 +1,260 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>devicals</title>
-    <link rel="icon" href="assets/favicon.ico">
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/theme.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js" crossorigin="anonymous"></script>
-    <style>
-        .owner-only-btn,
-        .admin-only-btn {
-            display: none;
-        }
-        body.is-owner .owner-only-btn {
-            display: flex;
-        }
-        body.is-admin .admin-only-btn {
-            display: flex;
-        }
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>devicals</title>
+        <link rel="icon" href="assets/favicon.ico">
+        <link rel="stylesheet" href="css/style.css">
+        <script src="js/main.js" data-page="index"></script>
+    </head>
+    <body>
+        <div class="fx-stage" id="fx-stage">
+            <div class="app-layout">
+                <div id="sidebar-overlay" class="sidebar-overlay" onclick="document.body.classList.remove('sidebar-open')"></div>
+                <div class="sidebar left-sidebar">
+                    <div id="nav-tree" class="nav-tree"></div>
 
-        #announcement-container {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            z-index: 1500;
-            pointer-events: none;
-        }
+                    <div class="sidebar-bottom-actions">
+                        <div class="action-btn" id="settings-trigger" title="settings">
+                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                        </div>
+                        <div class="action-btn" id="auth-trigger" title="user profile">
+                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+                        </div>
+                        <div class="action-btn" id="cmd-trigger" title="quick jump (ctrl+k / /)">
+                            <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+                        </div>
+                        <div class="sidebar-actions-spacer"></div>
+                        <div class="action-btn owner-only-btn" id="inbox-trigger" title="inbox" onclick="window.location.hash='inbox'">
+                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="5" width="18" height="14"></rect><polyline points="3 7 12 13 21 7"></polyline></svg>
+                            <span class="inbox-badge" id="inbox-badge" aria-hidden="true"></span>
+                        </div>
+                        <div class="action-btn admin-only-btn" id="admin-trigger" title="admin dashboard" onclick="window.location.hash='admin'">
+                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"></path></svg>
+                        </div>
+                    </div>
+                </div>
 
-        .announcement-toast {
-            width: 320px;
-            background: var(--bg-elevated);
-            border-top: 1px solid var(--edge-hi);
-            border-left: 1px solid var(--edge-hi);
-            border-right: 1px solid var(--edge-lo);
-            border-bottom: 1px solid var(--edge-lo);
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            pointer-events: auto;
-            position: relative;
-            overflow: hidden;
-        }
-        .announcement-toast a {
-            color: var(--accent) !important;
-            text-decoration: underline;
-        }
-        .announcement-toast.warning-toast {
-            border-color: var(--destructive);
-        }
-    </style>
-</head>
-<body>
-    <div class="app-layout">
-        <div id="sidebar-overlay" class="sidebar-overlay" onclick="document.body.classList.remove('sidebar-open')"></div>
-        <div class="sidebar left-sidebar">
-            <div id="nav-tree" class="nav-tree"></div>
-
-            <div class="sidebar-bottom-actions">
-                <div class="action-btn" id="settings-trigger" title="settings">
-                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-                </div>
-                <div class="action-btn" id="auth-trigger" title="user profile">
-                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
-                </div>
-                <div class="sidebar-actions-spacer"></div>
-                <div class="action-btn owner-only-btn" id="inbox-trigger" title="inbox" onclick="window.location.hash='inbox'">
-                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="5" width="18" height="14"></rect><polyline points="3 7 12 13 21 7"></polyline></svg>
-                </div>
-                <div class="action-btn admin-only-btn" id="admin-trigger" title="admin dashboard" onclick="window.location.hash='admin'">
-                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"></path></svg>
+                <div class="main-content">
+                    <div class="top-bar">
+                        <button class="mobile-nav-toggle" id="mobile-nav-toggle" onclick="document.body.classList.toggle('sidebar-open')" aria-label="toggle navigation">
+                            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                        </button>
+                        <span class="mobile-bar-title">devicals</span>
+                    </div>
+                    <div id="workspace" style="flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+                        <div class="reading-progress" id="reading-progress"><div class="reading-progress-fill" id="reading-progress-fill"></div></div>
+                        <iframe id="iframe-workspace" class="workspace-frame" style="display:none;"></iframe>
+                        <div id="page-content" class="page-content markdown-body" style="display:none;"></div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="main-content">
-            <div class="top-bar">
-                <button class="mobile-nav-toggle" id="mobile-nav-toggle" onclick="document.body.classList.toggle('sidebar-open')" aria-label="toggle navigation">
-                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-                </button>
-                <span class="mobile-bar-title">devicals</span>
+            <div id="announcement-container"></div>
+
+            <div id="auth-modal" class="modal">
+                <div class="modal-box">
+                    <div class="modal-title">account center</div>
+                    <div id="auth-content"></div>
+                    <button class="modal-close" onclick="document.getElementById('auth-modal').style.display='none'">close</button>
+                </div>
             </div>
-            <div id="workspace" style="flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-                <div class="reading-progress" id="reading-progress"><div class="reading-progress-fill" id="reading-progress-fill"></div></div>
-                <iframe id="iframe-workspace" class="workspace-frame" style="display:none;"></iframe>
-                <div id="page-content" class="page-content markdown-body" style="display:none;"></div>
+
+            <div id="settings-modal" class="modal">
+                <div class="modal-box">
+                    <div class="modal-title">settings</div>
+                    <div class="settings-group">
+                        <label>theme options</label>
+                        <button id="toggle-dark-mode" class="ui-btn">toggle dark/light mode</button>
+                        <select id="theme-selector" class="ui-input" data-cselect-preview="theme">
+                            <optgroup label="base">
+                                <option value="primary">classic amber (default)</option>
+                                <option value="obsidian">quasar violet</option>
+                                <option value="phosphor">p31 green phosphor</option>
+                                <option value="redshift">red-shift crimson</option>
+                                <option value="cobalt">cobalt telemetry</option>
+                                <option value="copper">oxidized copper</option>
+                                <option value="sakura">twilight sakura</option>
+                                <option value="monochrome">monochrome crt</option>
+                                <option value="abyss">abyssal teal</option>
+                                <option value="solar">solar ochre</option>
+                            </optgroup>
+                            <optgroup label="pride &amp; custom">
+                                <option value="devicals">devicals theme</option>
+                                <option value="pride">pride rainbow</option>
+                                <option value="progress">progress pride</option>
+                            </optgroup>
+                            <optgroup label="(pride) orientation">
+                                <option value="aro">aromantic</option>
+                                <option value="ace">asexual</option>
+                                <option value="aroace">aroace</option>
+                                <option value="demisexual">demisexual</option>
+                                <option value="demiromantic">demiromantic</option>
+                                <option value="bi">bisexual</option>
+                                <option value="pan">pansexual</option>
+                                <option value="omni">omnisexual</option>
+                                <option value="polysexual">polysexual</option>
+                                <option value="abrosexual">abrosexual</option>
+                                <option value="lesbian">lesbian</option>
+                                <option value="vincian">gay / vincian</option>
+                                <option value="polyam">polyamorous</option>
+                            </optgroup>
+                            <optgroup label="(pride) gender &amp; identity">
+                                <option value="trans">transgender</option>
+                                <option value="nonbinary">non-binary</option>
+                                <option value="genderfluid">genderfluid</option>
+                                <option value="genderqueer">genderqueer</option>
+                                <option value="agender">agender</option>
+                                <option value="intersex">intersex</option>
+                                <option value="librafem">librafeminine</option>
+                                <option value="libramasc">libramasculine</option>
+                                <option value="libranonbinary">libranonbinary</option>
+                                <option value="librafluid">librafluid</option>
+                                <option value="demiboy">demiboy</option>
+                                <option value="demigirl">demigirl</option>
+                                <option value="deminonbinary">deminonbinary</option>
+                                <option value="bigender">bigender</option>
+                                <option value="pangender">pangender</option>
+                                <option value="xenogender">xenogender</option>
+                                <option value="unlabeled">unlabeled</option>
+                            </optgroup>
+                        </select>
+                        <label class="ui-checkbox-row" for="seasonal-themes-toggle">
+                            <input type="checkbox" id="seasonal-themes-toggle" checked>
+                            <span>auto-apply seasonal pride themes</span>
+                        </label>
+                        <div id="seasonal-theme-status" class="settings-hint"></div>
+                    </div>
+
+                    <div class="settings-group">
+                        <label>background</label>
+                        <select id="bg-effect-selector" class="ui-input" data-cselect-preview="bg">
+                            <optgroup label="cosmos">
+                                <option value="particles">cosmos (animated)</option>
+                                <option value="static">cosmos (static)</option>
+                                <option value="starfield">deep starfield</option>
+                                <option value="constellation">orbital nodes</option>
+                            </optgroup>
+                            <optgroup label="ambient &amp; retro">
+                                <option value="aurora">ambient aurora</option>
+                                <option value="grid">horizon grid</option>
+                                <option value="matrix">data rain</option>
+                                <option value="none">solid (off)</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="settings-group">
+                        <label>screen filter / shader</label>
+                        <select id="filter-selector" class="ui-input" data-cselect-preview="filter">
+                            <optgroup label="retro &amp; analog">
+                                <option value="none">off (clean)</option>
+                                <option value="scanlines">scanlines</option>
+                                <option value="phosphor-bloom">phosphor bloom</option>
+                                <option value="vhs">vhs analog</option>
+                            </optgroup>
+                            <optgroup label="color grades">
+                                <option value="noir">monochrome noir</option>
+                                <option value="sepia">archival sepia</option>
+                                <option value="invert">negative invert</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="settings-group">
+                        <label>font</label>
+                        <select id="font-selector" class="ui-input" data-cselect-preview="font">
+                            <optgroup label="site fonts">
+                                <option value="default">default (noto + brass)</option>
+                                <option value="Brass Mono">brass mono</option>
+                                <option value="Brass Mono Code">brass mono code</option>
+                                <option value="Noto Serif SC">noto serif sc</option>
+                                <option value="OCR A Becker RUS-LAT">ocr a becker</option>
+                            </optgroup>
+                            <optgroup label="system presets">
+                                <option value="Consolas">consolas</option>
+                                <option value="Courier New">courier new</option>
+                                <option value="Fira Code">fira code</option>
+                                <option value="JetBrains Mono">jetbrains mono</option>
+                                <option value="Cascadia Code">cascadia code</option>
+                                <option value="Georgia">georgia</option>
+                                <option value="Times New Roman">times new roman</option>
+                                <option value="Verdana">verdana</option>
+                                <option value="Trebuchet MS">trebuchet ms</option>
+                                <option value="system-ui">system ui</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <button class="modal-close" onclick="document.getElementById('settings-modal').style.display='none'">close</button>
+                </div>
+            </div>
+
+            <div id="cmd-palette-modal" class="modal" onclick="if(event.target===this) closeCommandPalette()">
+                <div class="modal-box cmd-palette-box">
+                    <div class="cmd-palette-titlebar">
+                        <span>quick jump</span>
+                        <span id="cmd-palette-count" class="cmd-palette-count"></span>
+                    </div>
+                    <div class="cmd-palette-head">
+                        <svg class="cmd-palette-search-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+                        <input type="text" id="cmd-palette-input" class="cmd-palette-input" placeholder="search pages, poems, books, tools..." autocomplete="off" spellcheck="false">
+                        <button type="button" id="cmd-palette-clear" class="cmd-palette-clear" title="clear" onclick="clearCommandPaletteSearch()">✕</button>
+                        <span class="cmd-palette-kbd">esc</span>
+                    </div>
+                    <div id="cmd-palette-list" class="cmd-palette-list"></div>
+                    <div class="cmd-palette-foot">
+                        <span><kbd class="cmd-palette-kbd">↑↓</kbd> navigate</span>
+                        <span><kbd class="cmd-palette-kbd">↵</kbd> open</span>
+                        <span><kbd class="cmd-palette-kbd">ctrl+k</kbd> / <kbd class="cmd-palette-kbd">/</kbd> toggle</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="gui-modal" class="modal">
+                <div class="modal-box">
+                    <div class="modal-title" id="gui-title">notification</div>
+                    <div id="gui-msg" class="gui-msg-box"></div>
+                    <button class="ui-btn" onclick="closeGuiModal()">ok</button>
+                </div>
+            </div>
+
+            <div id="gui-confirm-modal" class="modal">
+                <div class="modal-box">
+                    <div class="modal-title" id="gui-confirm-title">confirm action</div>
+                    <div id="gui-confirm-msg" style="font-size:12px; margin-bottom:16px;"></div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="ui-btn" id="gui-confirm-yes">yes</button>
+                        <button class="ui-btn" id="gui-confirm-no" onclick="closeGuiConfirmModal()">cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="gui-prompt-modal" class="modal">
+                <div class="modal-box">
+                    <div class="modal-title" id="gui-prompt-title">input required</div>
+                    <div id="gui-prompt-msg" style="font-size:12px; margin-bottom:10px;"></div>
+                    <input type="text" id="gui-prompt-input" class="ui-input">
+                    <div style="display:flex; gap:8px;">
+                        <button class="ui-btn" id="gui-prompt-ok">ok</button>
+                        <button class="ui-btn" onclick="closeGuiPromptModal()">cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="gui-form-modal" class="modal">
+                <div class="modal-box">
+                    <div class="modal-title" id="gui-form-title">input required</div>
+                    <div id="gui-form-fields"></div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="ui-btn" id="gui-form-ok">save</button>
+                        <button class="ui-btn" onclick="closeGuiFormModal()">cancel</button>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div id="announcement-container"></div>
-
-    <div id="auth-modal" class="modal">
-        <div class="modal-box">
-            <div class="modal-title">account center</div>
-            <div id="auth-content"></div>
-            <button class="modal-close" onclick="document.getElementById('auth-modal').style.display='none'">close</button>
-        </div>
-    </div>
-
-    <div id="settings-modal" class="modal">
-        <div class="modal-box">
-            <div class="modal-title">settings</div>
-            <div class="settings-group">
-                <label>theme options</label>
-                <button id="toggle-dark-mode" class="ui-btn">toggle dark/light mode</button>
-                <select id="theme-selector" class="ui-input" data-cselect-preview="theme">
-                    <optgroup label="base">
-                        <option value="primary">classic amber (default)</option>
-                        <option value="obsidian">quasar violet</option>
-                        <option value="phosphor">p31 green phosphor</option>
-                        <option value="redshift">red-shift crimson</option>
-                    </optgroup>
-                    <optgroup label="pride and custom">
-                        <option value="devicals">devicals theme</option>
-                        <option value="pride">pride theme</option>
-                    </optgroup>
-                    <optgroup label="(pride) orientation">
-                        <option value="aro">aromantic</option>
-                        <option value="ace">asexual</option>
-                        <option value="aroace">aroace</option>
-                        <option value="bi">bisexual</option>
-                        <option value="pan">pansexual</option>
-                        <option value="omni">omnisexual</option>
-                        <option value="lesbian">lesbian</option>
-                        <option value="vincian">gay / vincian</option>
-                    </optgroup>
-                    <optgroup label="(pride) gender &amp; identity">
-                        <option value="trans">transgender</option>
-                        <option value="nonbinary">non-binary</option>
-                        <option value="genderfluid">genderfluid</option>
-                        <option value="genderqueer">genderqueer</option>
-                        <option value="agender">agender</option>
-                        <option value="intersex">intersex</option>
-                    </optgroup>
-                </select>
-                <label class="ui-checkbox-row" for="seasonal-themes-toggle">
-                    <input type="checkbox" id="seasonal-themes-toggle" checked>
-                    <span>auto-apply seasonal pride themes</span>
-                </label>
-                <div id="seasonal-theme-status" class="settings-hint"></div>
-            </div>
-            <div class="settings-group">
-                <label>background cosmos</label>
-                <select id="bg-effect-selector" class="ui-input">
-                    <option value="particles">cosmos (animated)</option>
-                    <option value="static">cosmos (static)</option>
-                    <option value="none">off</option>
-                </select>
-            </div>
-            <button class="modal-close" onclick="document.getElementById('settings-modal').style.display='none'">close</button>
-        </div>
-    </div>
-
-    <div id="gui-modal" class="modal">
-        <div class="modal-box">
-            <div class="modal-title" id="gui-title">notification</div>
-            <div id="gui-msg" class="gui-msg-box"></div>
-            <button class="ui-btn" onclick="closeGuiModal()">ok</button>
-        </div>
-    </div>
-
-    <div id="gui-confirm-modal" class="modal">
-        <div class="modal-box">
-            <div class="modal-title" id="gui-confirm-title">confirm action</div>
-            <div id="gui-confirm-msg" style="font-size:12px; margin-bottom:16px;"></div>
-            <div style="display:flex; gap:8px;">
-                <button class="ui-btn" id="gui-confirm-yes">yes</button>
-                <button class="ui-btn" id="gui-confirm-no" onclick="closeGuiConfirmModal()">cancel</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="gui-prompt-modal" class="modal">
-        <div class="modal-box">
-            <div class="modal-title" id="gui-prompt-title">input required</div>
-            <div id="gui-prompt-msg" style="font-size:12px; margin-bottom:10px;"></div>
-            <input type="text" id="gui-prompt-input" class="ui-input">
-            <div style="display:flex; gap:8px;">
-                <button class="ui-btn" id="gui-prompt-ok">ok</button>
-                <button class="ui-btn" onclick="closeGuiPromptModal()">cancel</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="gui-form-modal" class="modal">
-        <div class="modal-box">
-            <div class="modal-title" id="gui-form-title">input required</div>
-            <div id="gui-form-fields"></div>
-            <div style="display:flex; gap:8px;">
-                <button class="ui-btn" id="gui-form-ok">save</button>
-                <button class="ui-btn" onclick="closeGuiFormModal()">cancel</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        window.addEventListener('hashchange', function () {
-            document.body.classList.remove('sidebar-open');
-        });
-        var wsIframe = document.getElementById('iframe-workspace');
-        if (wsIframe) {
-            wsIframe.addEventListener('load', function () {
-                try {
-                    if (window.syncIframeTheme) window.syncIframeTheme();
-                    var idoc = this.contentDocument || this.contentWindow.document;
-                    if (idoc && !idoc.querySelector('meta[name="viewport"]')) {
-                        var meta = idoc.createElement('meta');
-                        meta.name = 'viewport';
-                        meta.content = 'width=device-width, initial-scale=1.0';
-                        idoc.head.appendChild(meta);
-                    }
-                    if (idoc) {
-                        idoc.addEventListener('scroll', function (ev) {
-                            var target = ev.target === idoc ? (idoc.documentElement || idoc.body) : ev.target;
-                            if (!target || target.scrollHeight <= target.clientHeight) return;
-                            var pct = Math.min(100, Math.max(0, (target.scrollTop / (target.scrollHeight - target.clientHeight)) * 100));
-                            var fill = document.getElementById('reading-progress-fill');
-                            if (fill) fill.style.width = pct + '%';
-                        }, true);
-                    }
-                } catch (e) {}
-            });
-        }
-    </script>
-    <script src="js/bg-canvas.js"></script>
-    <script src="js/custom-select.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/admin.js"></script>
-    <script src="js/inbox.js"></script>
-</body>
+        <div class="fx-overlay" id="fx-overlay" aria-hidden="true"></div>
+    </body>
 </html>

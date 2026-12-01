@@ -26,15 +26,6 @@ function checkAdminAccess() {
     return true;
 }
 
-if (!window._adminKickInterval) {
-    window._adminKickInterval = setInterval(() => {
-        const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
-        if (rawHash === 'admin') {
-            checkAdminAccess();
-        }
-    }, 500);
-}
-
 function getAdminTabs() {
     return [
         { key: 'users', label: 'users' },

@@ -1,10 +1,10 @@
-const supabaseUrl = "https://wtasesmqwpnbwzdynnas.supabase.co";
-const supabaseKey = "sb_publishable_ay0PuIePjZwrEgP5XpD5iQ_W5wC-5g9";
-const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+const supabaseClient = window.Devicals.getSupabase();
 
 const DEFAULT_EXPANDED_FOLDERS = ['Index', 'Content', 'Other_Stuff', 'System'];
 const COMMITS_API_URL = "https://devicals-commits.3rr0r-d3v.workers.dev";
 const COMMITS_CACHE_TTL = 5 * 60 * 1000;
+const VALID_BG_MODES = ['particles', 'static', 'starfield', 'grid', 'matrix', 'constellation', 'aurora', 'none'];
+const VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
 
 let currentUser = null;
 let currentProfile = null;
@@ -34,10 +34,15 @@ let prevIndicatorLeft = null;
 let indicatorSwapTimer = null;
 let activeRouteToken = 0;
 let validRouteHistory = [];
+let cmdPaletteIndex = 0;
+let cmdPaletteItems = [];
 
 function normalizeBgEffect(val) {
-    if (val === 'none' || val === 'static') return val;
-    return 'particles';
+    return VALID_BG_MODES.indexOf(val) !== -1 ? val : 'particles';
+}
+
+function normalizeFilter(val) {
+    return VALID_FILTERS.indexOf(val) !== -1 ? val : 'none';
 }
 
 function recordValidRoute(routeHash) {
@@ -215,7 +220,7 @@ async function decryptEmail(enc) {
             result += String.fromCharCode(raw.charCodeAt(i) ^ 42);
         }
         return result;
-    } catch(e) {
+    } catch (e) {
         return enc;
     }
 }
@@ -231,9 +236,7 @@ function mergeArrayByNameOrId(serverArr, localArr) {
             if (localName && (item.name || '').trim().toLowerCase() === localName) return true;
             return false;
         });
-        if (!exists) {
-            result.push(localItem);
-        }
+        if (!exists) result.push(localItem);
     });
     return result;
 }
@@ -264,6 +267,9 @@ function getLocalSettingsSnapshot() {
         dark_mode: localStorage.getItem('dark-mode') || 'true',
         bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
         seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
+        screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
+        font: localStorage.getItem('site-font') || 'default',
+        inbox_last_checked: Number(localStorage.getItem('inbox_last_checked_ts') || 0),
         tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
         worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
         birthdays: JSON.parse(localStorage.getItem('user_birthdays') || '[]'),
@@ -275,6 +281,12 @@ function getLocalSettingsSnapshot() {
 function mergeSettingsWithLocal(serverSettings) {
     const s = serverSettings || {};
     const local = getLocalSettingsSnapshot();
+    const localInboxTs = Number(localStorage.getItem('inbox_last_checked_ts') || 0);
+    const serverInboxTs = Number(s.inbox_last_checked || 0);
+    const inboxLastChecked = Math.max(
+        Number.isFinite(localInboxTs) ? localInboxTs : 0,
+        Number.isFinite(serverInboxTs) ? serverInboxTs : 0
+    );
 
     const rawBg = s.bg_effect || local.bg_effect || 'particles';
     return {
@@ -284,6 +296,9 @@ function mergeSettingsWithLocal(serverSettings) {
         seasonal_themes: s.seasonal_themes !== undefined && s.seasonal_themes !== null
             ? (s.seasonal_themes !== false && s.seasonal_themes !== 'false')
             : local.seasonal_themes,
+        screen_filter: normalizeFilter(s.screen_filter || local.screen_filter),
+        font: s.font || local.font || 'default',
+        inbox_last_checked: inboxLastChecked,
         tierlists: mergeArrayByNameOrId(s.tierlists, local.tierlists),
         worldclocks: mergeStringArray(s.worldclocks, local.worldclocks),
         birthdays: mergeArrayByNameOrId(s.birthdays, local.birthdays),
@@ -299,6 +314,13 @@ function applySettingsToLocalStorage(settings) {
     if (settings.bg_effect) localStorage.setItem('bg-effect', normalizeBgEffect(settings.bg_effect));
     if (settings.seasonal_themes !== undefined && settings.seasonal_themes !== null) {
         localStorage.setItem('seasonal-pride-themes', settings.seasonal_themes ? 'true' : 'false');
+    }
+    if (settings.screen_filter) localStorage.setItem('screen-filter', normalizeFilter(settings.screen_filter));
+    if (settings.font) localStorage.setItem('site-font', settings.font);
+    if (settings.inbox_last_checked) {
+        const cur = Number(localStorage.getItem('inbox_last_checked_ts') || 0);
+        const next = Math.max(cur, Number(settings.inbox_last_checked) || 0);
+        if (next > 0) localStorage.setItem('inbox_last_checked_ts', String(next));
     }
     if (settings.tierlists) localStorage.setItem('local_tierlists', JSON.stringify(settings.tierlists));
     if (settings.worldclocks) localStorage.setItem('user_world_clocks', JSON.stringify(settings.worldclocks));
@@ -325,18 +347,14 @@ function initSynchronousUser() {
             currentUser = parsed;
             currentProfile = parsed;
             window.isOwner = parsed.is_owner === true;
-            if (window.isOwner) {
-                document.body.classList.add('is-owner');
-            }
-            if (parsed.is_admin || window.isOwner) {
-                document.body.classList.add('is-admin');
-            }
+            if (window.isOwner) document.body.classList.add('is-owner');
+            if (parsed.is_admin || window.isOwner) document.body.classList.add('is-admin');
         }
-    } catch(e) {}
+    } catch (e) {}
 }
 initSynchronousUser();
 
-window.getUserIdentity = function() {
+window.getUserIdentity = function () {
     let user = currentUser;
     if (!user) {
         try {
@@ -345,7 +363,7 @@ window.getUserIdentity = function() {
                 const parsed = JSON.parse(sessionStr);
                 if (!parsed.is_banned) user = parsed;
             }
-        } catch(e) {}
+        } catch (e) {}
     }
     if (user && user.is_banned) {
         return { user: null, profile: null, isOwner: false, isAdmin: false, username: null };
@@ -374,78 +392,7 @@ function notifyIframeAuth() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-    loadSettingsLocally();
-    await loadNavigation();
-    window.addEventListener('hashchange', handleRoute);
-    window.addEventListener('resize', () => requestAnimationFrame(updateNavIndicator));
-    handleRoute();
-    initAuth();
-    loadAnnouncementsToasts();
-
-    const pageEl = document.getElementById('page-content');
-    if (pageEl) {
-        pageEl.addEventListener('scroll', () => updateReadingProgressBar(pageEl));
-    }
-
-    if (!window._globalBanWatcher) {
-        window._globalBanWatcher = setInterval(async () => {
-            if (currentUser && currentUser.id) {
-                try {
-                    const { data } = await supabaseClient.from('profiles').select('is_banned').eq('id', currentUser.id).maybeSingle();
-                    if (data && data.is_banned) {
-                        clearCustomSession();
-                        guiAlert("your account has been suspended.", "access denied");
-                    }
-                } catch(e) {}
-            }
-        }, 4000);
-    }
-
-    document.addEventListener('click', (e) => {
-        const link = e.target.closest('a');
-        if (!link) return;
-
-        const href = link.getAttribute('href');
-        if (!href || href.startsWith('javascript:')) return;
-        if (href.startsWith('mailto:') || link.hasAttribute('download')) return;
-        if (link.target === '_blank') return;
-
-        let urlObj;
-        try {
-            urlObj = new URL(link.href, window.location.href);
-        } catch (err) {
-            return;
-        }
-
-        const isSameOrigin = urlObj.origin === window.location.origin;
-        const isHashOnly = href.startsWith('#');
-        const cleanPath = urlObj.pathname.replace(/^\/+/, '');
-        const isIndexRoute = isHashOnly || (isSameOrigin && urlObj.hash && (cleanPath === '' || cleanPath === 'index.html'));
-
-        if (isIndexRoute) {
-            e.preventDefault();
-            let targetHash = urlObj.hash ? urlObj.hash.substring(1) : 'Index/Home';
-            if (targetHash.startsWith('/')) targetHash = targetHash.substring(1);
-
-            if (window.location.hash === '#' + targetHash) {
-                if (window.handleRoute) window.handleRoute();
-            } else {
-                window.location.hash = targetHash;
-            }
-            return;
-        }
-
-        if (isSameOrigin) {
-            return;
-        }
-
-        e.preventDefault();
-        window.open(link.href, '_blank', 'noopener,noreferrer');
-    });
-});
-
-window.getDeviceId = function() {
+window.getDeviceId = function () {
     let devId = localStorage.getItem('device_id');
     if (!devId) {
         devId = 'dev_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now();
@@ -462,17 +409,17 @@ window.escapeAttr = function (str) {
         .replace(/>/g, '&gt;');
 };
 
-window.guiAlert = function(msg, title = "notification") {
+window.guiAlert = function (msg, title = "notification") {
     document.getElementById('gui-title').textContent = title;
     document.getElementById('gui-msg').innerHTML = `<div class="markdown-body" style="white-space:normal;">${msg}</div>`;
     document.getElementById('gui-modal').style.display = 'flex';
 };
 
-window.closeGuiModal = function() {
+window.closeGuiModal = function () {
     document.getElementById('gui-modal').style.display = 'none';
 };
 
-window.guiConfirm = function(msg, title = "confirm action") {
+window.guiConfirm = function (msg, title = "confirm action") {
     return new Promise((resolve) => {
         document.getElementById('gui-confirm-title').textContent = title;
         document.getElementById('gui-confirm-msg').textContent = msg;
@@ -487,7 +434,7 @@ window.guiConfirm = function(msg, title = "confirm action") {
     });
 };
 
-window.guiPrompt = function(msg, defaultValue = "", title = "input required") {
+window.guiPrompt = function (msg, defaultValue = "", title = "input required") {
     return new Promise((resolve) => {
         document.getElementById('gui-prompt-title').textContent = title;
         document.getElementById('gui-prompt-msg').textContent = msg;
@@ -577,6 +524,51 @@ function getEffectiveDataTheme() {
     return isDark ? base : 'light';
 }
 
+window.syncIframeTheme = function syncIframeTheme() {
+    const iframe = document.getElementById('iframe-workspace');
+    if (iframe && iframe.contentWindow) {
+        const docEl = document.documentElement;
+        const theme = docEl.getAttribute('data-theme');
+        const flagAttr = docEl.getAttribute('data-flag-theme');
+        const fontAttr = docEl.getAttribute('data-font');
+        try {
+            const idoc = iframe.contentWindow.document.documentElement;
+            idoc.setAttribute('data-theme', theme);
+            if (flagAttr) idoc.setAttribute('data-flag-theme', flagAttr);
+            else idoc.removeAttribute('data-flag-theme');
+            if (fontAttr && fontAttr !== 'default') {
+                idoc.setAttribute('data-font', fontAttr);
+                idoc.style.setProperty('--font-text', docEl.style.getPropertyValue('--font-text'));
+                idoc.style.setProperty('--font-ui', docEl.style.getPropertyValue('--font-ui'));
+            } else {
+                idoc.removeAttribute('data-font');
+                idoc.style.removeProperty('--font-text');
+                idoc.style.removeProperty('--font-ui');
+            }
+        } catch (e) {}
+        try { if (iframe.contentWindow.refreshBgTheme) iframe.contentWindow.refreshBgTheme(); } catch (e) {}
+    }
+};
+
+function applyActiveFilter(overrideVal) {
+    const val = normalizeFilter(overrideVal || localStorage.getItem('screen-filter'));
+    if (window.DevicalsTheme && window.DevicalsTheme.applyFilter) {
+        window.DevicalsTheme.applyFilter(val);
+    } else if (val === 'none') {
+        document.documentElement.removeAttribute('data-filter');
+    } else {
+        document.documentElement.setAttribute('data-filter', val);
+    }
+}
+
+function applyActiveFont(overrideVal) {
+    const val = overrideVal || localStorage.getItem('site-font') || 'default';
+    if (window.DevicalsTheme && window.DevicalsTheme.applyFont) {
+        window.DevicalsTheme.applyFont(val);
+    }
+    syncIframeTheme();
+}
+
 window.previewThemeOption = function (themeName) {
     if (!themeName) return;
     if (window.DevicalsTheme) {
@@ -590,6 +582,26 @@ window.previewThemeOption = function (themeName) {
 
 window.cancelThemePreview = function () {
     applyActiveTheme();
+};
+
+window.previewBgOption = function (val) {
+    if (window.previewBgEffect) window.previewBgEffect(val);
+};
+
+window.previewFilterOption = function (val) {
+    applyActiveFilter(val);
+};
+
+window.cancelFilterPreview = function () {
+    applyActiveFilter();
+};
+
+window.previewFontOption = function (val) {
+    applyActiveFont(val);
+};
+
+window.cancelFontPreview = function () {
+    applyActiveFont();
 };
 
 window.onBgLagDetected = async function () {
@@ -644,8 +656,11 @@ window.makeSeasonalThemePermanent = function (themeKey) {
 
 function applyActiveTheme() {
     const savedTheme = localStorage.getItem('theme') || 'primary';
-    const effectiveDataTheme = getEffectiveDataTheme();
-    document.documentElement.setAttribute('data-theme', effectiveDataTheme);
+    if (window.DevicalsTheme) {
+        window.DevicalsTheme.sync();
+    } else {
+        document.documentElement.setAttribute('data-theme', getEffectiveDataTheme());
+    }
 
     const themeSel = document.getElementById('theme-selector');
     if (themeSel) themeSel.value = savedTheme;
@@ -663,7 +678,18 @@ function loadSettingsLocally() {
     const bgSel = document.getElementById('bg-effect-selector');
     if (bgSel) bgSel.value = bgEffect;
 
+    const filterVal = normalizeFilter(localStorage.getItem('screen-filter'));
+    localStorage.setItem('screen-filter', filterVal);
+    const filterSel = document.getElementById('filter-selector');
+    if (filterSel) filterSel.value = filterVal;
+
+    const fontVal = localStorage.getItem('site-font') || 'default';
+    const fontSel = document.getElementById('font-selector');
+    if (fontSel) fontSel.value = fontVal;
+
     applyActiveTheme();
+    applyActiveFilter(filterVal);
+    applyActiveFont(fontVal);
 }
 
 document.getElementById('toggle-dark-mode').onclick = () => {
@@ -696,14 +722,24 @@ document.getElementById('bg-effect-selector').onchange = (e) => {
     syncSettingsToServer();
 };
 
-window.syncIframeTheme = function syncIframeTheme() {
-    const iframe = document.getElementById('iframe-workspace');
-    if (iframe && iframe.contentWindow) {
-        const theme = document.documentElement.getAttribute('data-theme');
-        try { iframe.contentWindow.document.documentElement.setAttribute('data-theme', theme); } catch (e) {}
-        try { if (iframe.contentWindow.refreshBgTheme) iframe.contentWindow.refreshBgTheme(); } catch (e) {}
-    }
-};
+const filterSelEl = document.getElementById('filter-selector');
+if (filterSelEl) {
+    filterSelEl.onchange = (e) => {
+        const val = normalizeFilter(e.target.value);
+        localStorage.setItem('screen-filter', val);
+        applyActiveFilter(val);
+        syncSettingsToServer();
+    };
+}
+
+const fontSelEl = document.getElementById('font-selector');
+if (fontSelEl) {
+    fontSelEl.onchange = (e) => {
+        localStorage.setItem('site-font', e.target.value);
+        applyActiveFont(e.target.value);
+        syncSettingsToServer();
+    };
+}
 
 if (!window._seasonalThemeWatcher) {
     let lastEffective = getEffectiveDataTheme();
@@ -716,7 +752,7 @@ if (!window._seasonalThemeWatcher) {
     }, 60000);
 }
 
-window.syncSettingsToServer = async function() {
+window.syncSettingsToServer = async function () {
     if (currentUser && currentProfile && !currentUser.is_banned) {
         const currentSettings = currentProfile.settings || {};
         const newSettings = {
@@ -725,6 +761,12 @@ window.syncSettingsToServer = async function() {
             dark_mode: localStorage.getItem('dark-mode') !== 'false',
             bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
             seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
+            screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
+            font: localStorage.getItem('site-font') || 'default',
+            inbox_last_checked: Math.max(
+                Number(currentSettings.inbox_last_checked || 0),
+                Number(localStorage.getItem('inbox_last_checked_ts') || 0)
+            ),
             tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
             worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
             birthdays: JSON.parse(localStorage.getItem('user_birthdays') || '[]'),
@@ -766,6 +808,7 @@ function clearCustomSession() {
     window.isOwner = false;
     document.body.classList.remove('is-admin');
     document.body.classList.remove('is-owner');
+    if (window.stopInboxMonitor) window.stopInboxMonitor();
     const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
     if (rawHash === 'admin' || rawHash === 'inbox') {
         window.location.hash = "Index/Home";
@@ -838,6 +881,11 @@ async function handleSession() {
         window.isOwner = currentUser.is_owner === true || emailIsOwner || nameIsOwner;
 
         document.body.classList.toggle('is-owner', window.isOwner);
+        if (window.isOwner) {
+            if (window.startInboxMonitor) window.startInboxMonitor();
+        } else {
+            if (window.stopInboxMonitor) window.stopInboxMonitor();
+        }
 
         const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
 
@@ -858,6 +906,7 @@ async function handleSession() {
     } else {
         document.body.classList.remove('is-admin');
         document.body.classList.remove('is-owner');
+        if (window.stopInboxMonitor) window.stopInboxMonitor();
         const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
         if (rawHash === 'admin' || rawHash === 'inbox') {
             window.location.hash = "Index/Home";
@@ -868,7 +917,7 @@ async function handleSession() {
     notifyIframeAuth();
 }
 
-window.setAuthModalState = function(state) {
+window.setAuthModalState = function (state) {
     authModalState = state;
     renderAuthModal();
 };
@@ -894,7 +943,7 @@ function renderAuthModal() {
                 </div>
             `;
         }
-        
+
         let emailSection = '';
         if (currentUser.email) {
             emailSection = `
@@ -907,8 +956,8 @@ function renderAuthModal() {
 
         container.innerHTML = `
             <div class="profile-info" style="width:100%;">
-                <div class="profile-name">${currentUser.username || 'authenticated user'}</div>
-                <div class="profile-id">ID: ${currentUser.id}</div>
+                <div class="profile-name">${window.escapeAttr(currentUser.username || 'authenticated user')}</div>
+                <div class="profile-id">ID: ${window.escapeAttr(currentUser.id)}</div>
                 ${ownerBadge}
             </div>
             <input type="text" id="prof-name" class="ui-input" placeholder="set display name" value="${window.escapeAttr(currentUser.username)}">
@@ -1001,14 +1050,11 @@ window.authAction = async (action) => {
             }
 
             if (error || !data) throw new Error("invalid username/email or password.");
-
-            if (data.is_banned) {
-                throw new Error("this account has been permanently suspended.");
-            }
+            if (data.is_banned) throw new Error("this account has been permanently suspended.");
 
             if (isLegacy) {
                 const newEncEmail = data.email ? await encryptEmail(data.email) : null;
-                await supabaseClient.from('profiles').update({ 
+                await supabaseClient.from('profiles').update({
                     password: hashedPassword,
                     email: newEncEmail
                 }).eq('id', data.id);
@@ -1030,7 +1076,7 @@ window.authAction = async (action) => {
         } else if (action === 'signup') {
             const username = document.getElementById('auth-username').value.trim();
             const password = document.getElementById('auth-pass').value;
-            
+
             if (!username || !password) throw new Error("username and password are required.");
             if (username.includes('@')) throw new Error("username cannot contain '@'.");
 
@@ -1042,10 +1088,10 @@ window.authAction = async (action) => {
             const hashedPassword = await hashPassword(password);
             const initialSettings = getLocalSettingsSnapshot();
 
-            const { data, error } = await supabaseClient.from('profiles').insert({ 
+            const { data, error } = await supabaseClient.from('profiles').insert({
                 id: generatedUuid,
-                username: username, 
-                password: hashedPassword, 
+                username: username,
+                password: hashedPassword,
                 email: null,
                 is_owner: isOwnerAcc,
                 is_admin: isOwnerAcc,
@@ -1065,7 +1111,7 @@ window.authAction = async (action) => {
             const username = document.getElementById('auth-recovery-username').value.trim();
             const email = document.getElementById('auth-recovery-email').value.trim();
             const newPass = document.getElementById('auth-recovery-newpass').value;
-            
+
             if (!username || !email || !newPass) throw new Error("please fill all fields.");
 
             const encEmail = await encryptEmail(email);
@@ -1078,10 +1124,7 @@ window.authAction = async (action) => {
                 .single();
 
             if (error || !data) throw new Error("no account found matching that username and email.");
-
-            if (data.is_banned) {
-                throw new Error("this account has been permanently suspended.");
-            }
+            if (data.is_banned) throw new Error("this account has been permanently suspended.");
 
             await supabaseClient.from('profiles').update({ password: newHashedPass }).eq('id', data.id);
             guiAlert("password reset successfully. you may now log in.", "success");
@@ -1111,16 +1154,311 @@ window.updateProfile = async () => {
 document.getElementById('auth-trigger').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
 document.getElementById('settings-trigger').onclick = () => document.getElementById('settings-modal').style.display = 'flex';
 
-async function loadNavigation() {
-    try {
-        const response = await fetch('data/structure.yaml');
-        const yamlText = await response.text();
-        const parsed = jsyaml.load(yamlText);
-        navData = { children: parsed };
-    } catch (e) {
-        console.error("failed to load navigation", e);
+function highlightMatchHTML(text, query) {
+    const str = String(text || '');
+    const q = (query || '').trim();
+    if (!q) return window.escapeAttr(str);
+    const idx = str.toLowerCase().indexOf(q.toLowerCase());
+    if (idx === -1) return window.escapeAttr(str);
+    return window.escapeAttr(str.slice(0, idx)) +
+        '<mark class="cmd-palette-mark">' + window.escapeAttr(str.slice(idx, idx + q.length)) + '</mark>' +
+        window.escapeAttr(str.slice(idx + q.length));
+}
+
+function getCommandPaletteIcon(tag) {
+    if (tag === 'dir/') {
+        return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 3.5h4.5l1.5 1.5h7v7.5h-13z"/></svg>';
     }
-    renderNavigation();
+    if (tag === 'md') {
+        return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="1.5" width="11" height="13"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8.5" y2="11"/></svg>';
+    }
+    if (tag === 'pdf') {
+        return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 1.5h7l3 3v10H3z"/><polyline points="10 1.5 10 4.5 13 4.5"/></svg>';
+    }
+    if (tag === 'commits') {
+        return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.5"/><line x1="8" y1="1.5" x2="8" y2="5.5"/><line x1="8" y1="10.5" x2="8" y2="14.5"/></svg>';
+    }
+    if (tag === 'owner') {
+        return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3.5" width="12" height="9"/><polyline points="2 4.5 8 9 14 4.5"/></svg>';
+    }
+    if (tag === 'admin') {
+        return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.5l5 2.5v4c0 3.3-2.2 5.6-5 6.5-2.8-.9-5-3.2-5-6.5V4z"/></svg>';
+    }
+    return '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11"/><line x1="2" y1="5.5" x2="14" y2="5.5"/></svg>';
+}
+
+function getCommandPaletteEntries() {
+    const items = [];
+    let order = 0;
+
+    flatNodes.forEach(n => {
+        const parts = (n.path || '').split('/').filter(Boolean);
+        const depth = Math.max(0, parts.length - 1);
+        const parentParts = parts.slice(0, -1);
+        items.push({
+            order: order++,
+            name: n.name,
+            path: n.path,
+            type: n.type,
+            depth: depth,
+            tag: n.type === 'folder' ? 'dir/' : (n.fileType || 'doc'),
+            crumb: parentParts.map(p => p.replace(/_/g, ' ')).join('/')
+        });
+    });
+
+    const ident = window.getUserIdentity ? window.getUserIdentity() : null;
+    if (ident && ident.isOwner) {
+        items.push({
+            order: order++,
+            name: 'inbox',
+            path: 'inbox',
+            type: 'file',
+            depth: 1,
+            tag: 'owner',
+            crumb: 'system'
+        });
+    }
+    if (ident && ident.isAdmin) {
+        items.push({
+            order: order++,
+            name: 'admin dashboard',
+            path: 'admin',
+            type: 'file',
+            depth: 1,
+            tag: 'admin',
+            crumb: 'system'
+        });
+    }
+    return items;
+}
+
+function scoreCommandPaletteItem(item, q) {
+    const nameL = item.name.toLowerCase();
+    const crumbL = item.crumb.toLowerCase();
+    const pathL = item.path.replace(/_/g, ' ').toLowerCase();
+    const tagL = item.tag.toLowerCase();
+    const isFile = item.type === 'file';
+    let score = -1;
+
+    if (nameL === q) score = 100;
+    else if (nameL.startsWith(q)) score = 80;
+    else if (nameL.includes(q)) score = 60;
+    else if (crumbL.includes(q) || pathL.includes(q)) score = 35;
+    else if (tagL.includes(q)) score = 20;
+
+    if (score < 0) return -1;
+    return score + (isFile ? 5 : 0);
+}
+
+function updateCommandPaletteSelection(scrollIntoView) {
+    const listEl = document.getElementById('cmd-palette-list');
+    if (!listEl) return;
+    const buttons = listEl.querySelectorAll('.cmd-palette-item');
+    buttons.forEach(btn => {
+        const isActive = Number(btn.dataset.cmdIdx) === cmdPaletteIndex;
+        btn.classList.toggle('is-active', isActive);
+        if (isActive && scrollIntoView) {
+            btn.scrollIntoView({ block: 'nearest' });
+        }
+    });
+}
+
+function renderCommandPaletteList(query) {
+    const listEl = document.getElementById('cmd-palette-list');
+    const countEl = document.getElementById('cmd-palette-count');
+    const clearBtn = document.getElementById('cmd-palette-clear');
+    if (!listEl) return;
+
+    const q = (query || '').trim().toLowerCase();
+    const isSearching = q.length > 0;
+    if (clearBtn) clearBtn.classList.toggle('is-visible', isSearching);
+
+    const all = getCommandPaletteEntries();
+    const currentHash = decodeURIComponent(window.location.hash.substring(1)).split('?')[0].replace(/\s+/g, '_');
+
+    if (!isSearching) {
+        cmdPaletteItems = all;
+        const pageCount = all.filter(i => i.type === 'file').length;
+        if (countEl) countEl.textContent = `${pageCount} pages · ${all.length} total`;
+    } else {
+        const scored = [];
+        all.forEach(item => {
+            const s = scoreCommandPaletteItem(item, q);
+            if (s >= 0) scored.push({ item, score: s });
+        });
+        scored.sort((a, b) => (b.score - a.score) || (a.item.order - b.item.order));
+        cmdPaletteItems = scored.map(x => x.item);
+        if (countEl) countEl.textContent = `${cmdPaletteItems.length} ${cmdPaletteItems.length === 1 ? 'match' : 'matches'}`;
+    }
+
+    if (!cmdPaletteItems.length) {
+        listEl.innerHTML = '<div class="cmd-palette-empty">no matching destinations</div>';
+        cmdPaletteIndex = -1;
+        return;
+    }
+
+    cmdPaletteIndex = Math.max(0, Math.min(cmdPaletteIndex, cmdPaletteItems.length - 1));
+
+    listEl.innerHTML = cmdPaletteItems.map((item, idx) => {
+        const isCurrent = item.path === currentHash;
+        const isFolder = item.type === 'folder';
+        const depth = isSearching ? 0 : item.depth;
+        const isRoot = !isSearching && depth === 0;
+        const divider = isRoot && idx > 0 ? '<div class="cmd-palette-divider"></div>' : '';
+        const branch = !isSearching && depth > 0 ? '<span class="cmd-palette-branch">└</span>' : '';
+        const nameHtml = isSearching ? highlightMatchHTML(item.name, query) : window.escapeAttr(item.name);
+        const pathHtml = isSearching && item.crumb
+            ? `<span class="cmd-palette-path">${highlightMatchHTML(item.crumb, query)}</span>`
+            : '';
+
+        return `${divider}<button type="button" class="cmd-palette-item ${idx === cmdPaletteIndex ? 'is-active' : ''} ${isCurrent ? 'is-current' : ''} ${isFolder ? 'is-folder' : ''} ${isRoot ? 'is-root' : ''}" style="--cmd-depth:${depth};" data-cmd-idx="${idx}">
+            <span class="cmd-palette-main">
+                ${branch}
+                <span class="cmd-palette-icon">${getCommandPaletteIcon(item.tag)}</span>
+                <span class="cmd-palette-name">${nameHtml}</span>
+            </span>
+            <span class="cmd-palette-meta">
+                ${pathHtml}
+                ${isCurrent ? '<span class="cmd-palette-current">here</span>' : ''}
+                <span class="cmd-palette-tag">${window.escapeAttr(item.tag)}</span>
+                <span class="cmd-palette-pip"></span>
+            </span>
+        </button>`;
+    }).join('');
+
+    listEl.querySelectorAll('.cmd-palette-item').forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+            cmdPaletteIndex = Number(btn.dataset.cmdIdx);
+            updateCommandPaletteSelection(false);
+        });
+        btn.addEventListener('click', () => {
+            const target = cmdPaletteItems[Number(btn.dataset.cmdIdx)];
+            if (target) {
+                closeCommandPalette();
+                setRouteHash(target.path);
+            }
+        });
+    });
+}
+
+window.clearCommandPaletteSearch = function () {
+    const input = document.getElementById('cmd-palette-input');
+    if (!input) return;
+    input.value = '';
+    cmdPaletteIndex = 0;
+    renderCommandPaletteList('');
+    input.focus();
+};
+
+window.openCommandPalette = function () {
+    const modal = document.getElementById('cmd-palette-modal');
+    const input = document.getElementById('cmd-palette-input');
+    if (!modal || !input) return;
+    modal.style.display = 'flex';
+    input.value = '';
+    cmdPaletteIndex = 0;
+    renderCommandPaletteList('');
+    const listEl = document.getElementById('cmd-palette-list');
+    if (listEl) listEl.scrollTop = 0;
+    setTimeout(() => input.focus(), 10);
+};
+
+window.closeCommandPalette = function () {
+    const modal = document.getElementById('cmd-palette-modal');
+    if (modal) modal.style.display = 'none';
+};
+
+const cmdTriggerEl = document.getElementById('cmd-trigger');
+if (cmdTriggerEl) cmdTriggerEl.onclick = () => window.openCommandPalette();
+
+const cmdInputEl = document.getElementById('cmd-palette-input');
+if (cmdInputEl) {
+    cmdInputEl.addEventListener('input', () => {
+        cmdPaletteIndex = 0;
+        renderCommandPaletteList(cmdInputEl.value);
+    });
+    cmdInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (cmdPaletteItems.length) {
+                cmdPaletteIndex = (cmdPaletteIndex + 1) % cmdPaletteItems.length;
+                updateCommandPaletteSelection(true);
+            }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (cmdPaletteItems.length) {
+                cmdPaletteIndex = (cmdPaletteIndex - 1 + cmdPaletteItems.length) % cmdPaletteItems.length;
+                updateCommandPaletteSelection(true);
+            }
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const target = cmdPaletteItems[cmdPaletteIndex];
+            if (target) {
+                closeCommandPalette();
+                setRouteHash(target.path);
+            }
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeCommandPalette();
+        }
+    });
+}
+
+window.addEventListener('keydown', (e) => {
+    const cmdModal = document.getElementById('cmd-palette-modal');
+    const isOpen = cmdModal && cmdModal.style.display === 'flex';
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) closeCommandPalette();
+        else openCommandPalette();
+        return;
+    }
+    if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        closeCommandPalette();
+        return;
+    }
+    if (e.key === '/' && !isOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target.isContentEditable) {
+            e.preventDefault();
+            openCommandPalette();
+        }
+    }
+});
+
+async function loadNavigation() {
+    const cacheKey = 'devicals_nav_yaml_v1';
+    let renderedFromCache = false;
+    try {
+        const cachedYaml = sessionStorage.getItem(cacheKey);
+        if (cachedYaml) {
+            navData = { children: jsyaml.load(cachedYaml) };
+            renderNavigation();
+            renderedFromCache = true;
+        }
+    } catch (e) {}
+
+    const fetchAndApply = async () => {
+        try {
+            const response = await fetch('data/structure.yaml');
+            const yamlText = await response.text();
+            const prev = sessionStorage.getItem(cacheKey);
+            sessionStorage.setItem(cacheKey, yamlText);
+            if (!renderedFromCache || prev !== yamlText) {
+                navData = { children: jsyaml.load(yamlText) };
+                renderNavigation();
+            }
+        } catch (e) {
+            if (!renderedFromCache) console.error("failed to load navigation", e);
+        }
+    };
+
+    if (renderedFromCache) {
+        fetchAndApply();
+    } else {
+        await fetchAndApply();
+    }
 }
 
 function renderNavigation() {
@@ -1200,9 +1538,7 @@ function highlightNav() {
     document.querySelectorAll('.nav-item').forEach(el => {
         el.classList.remove('active');
         const nodePath = (el.getAttribute('data-path') || el.getAttribute('data-folder-path') || '').replace(/\s+/g, '_');
-        if (nodePath === hash) {
-            el.classList.add('active');
-        }
+        if (nodePath === hash) el.classList.add('active');
     });
     const adminBtn = document.getElementById('admin-trigger');
     const inboxBtn = document.getElementById('inbox-trigger');
@@ -1235,9 +1571,7 @@ async function resolveStandalonePage(rawPath) {
     const hasAnyExt = /\.[a-z0-9]+$/i.test(lastSegment);
     const baseName = lastSegment.replace(/\.html?$/i, '');
 
-    if (dirPath === '' && (baseName.toLowerCase() === '404' || baseName.toLowerCase() === 'index')) {
-        return null;
-    }
+    if (dirPath === '' && (baseName.toLowerCase() === '404' || baseName.toLowerCase() === 'index')) return null;
 
     const candidates = [];
     const addCandidate = (p) => {
@@ -1275,9 +1609,7 @@ async function resolveStandalonePage(rawPath) {
             if (res.ok) {
                 let finalPath = '';
                 try { finalPath = new URL(res.url, window.location.origin).pathname; } catch (e) {}
-                if (!/\/404\.html?$/i.test(finalPath)) {
-                    return candidates[i];
-                }
+                if (!/\/404\.html?$/i.test(finalPath)) return candidates[i];
             }
         } catch (e) {}
     }
@@ -1306,9 +1638,7 @@ async function resolveStandalonePage(rawPath) {
                     const found = blobs.find(b => b.path.toLowerCase() === targets[t]);
                     if (found) {
                         const resolved = '/' + encodeURI(found.path).replace(/^\/+/, '');
-                        if (!isPathInStructure(resolved)) {
-                            return resolved;
-                        }
+                        if (!isPathInStructure(resolved)) return resolved;
                     }
                 }
             }
@@ -1384,7 +1714,7 @@ async function handleRoute() {
             mdContainer.style.display = 'block';
             mdContainer.scrollTop = 0;
 
-            let html = `<h1>${node.name}</h1><p style="color:var(--fg-muted); padding-bottom:12px; border-bottom:1px dashed var(--border);">index directory:</p><div class="folder-toc-list">`;
+            let html = `<h1>${window.escapeAttr(node.name)}</h1><p style="color:var(--fg-muted); padding-bottom:12px; border-bottom:1px dashed var(--border);">index directory:</p><div class="folder-toc-list">`;
 
             if (node.children && node.children.length > 0) {
                 node.children.forEach((child, idx) => {
@@ -1394,9 +1724,9 @@ async function handleRoute() {
                     html += `
                         <a href="#${childPath}" class="folder-toc-row">
                             <span class="folder-toc-idx">${num}</span>
-                            <span class="folder-toc-name">${child.name}</span>
+                            <span class="folder-toc-name">${window.escapeAttr(child.name)}</span>
                             <span class="folder-toc-dots"></span>
-                            <span class="folder-toc-tag">${tag}</span>
+                            <span class="folder-toc-tag">${window.escapeAttr(tag)}</span>
                         </a>
                     `;
                 });
@@ -1446,12 +1776,12 @@ async function handleRoute() {
             mdContainer.scrollTop = 0;
             mdContainer.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border);">
-                    <span style="font-family:var(--font-ui); font-size:13px; color:var(--fg-muted);">${node.name}</span>
+                    <span style="font-family:var(--font-ui); font-size:13px; color:var(--fg-muted);">${window.escapeAttr(node.name)}</span>
                     <a href="${pdfSrc}" target="_blank" download class="ui-btn" style="width:auto; margin:0; padding:8px 14px; text-decoration:none;">open / download pdf ↗</a>
                 </div>
                 <object data="${pdfSrc}" type="application/pdf" width="100%" height="800px" style="border:1px solid var(--border); background:var(--bg-hover);">
                     <p style="padding:20px; color:var(--fg-muted); font-size:13px;">
-                        your device cannot preview this pdf inline. 
+                        your device cannot preview this pdf inline.
                         <a href="${pdfSrc}" target="_blank" style="color:var(--accent);">click here to open/download</a>.
                     </p>
                 </object>
@@ -1497,7 +1827,7 @@ async function handleRoute() {
                     const text = await res.text();
                     if (routeToken !== activeRouteToken) return;
                     recordValidRoute(rawHash);
-                    mdContainer.innerHTML = marked.parse(text) + `
+                    mdContainer.innerHTML = window.Devicals.renderMarkdown(text) + `
                         <div class="doc-telemetry-footer">
                             <span>— end of log —</span>
                             <span id="doc-char-count"></span>
@@ -1706,7 +2036,7 @@ async function loadAnnouncementsToasts() {
                         <span style="color:var(--accent); font-weight:bold; font-size:11px; text-transform:lowercase;">notice</span>
                         <span style="cursor:pointer; color:var(--fg-muted);" onclick="this.closest('.announcement-toast').remove()">✕</span>
                     </div>
-                    <div class="announcement-body">${marked.parse(annText)}</div>
+                    <div class="announcement-body">${window.Devicals.renderMarkdown(annText)}</div>
                     <div class="announcement-progress-track"><div class="announcement-progress" id="ann-progress-${idx}"></div></div>
                 `;
                 container.appendChild(toast);
@@ -1731,7 +2061,7 @@ async function loadAnnouncementsToasts() {
     } catch (e) {}
 }
 
-window.dismissWarning = async function(id, el) {
+window.dismissWarning = async function (id, el) {
     el.closest('.announcement-toast').remove();
     let dismissed = JSON.parse(localStorage.getItem('dismissed_warnings') || '[]');
     if (!dismissed.includes(id)) dismissed.push(id);
@@ -1748,7 +2078,7 @@ async function loadPersistentWarnings() {
             .eq('user_id', currentUser.id)
             .order('created_at', { ascending: false });
         if (allWarnings) window._myWarnings = allWarnings;
-        
+
         renderAuthModal();
 
         const { data, error } = await supabaseClient
@@ -1779,3 +2109,104 @@ async function loadPersistentWarnings() {
         });
     } catch (e) {}
 }
+
+async function bootApp() {
+    loadSettingsLocally();
+    await loadNavigation();
+    window.addEventListener('hashchange', () => {
+        document.body.classList.remove('sidebar-open');
+        handleRoute();
+    });
+    window.addEventListener('resize', () => {
+        requestAnimationFrame(updateNavIndicator);
+    }, { passive: true });
+    handleRoute();
+    initAuth();
+    loadAnnouncementsToasts();
+
+    const wsIframe = document.getElementById('iframe-workspace');
+    if (wsIframe) {
+        wsIframe.addEventListener('load', function () {
+            try {
+                if (window.syncIframeTheme) window.syncIframeTheme();
+                const idoc = this.contentDocument || this.contentWindow.document;
+                if (idoc && !idoc.querySelector('meta[name="viewport"]')) {
+                    const meta = idoc.createElement('meta');
+                    meta.name = 'viewport';
+                    meta.content = 'width=device-width, initial-scale=1.0';
+                    idoc.head.appendChild(meta);
+                }
+                if (idoc) {
+                    idoc.addEventListener('scroll', function (ev) {
+                        const target = ev.target === idoc ? (idoc.documentElement || idoc.body) : ev.target;
+                        if (!target || target.scrollHeight <= target.clientHeight) return;
+                        const pct = Math.min(100, Math.max(0, (target.scrollTop / (target.scrollHeight - target.clientHeight)) * 100));
+                        const fill = document.getElementById('reading-progress-fill');
+                        if (fill) fill.style.width = pct + '%';
+                    }, true);
+                }
+            } catch (e) {}
+        });
+    }
+
+    const pageEl = document.getElementById('page-content');
+    if (pageEl) {
+        pageEl.addEventListener('scroll', () => updateReadingProgressBar(pageEl));
+    }
+
+    if (!window._globalBanWatcher) {
+        window._globalBanWatcher = setInterval(async () => {
+            if (currentUser && currentUser.id) {
+                try {
+                    const { data } = await supabaseClient.from('profiles').select('is_banned').eq('id', currentUser.id).maybeSingle();
+                    if (data && data.is_banned) {
+                        clearCustomSession();
+                        guiAlert("your account has been suspended.", "access denied");
+                    }
+                } catch (e) {}
+            }
+        }, 4000);
+    }
+
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a');
+        if (!link) return;
+
+        const href = link.getAttribute('href');
+        if (!href || href.startsWith('javascript:')) return;
+        if (href.startsWith('mailto:') || link.hasAttribute('download')) return;
+        if (link.target === '_blank') return;
+
+        let urlObj;
+        try {
+            urlObj = new URL(link.href, window.location.href);
+        } catch (err) {
+            return;
+        }
+
+        const isSameOrigin = urlObj.origin === window.location.origin;
+        const isHashOnly = href.startsWith('#');
+        const cleanPath = urlObj.pathname.replace(/^\/+/, '');
+        const isIndexRoute = isHashOnly || (isSameOrigin && urlObj.hash && (cleanPath === '' || cleanPath === 'index.html'));
+
+        if (isIndexRoute) {
+            e.preventDefault();
+            let targetHash = urlObj.hash ? urlObj.hash.substring(1) : 'Index/Home';
+            if (targetHash.startsWith('/')) targetHash = targetHash.substring(1);
+
+            if (window.location.hash === '#' + targetHash) {
+                if (window.handleRoute) window.handleRoute();
+            } else {
+                window.location.hash = targetHash;
+            }
+            return;
+        }
+
+        if (isSameOrigin) return;
+
+        e.preventDefault();
+        window.open(link.href, '_blank', 'noopener,noreferrer');
+    });
+}
+
+window.Devicals.ready(bootApp);
