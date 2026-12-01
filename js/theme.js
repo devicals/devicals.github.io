@@ -225,7 +225,6 @@
         'particles': 'linear-gradient(135deg, #06080d 0%, #25566b 42%, #c48335 78%, #ffebc2 100%)',
         'static': 'linear-gradient(135deg, #0b0d14 0%, #3d5a73 50%, #9c7442 100%)',
         'starfield': 'radial-gradient(circle at 30% 40%, #ffffff 0% 12%, #070a14 14% 65%, #1c2d4a 100%)',
-        'grid': 'linear-gradient(180deg, #090714 0% 48%, #c078ff 48% 54%, #1a1230 54% 100%)',
         'matrix': 'linear-gradient(180deg, #050d08 0%, #248a46 60%, #7dff9e 100%)',
         'constellation': 'linear-gradient(135deg, #070b14 0%, #2d5e8a 50%, #9fd8ff 100%)',
         'aurora': 'linear-gradient(135deg, #071214 0%, #26ceaa 42%, #9c4dcc 78%, #f288b0 100%)',

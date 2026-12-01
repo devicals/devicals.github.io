@@ -1,6 +1,6 @@
 (function () {
-    var VALID_MODES = ['particles', 'static', 'starfield', 'grid', 'matrix', 'constellation', 'aurora', 'none'];
-    var CANVAS_2D_ANIM_MODES = ['starfield', 'grid', 'matrix', 'constellation', 'aurora'];
+    var VALID_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
+    var CANVAS_2D_ANIM_MODES = ['starfield', 'matrix', 'constellation', 'aurora'];
 
     var isTouchDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -534,31 +534,10 @@
 
     var starfieldItems = [];
     var starfieldBgDots = [];
-    var gridSkyStars = [];
-    var gridMountainsBack = [];
-    var gridMountainsFront = [];
     var matrixDrops = [];
     var matrixFontSize = 14;
     var matrixLastTick = 0;
     var constellationNodes = [];
-
-    function buildMountainChain(segments, maxH, seedOffset, valleyHalfWidth) {
-        var pts = [];
-        for (var i = 0; i <= segments; i++) {
-            var u = i / segments;
-            var distCenter = Math.abs(u - 0.5);
-            var valleyMask = Math.max(0, Math.min(1, (distCenter - valleyHalfWidth) / 0.18));
-            valleyMask = valleyMask * valleyMask * (3 - 2 * valleyMask);
-            var n1 = hash12JS(i * 1.9 + seedOffset, 17.3);
-            var n2 = hash12JS(i * 4.3 + seedOffset, 53.1);
-            var spike = Math.pow(n1, 1.35) * 0.75 + Math.pow(n2, 2.2) * 0.55;
-            if (i % 2 === 1) spike *= 0.48;
-            var edgeBoost = 0.72 + distCenter * 0.85;
-            var h = maxH * valleyMask * spike * edgeBoost;
-            pts.push({ u: u, h: h, ridgeSeed: n2 });
-        }
-        return pts;
-    }
 
     function init2DSceneData() {
         starfieldItems = [];
@@ -584,21 +563,6 @@
                 colorType: d % 3
             });
         }
-
-        gridSkyStars = [];
-        for (var gs = 0; gs < 150; gs++) {
-            gridSkyStars.push({
-                x: hash12JS(gs * 3.11, 29.7) * width,
-                y: hash12JS(gs * 5.73, 41.9) * (height * 0.48),
-                size: 0.7 + hash12JS(gs * 2.1, 8.3) * 1.4,
-                phase: hash12JS(gs * 1.7, 77.1) * 6.28,
-                colorType: gs % 3
-            });
-        }
-
-        var maxPeak = Math.min(210, height * 0.25);
-        gridMountainsBack = buildMountainChain(44, maxPeak * 1.08, 12.4, 0.13);
-        gridMountainsFront = buildMountainChain(36, maxPeak * 0.76, 89.2, 0.17);
 
         matrixDrops = [];
         var cols = Math.max(10, Math.ceil(width / matrixFontSize));
@@ -674,177 +638,6 @@
                 staticCtx.fillStyle = col;
                 staticCtx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
             }
-        }
-    }
-
-    function drawMountainRange(pts, horizonY, parX, fillCol, strokeCol, wireCol, elapsed, ampScale) {
-        if (!pts.length) return;
-        var segs = pts.length - 1;
-        var spanW = width * 1.14;
-        var startX = -width * 0.07 + parX;
-
-        staticCtx.beginPath();
-        staticCtx.moveTo(startX, horizonY);
-        for (var i = 0; i <= segs; i++) {
-            var p = pts[i];
-            var x = startX + p.u * spanW;
-            var wave = p.h > 4 ? Math.sin(elapsed * 1.3 + i * 0.9) * (p.h * ampScale) : 0;
-            var y = horizonY - Math.max(0, p.h + wave);
-            staticCtx.lineTo(x, y);
-        }
-        staticCtx.lineTo(startX + spanW, horizonY);
-        staticCtx.closePath();
-        staticCtx.fillStyle = fillCol;
-        staticCtx.fill();
-
-        staticCtx.strokeStyle = wireCol;
-        staticCtx.lineWidth = 0.9;
-        staticCtx.beginPath();
-        for (var j = 1; j < segs; j++) {
-            var mp = pts[j];
-            if (mp.h < 6) continue;
-            var mx = startX + mp.u * spanW;
-            var mWave = Math.sin(elapsed * 1.3 + j * 0.9) * (mp.h * ampScale);
-            var my = horizonY - Math.max(0, mp.h + mWave);
-            staticCtx.moveTo(mx, my);
-            staticCtx.lineTo(mx + (mp.ridgeSeed - 0.5) * 28, horizonY);
-        }
-        staticCtx.stroke();
-
-        staticCtx.strokeStyle = strokeCol;
-        staticCtx.lineWidth = 1.4;
-        staticCtx.beginPath();
-        for (var k = 0; k <= segs; k++) {
-            var rp = pts[k];
-            var rx = startX + rp.u * spanW;
-            var rWave = rp.h > 4 ? Math.sin(elapsed * 1.3 + k * 0.9) * (rp.h * ampScale) : 0;
-            var ry = horizonY - Math.max(0, rp.h + rWave);
-            if (k === 0) staticCtx.moveTo(rx, ry);
-            else staticCtx.lineTo(rx, ry);
-        }
-        staticCtx.stroke();
-    }
-
-    function drawGridFrame(elapsed) {
-        if (!staticCtx) return;
-        var pal = currentPalette;
-        var light = pal.isLight > 0.5;
-        staticCtx.fillStyle = pal.bg;
-        staticCtx.fillRect(0, 0, width, height);
-
-        var horizonY = height * 0.50 + (mouseY - height * 0.5) * 0.035;
-        var vanishX = width * 0.5 + (mouseX - width * 0.5) * 0.08;
-        var sunR = Math.max(58, Math.min(width, height) * 0.175);
-        var sunY = horizonY - sunR * 0.18;
-
-        var skyGrad = staticCtx.createLinearGradient(0, 0, 0, horizonY);
-        skyGrad.addColorStop(0, pal.bg);
-        skyGrad.addColorStop(0.68, hexToRgba(pal.oxy, light ? 0.18 : 0.22));
-        skyGrad.addColorStop(1, hexToRgba(pal.amber, light ? 0.26 : 0.34));
-        staticCtx.fillStyle = skyGrad;
-        staticCtx.fillRect(0, 0, width, horizonY);
-
-        var starCols = [pal.starWarm, pal.starCool, pal.starWhite];
-        for (var s = 0; s < gridSkyStars.length; s++) {
-            var st = gridSkyStars[s];
-            if (st.y > horizonY - 6) continue;
-            var tw = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * 1.4 + st.phase));
-            staticCtx.fillStyle = hexToRgba(starCols[st.colorType], light ? tw * 0.5 : tw);
-            staticCtx.fillRect(st.x, st.y, st.size, st.size);
-        }
-
-        var haloGrad = staticCtx.createRadialGradient(vanishX, sunY, sunR * 0.35, vanishX, sunY, sunR * 2.5);
-        haloGrad.addColorStop(0, hexToRgba(pal.amber, light ? 0.34 : 0.42));
-        haloGrad.addColorStop(0.5, hexToRgba(pal.rust, light ? 0.16 : 0.22));
-        haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        staticCtx.fillStyle = haloGrad;
-        staticCtx.fillRect(0, 0, width, horizonY);
-
-        staticCtx.save();
-        staticCtx.beginPath();
-        staticCtx.rect(0, 0, width, horizonY);
-        staticCtx.clip();
-
-        var sunGrad = staticCtx.createLinearGradient(vanishX, sunY - sunR, vanishX, sunY + sunR);
-        sunGrad.addColorStop(0, pal.hot);
-        sunGrad.addColorStop(0.42, pal.amber);
-        sunGrad.addColorStop(0.82, pal.rust);
-        sunGrad.addColorStop(1, pal.oxyBright);
-        staticCtx.fillStyle = sunGrad;
-        staticCtx.beginPath();
-        staticCtx.arc(vanishX, sunY, sunR, 0, Math.PI * 2);
-        staticCtx.fill();
-
-        var sliceCount = 7;
-        for (var sl = 0; sl < sliceCount; sl++) {
-            var frac = (sl + 1) / (sliceCount + 1);
-            var sliceY = sunY + sunR * (0.04 + frac * 0.84);
-            var sliceH = Math.max(1.5, sunR * (0.016 + frac * frac * 0.055));
-            staticCtx.fillStyle = pal.bg;
-            staticCtx.fillRect(vanishX - sunR - 4, sliceY, sunR * 2 + 8, sliceH);
-            staticCtx.fillStyle = skyGrad;
-            staticCtx.fillRect(vanishX - sunR - 4, sliceY, sunR * 2 + 8, sliceH);
-        }
-        staticCtx.restore();
-
-        var mParBack = -(mouseX - width * 0.5) * 0.02;
-        var mParFront = -(mouseX - width * 0.5) * 0.045;
-        drawMountainRange(
-            gridMountainsBack,
-            horizonY,
-            mParBack,
-            hexToRgba(pal.dark, light ? 0.55 : 0.90),
-            hexToRgba(pal.oxyBright, light ? 0.55 : 0.65),
-            hexToRgba(pal.oxyBright, light ? 0.16 : 0.22),
-            elapsed,
-            0.035
-        );
-        drawMountainRange(
-            gridMountainsFront,
-            horizonY,
-            mParFront,
-            pal.bg,
-            hexToRgba(pal.amber, light ? 0.72 : 0.85),
-            hexToRgba(pal.amber, light ? 0.18 : 0.24),
-            elapsed + 1.4,
-            0.055
-        );
-
-        var groundGrad = staticCtx.createLinearGradient(0, horizonY, 0, height);
-        groundGrad.addColorStop(0, hexToRgba(pal.amber, light ? 0.16 : 0.20));
-        groundGrad.addColorStop(0.28, pal.bg);
-        groundGrad.addColorStop(1, pal.bg);
-        staticCtx.fillStyle = groundGrad;
-        staticCtx.fillRect(0, horizonY, width, height - horizonY);
-
-        staticCtx.strokeStyle = hexToRgba(pal.amber, light ? 0.58 : 0.75);
-        staticCtx.lineWidth = 1.6;
-        staticCtx.beginPath();
-        staticCtx.moveTo(0, horizonY);
-        staticCtx.lineTo(width, horizonY);
-        staticCtx.stroke();
-
-        var numV = 18;
-        staticCtx.lineWidth = 1;
-        staticCtx.strokeStyle = hexToRgba(pal.oxyBright, light ? 0.24 : 0.28);
-        staticCtx.beginPath();
-        for (var i = -numV; i <= numV; i++) {
-            var bottomX = vanishX + i * (width / 8.5);
-            staticCtx.moveTo(vanishX, horizonY);
-            staticCtx.lineTo(bottomX, height);
-        }
-        staticCtx.stroke();
-
-        var speed = (elapsed * 0.55) % 1;
-        var rows = 15;
-        for (var r = 0; r < rows; r++) {
-            var t = (r + speed) / rows;
-            var y = horizonY + Math.pow(t, 2.25) * (height - horizonY);
-            staticCtx.strokeStyle = hexToRgba(pal.amber, (light ? 0.22 : 0.34) * t);
-            staticCtx.beginPath();
-            staticCtx.moveTo(0, y);
-            staticCtx.lineTo(width, y);
-            staticCtx.stroke();
         }
     }
 
@@ -1296,7 +1089,6 @@
 
         if (CANVAS_2D_ANIM_MODES.indexOf(mode) !== -1) {
             if (mode === 'starfield') drawStarfieldFrame(elapsed);
-            else if (mode === 'grid') drawGridFrame(elapsed);
             else if (mode === 'matrix') drawMatrixFrame(ts);
             else if (mode === 'constellation') drawConstellationFrame();
             else if (mode === 'aurora') drawAuroraFrame(elapsed);

@@ -3,7 +3,7 @@ const supabaseClient = window.Devicals.getSupabase();
 const DEFAULT_EXPANDED_FOLDERS = ['Index', 'Content', 'Other_Stuff', 'System'];
 const COMMITS_API_URL = "https://devicals-commits.3rr0r-d3v.workers.dev";
 const COMMITS_CACHE_TTL = 5 * 60 * 1000;
-const VALID_BG_MODES = ['particles', 'static', 'starfield', 'grid', 'matrix', 'constellation', 'aurora', 'none'];
+const VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
 const VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
 
 let currentUser = null;
