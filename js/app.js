@@ -359,9 +359,6 @@ window.copyCurrentToEditingPreset = function () {
         : { ...cur };
     savePresetToggleConfig(cfg, true);
     populatePresetEditorFields(editingPresetNumber);
-    if (window.Devicals && window.Devicals.showCopyToast) {
-        window.Devicals.showCopyToast(`copied current to preset ${editingPresetNumber}`);
-    }
 };
 
 window.applyEditingPresetNow = function () {
@@ -1934,9 +1931,6 @@ window.handleGlobalKeydown = function (e) {
         cfg.keybind = captured;
         isRecordingPresetKeybind = false;
         savePresetToggleConfig(cfg, true);
-        if (window.Devicals && window.Devicals.showCopyToast) {
-            window.Devicals.showCopyToast(`preset keybind: ${captured}`);
-        }
         return true;
     }
 
