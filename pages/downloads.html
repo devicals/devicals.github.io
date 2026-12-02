@@ -71,6 +71,15 @@
                 navigator.clipboard.writeText(url).then(() => Devicals.showCopyToast('link copied'));
             };
 
+            async function saveDownloadsToDb() {
+                const { data, error } = await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads').select();
+                if (error || !data || !data.length) {
+                    Devicals.alertAction('save failed! please check database permissions.', 'error');
+                    return false;
+                }
+                return true;
+            }
+
             window.addDownload = async () => {
                 if (!isOwnerLocal) return;
                 const result = await Devicals.formPrompt([
@@ -80,9 +89,13 @@
                 ], 'new download');
                 if (!result || !result.name) return;
 
+                const backup = JSON.parse(JSON.stringify(dlList));
                 const nextId = dlList.length > 0 ? Math.max(...dlList.map(x => x.id || 0)) + 1 : 1;
                 dlList.push({ id: nextId, name: result.name, description: result.description, url: result.url });
-                await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
+                if (!await saveDownloadsToDb()) {
+                    dlList = backup;
+                    return;
+                }
                 renderDownloads();
             };
 
@@ -95,18 +108,26 @@
                     { key: 'url', label: 'url', value: d.url }
                 ], 'edit download');
                 if (!result) return;
+                const backup = JSON.parse(JSON.stringify(dlList));
                 dlList[idx].name = result.name;
                 dlList[idx].description = result.description;
                 dlList[idx].url = result.url;
-                await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
+                if (!await saveDownloadsToDb()) {
+                    dlList = backup;
+                    return;
+                }
                 renderDownloads();
             };
 
             window.deleteDownload = async (idx) => {
                 if (!isOwnerLocal) return;
                 if (await Devicals.confirmAction('delete this download link?')) {
+                    const backup = JSON.parse(JSON.stringify(dlList));
                     dlList.splice(idx, 1);
-                    await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads');
+                    if (!await saveDownloadsToDb()) {
+                        dlList = backup;
+                        return;
+                    }
                     renderDownloads();
                 }
             };

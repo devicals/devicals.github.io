@@ -66,10 +66,11 @@ function getInboxLastChecked() {
 
 function markInboxChecked(ts) {
     const prev = getInboxLastChecked();
-    const next = Math.max(prev, Number(ts) || Date.now());
-    localStorage.setItem(INBOX_LAST_CHECKED_KEY, String(next));
-    if (next > prev && typeof currentProfile !== 'undefined' && currentProfile) {
-        currentProfile.settings = { ...(currentProfile.settings || {}), inbox_last_checked: next };
+    const safeTs = Math.min(Number(ts) || Date.now(), Date.now() + 60000);
+    if (safeTs <= prev) return;
+    localStorage.setItem(INBOX_LAST_CHECKED_KEY, String(safeTs));
+    if (typeof currentProfile !== 'undefined' && currentProfile) {
+        currentProfile.settings = { ...(currentProfile.settings || {}), inbox_last_checked: safeTs };
         if (typeof currentUser !== 'undefined' && currentUser) {
             currentUser.settings = currentProfile.settings;
         }
@@ -122,7 +123,7 @@ function buildInboxCardHTML(row) {
         : '<span class="user-tag">anon</span>';
     const dateStr = msg.created_at ? new Date(msg.created_at).toLocaleString() : 'unknown date';
     const textHtml = msg.message
-        ? `<div style="font-size:14px; line-height:1.7; color:var(--fg-main); white-space:pre-wrap; word-break:break-word; margin-top:10px;">${window.escapeAttr(msg.message)}</div>`
+        ? `<div class="inbox-preserve-case" style="font-size:14px; line-height:1.7; color:var(--fg-main); white-space:pre-wrap; word-break:break-word; margin-top:10px;">${window.escapeAttr(msg.message)}</div>`
         : '';
 
     const imgRegex = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
@@ -142,7 +143,7 @@ function buildInboxCardHTML(row) {
         <div class="admin-card" id="inbox-item-${window.escapeAttr(row.key)}" data-inbox-key="${window.escapeAttr(row.key)}">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
                 <div>
-                    <strong style="color:${hasName ? 'var(--accent)' : 'var(--fg-muted)'}; font-family:var(--font-ui); font-size:13px;">${senderDisplay}</strong>
+                    <strong class="inbox-preserve-case" style="color:${hasName ? 'var(--accent)' : 'var(--fg-muted)'}; font-family:var(--font-ui); font-size:13px;">${senderDisplay}</strong>
                     ${senderBadge}
                     <div style="font-family:var(--font-ui); font-size:11px; color:var(--fg-muted); margin-top:4px;">${window.escapeAttr(dateStr)}</div>
                 </div>
@@ -257,8 +258,11 @@ async function pollInbox(forceRender) {
                     sorted.forEach(r => renderedInboxKeys.add(r.key));
                     listEl.innerHTML = sorted.map(buildInboxCardHTML).join('');
                 }
-                const newestTs = sorted.length ? Math.max(getRowTimestamp(sorted[0]), Date.now()) : Date.now();
-                markInboxChecked(newestTs);
+                const lastChecked = getInboxLastChecked();
+                if (sorted.some(r => getRowTimestamp(r) > lastChecked)) {
+                    const newestTs = Math.max(getRowTimestamp(sorted[0]), Date.now());
+                    markInboxChecked(newestTs);
+                }
                 updateInboxPendingBanner();
                 updateInboxBadge(0);
                 return;
@@ -420,7 +424,11 @@ window.loadInboxMessages = async function () {
 window.deleteInboxMessage = async function (key) {
     if (!checkOwnerAccess()) return;
     if (!await window.guiConfirm('delete this message?', 'confirm deletion')) return;
-    await supabaseClient.from('site_content').delete().eq('key', key);
+    const { error } = await supabaseClient.from('site_content').delete().eq('key', key);
+    if (error) {
+        if (window.guiAlert) window.guiAlert('failed to delete message: ' + window.escapeAttr(error.message), 'error');
+        return;
+    }
     renderedInboxKeys.delete(key);
     pendingNewRows = pendingNewRows.filter(r => r.key !== key);
     const card = document.querySelector(`[data-inbox-key="${CSS.escape(key)}"]`);
@@ -436,7 +444,11 @@ window.deleteInboxMessage = async function (key) {
 window.clearAllInboxMessages = async function () {
     if (!checkOwnerAccess()) return;
     if (!await window.guiConfirm('permanently delete ALL inbox messages?', 'clear inbox')) return;
-    await supabaseClient.from('site_content').delete().like('key', 'anon_msg_%');
+    const { error } = await supabaseClient.from('site_content').delete().like('key', 'anon_msg_%');
+    if (error) {
+        if (window.guiAlert) window.guiAlert('failed to clear inbox: ' + window.escapeAttr(error.message), 'error');
+        return;
+    }
     renderedInboxKeys = new Set();
     pendingNewRows = [];
     const listEl = document.getElementById('inbox-list');

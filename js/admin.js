@@ -192,7 +192,8 @@ async function loadAdminShareCodes() {
             const title = info.name || 'untitled list';
             const dateStr = info.created_at ? new Date(info.created_at).toLocaleString() : 'unknown date';
             const expStr = info.expires_at ? new Date(info.expires_at).toLocaleDateString() : 'never';
-            const usesStr = info.max_uses ? `${info.current_uses || 0}/${info.max_uses}` : 'unlimited';
+            const usedCount = info.uses ?? info.current_uses ?? 0;
+            const usesStr = info.max_uses ? `${usedCount}/${info.max_uses}` : 'unlimited';
 
             return `
                 <div class="admin-card admin-card-row">

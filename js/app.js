@@ -1235,8 +1235,17 @@ if (!window._seasonalThemeWatcher) {
     }, 60000);
 }
 
+let settingsSyncInFlight = false;
+let settingsSyncPending = false;
+
 window.syncSettingsToServer = async function () {
-    if (currentUser && currentProfile && !currentUser.is_banned) {
+    if (!currentUser || !currentProfile || currentUser.is_banned || !supabaseClient) return;
+    if (settingsSyncInFlight) {
+        settingsSyncPending = true;
+        return;
+    }
+    settingsSyncInFlight = true;
+    try {
         const currentSettings = currentProfile.settings || {};
         const newSettings = {
             ...currentSettings,
@@ -1257,14 +1266,23 @@ window.syncSettingsToServer = async function () {
             events: JSON.parse(localStorage.getItem('user_events') || '[]'),
             timezones: JSON.parse(localStorage.getItem('user_timezones') || '[]')
         };
-        await supabaseClient.from('profiles').update({ settings: newSettings }).eq('id', currentUser.id);
-        currentProfile.settings = newSettings;
-        currentUser.settings = newSettings;
-        saveCustomSession(currentUser);
+        const { error } = await supabaseClient.from('profiles').update({ settings: newSettings }).eq('id', currentUser.id);
+        if (!error) {
+            currentProfile.settings = newSettings;
+            currentUser.settings = newSettings;
+            saveCustomSession(currentUser, false);
+        }
+    } catch (e) {
+    } finally {
+        settingsSyncInFlight = false;
+        if (settingsSyncPending) {
+            settingsSyncPending = false;
+            window.syncSettingsToServer();
+        }
     }
 };
 
-function saveCustomSession(userObj) {
+function saveCustomSession(userObj, shouldNotify = true) {
     if (!userObj || userObj.is_banned) {
         clearCustomSession();
         return;
@@ -1278,7 +1296,7 @@ function saveCustomSession(userObj) {
     localStorage.setItem('custom_auth_session', JSON.stringify(userObj));
     currentUser = userObj;
     currentProfile = userObj;
-    notifyIframeAuth();
+    if (shouldNotify) notifyIframeAuth();
 }
 
 function clearCustomSession() {

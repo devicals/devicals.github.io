@@ -1455,8 +1455,7 @@
                 } else {
                     warningEl.style.display = 'none';
                     try {
-                        const sb = (window.parent && window.parent.supabase) ? window.parent.supabase : supabaseClient;
-                        const { data, error } = await sb.from('profiles').select('settings').eq('id', currentUserId).single();
+                        const { data, error } = await supabaseClient.from('profiles').select('settings').eq('id', currentUserId).single();
                         if (!error && data && data.settings) {
                             const s = data.settings;
                             birthdays = Array.isArray(s.birthdays) ? s.birthdays : localBirthdays;
@@ -1500,23 +1499,20 @@
 
                 const uid = currentUserId || (getActiveUser() ? (getActiveUser().id || getActiveUser().uid) : null);
                 if (uid) {
-                    const sb = (window.parent && window.parent.supabase) ? window.parent.supabase : supabaseClient;
                     try {
-                        const { data } = await sb.from('profiles').select('settings').eq('id', uid).single();
-                        const settings = (data && data.settings) ? data.settings : {};
-                        settings.birthdays = birthdays;
-                        settings.events = events;
-                        settings.worldclocks = standaloneClocks;
-                        settings.timezones = trackedPeople;
-                        await sb.from('profiles').update({ settings }).eq('id', uid);
+                        if (window.parent && typeof window.parent.syncSettingsToServer === 'function') {
+                            await window.parent.syncSettingsToServer();
+                        } else if (supabaseClient) {
+                            const { data } = await supabaseClient.from('profiles').select('settings').eq('id', uid).single();
+                            const settings = (data && data.settings) ? data.settings : {};
+                            settings.birthdays = birthdays;
+                            settings.events = events;
+                            settings.worldclocks = standaloneClocks;
+                            settings.timezones = trackedPeople;
+                            await supabaseClient.from('profiles').update({ settings }).eq('id', uid);
+                        }
                     } catch (e) {}
                 }
-
-                try {
-                    if (window.parent && typeof window.parent.syncSettingsToServer === 'function') {
-                        await window.parent.syncSettingsToServer();
-                    }
-                } catch (e) {}
                 setTimeout(() => { isSaving = false; }, 300);
             }
 

@@ -1046,7 +1046,9 @@
             }
 
             const MAX_ANON_IMAGES = 4;
+            const MAX_ANON_PAYLOAD_BYTES = 2600000;
             let anonPastedImages = [];
+            let anonImageQueue = Promise.resolve();
 
             function renderAnonPastedImages() {
                 const wrap = document.getElementById('anon-images-preview');
@@ -1072,7 +1074,7 @@
 
             function compressPastedImage(file) {
                 return new Promise((resolve, reject) => {
-                    if (file.type === 'image/gif' && file.size <= 1572864) {
+                    if (file.type === 'image/gif' && file.size <= 768000) {
                         const fr = new FileReader();
                         fr.onload = () => resolve(fr.result);
                         fr.onerror = () => reject(new Error('failed to read gif'));
@@ -1086,7 +1088,7 @@
                         const img = new Image();
                         img.onerror = () => reject(new Error('invalid image'));
                         img.onload = () => {
-                            const maxDim = 1200;
+                            const maxDim = 1000;
                             let w = img.naturalWidth || img.width;
                             let h = img.naturalHeight || img.height;
                             if (w > maxDim || h > maxDim) {
@@ -1099,7 +1101,7 @@
                             c.height = h;
                             const ctx = c.getContext('2d');
                             ctx.drawImage(img, 0, 0, w, h);
-                            const webp = c.toDataURL('image/webp', 0.82);
+                            const webp = c.toDataURL('image/webp', 0.80);
                             if (webp && webp.startsWith('data:image/webp')) {
                                 resolve(webp);
                                 return;
@@ -1164,7 +1166,7 @@
 
                 if (imageFiles.length) {
                     e.preventDefault();
-                    handleAnonImageFiles(imageFiles);
+                    anonImageQueue = anonImageQueue.then(() => handleAnonImageFiles(imageFiles));
                 }
             });
 
@@ -1177,12 +1179,20 @@
                 if (!supabaseClient && window.Devicals) {
                     supabaseClient = Devicals.getSupabase();
                 }
+                if (!supabaseClient) {
+                    setAnonStatus('still connecting, please try again.', true);
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                await anonImageQueue;
 
                 const messageText = textEl.value.trim();
                 const drawingData = anonCanvasInitialized ? cropAnonCanvas(anonCanvas) : null;
                 const imagesData = anonPastedImages.length ? [...anonPastedImages] : null;
 
                 if (!messageText && !drawingData && !imagesData) {
+                    submitBtn.disabled = false;
                     setAnonStatus('please write a message, paste an image, or draw something first.', true);
                     return;
                 }
@@ -1200,9 +1210,14 @@
                     created_at: new Date().toISOString()
                 };
 
+                if (JSON.stringify(payload).length > MAX_ANON_PAYLOAD_BYTES) {
+                    submitBtn.disabled = false;
+                    setAnonStatus('message attachments are too large. try fewer or smaller images.', true);
+                    return;
+                }
+
                 const key = 'anon_msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
 
-                submitBtn.disabled = true;
                 setAnonStatus('sending...', false);
 
                 try {

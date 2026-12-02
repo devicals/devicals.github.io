@@ -162,6 +162,15 @@
                 navigator.clipboard.writeText(url).then(() => Devicals.showCopyToast('link copied'));
             };
 
+            async function saveProjectsToDb() {
+                const { data, error } = await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects').select();
+                if (error || !data || !data.length) {
+                    Devicals.alertAction('save failed! please check database permissions.', 'error');
+                    return false;
+                }
+                return true;
+            }
+
             window.addProject = async () => {
                 if (!isOwnerLocal || !currentTabKey) return;
                 const result = await Devicals.formPrompt([
@@ -171,6 +180,7 @@
                 ], 'new project');
                 if (!result || !result.name) return;
 
+                const backup = JSON.parse(JSON.stringify(projectsData));
                 if (!projectsData.tabs[currentTabKey].projects) projectsData.tabs[currentTabKey].projects = [];
 
                 let maxId = 0;
@@ -179,7 +189,10 @@
                 });
                 projectsData.tabs[currentTabKey].projects.push({ id: maxId + 1, name: result.name, description: result.description, link: result.link });
 
-                await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
+                if (!await saveProjectsToDb()) {
+                    projectsData = backup;
+                    return;
+                }
                 renderGrid();
             };
 
@@ -192,6 +205,7 @@
                     { key: 'link', label: 'link url', value: proj.link }
                 ], 'edit project');
                 if (!result) return;
+                const backup = JSON.parse(JSON.stringify(projectsData));
                 proj.name = result.name;
                 proj.description = result.description;
                 proj.link = result.link;
@@ -202,15 +216,22 @@
                     });
                     proj.id = maxId + 1;
                 }
-                await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
+                if (!await saveProjectsToDb()) {
+                    projectsData = backup;
+                    return;
+                }
                 renderGrid();
             };
 
             window.deleteProject = async (idx) => {
                 if (!isOwnerLocal) return;
                 if (await Devicals.confirmAction('delete this project?')) {
+                    const backup = JSON.parse(JSON.stringify(projectsData));
                     projectsData.tabs[currentTabKey].projects.splice(idx, 1);
-                    await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
+                    if (!await saveProjectsToDb()) {
+                        projectsData = backup;
+                        return;
+                    }
                     renderGrid();
                 }
             };
@@ -259,10 +280,16 @@
                     Devicals.alertAction('a tab with this name already exists.', 'notice');
                     return;
                 }
+                const backup = JSON.parse(JSON.stringify(projectsData));
+                const prevTab = currentTabKey;
                 projectsData.tabs[key] = { display: name, projects: [] };
                 currentTabKey = key;
+                if (!await saveProjectsToDb()) {
+                    projectsData = backup;
+                    currentTabKey = prevTab;
+                    return;
+                }
                 input.value = '';
-                await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
                 renderTabsManageList();
                 renderTabs();
             };
@@ -271,18 +298,28 @@
                 const tab = projectsData.tabs[key];
                 const newName = await Devicals.formPrompt([{ key: 'name', label: 'new tab name', value: tab.display }], 'rename tab');
                 if (!newName || !newName.name || !newName.name.trim()) return;
+                const backup = JSON.parse(JSON.stringify(projectsData));
                 tab.display = newName.name.trim();
-                await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
+                if (!await saveProjectsToDb()) {
+                    projectsData = backup;
+                    return;
+                }
                 renderTabsManageList();
                 renderTabs();
             };
 
             window.deleteTabModal = async function (key) {
                 if (!await Devicals.confirmAction(`delete tab '${projectsData.tabs[key].display}' and all its projects?`)) return;
+                const backup = JSON.parse(JSON.stringify(projectsData));
+                const prevTab = currentTabKey;
                 delete projectsData.tabs[key];
                 const keys = Object.keys(projectsData.tabs);
                 currentTabKey = keys.length ? keys[0] : null;
-                await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
+                if (!await saveProjectsToDb()) {
+                    projectsData = backup;
+                    currentTabKey = prevTab;
+                    return;
+                }
                 renderTabsManageList();
                 renderTabs();
             };
@@ -295,6 +332,7 @@
                 if (targetIdx < 0 || targetIdx >= entries.length) return;
                 if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
 
+                const backup = JSON.parse(JSON.stringify(projectsData));
                 const temp = entries[idx];
                 entries[idx] = entries[targetIdx];
                 entries[targetIdx] = temp;
@@ -306,7 +344,10 @@
                 });
                 projectsData.tabs = newTabs;
 
-                await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
+                if (!await saveProjectsToDb()) {
+                    projectsData = backup;
+                    return;
+                }
                 renderTabsManageList();
                 renderTabs();
             };
