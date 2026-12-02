@@ -5,6 +5,8 @@ const INBOX_TOP_THRESHOLD = 40;
 let inboxPollTimer = null;
 let inboxRealtimeChannel = null;
 let inboxPollInFlight = false;
+let inboxQueuedPoll = false;
+let inboxQueuedForce = false;
 let renderedInboxKeys = new Set();
 let pendingNewRows = [];
 let inboxScrollBound = false;
@@ -20,7 +22,7 @@ function isOwnerSilent() {
 }
 
 function isOnInboxRoute() {
-    const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
+    const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/^\/+/, '').replace(/\s+/g, '_').toLowerCase();
     return rawHash === 'inbox';
 }
 
@@ -36,13 +38,22 @@ function checkOwnerAccess() {
     return true;
 }
 
+function parseRowData(row) {
+    let d = row && row.data;
+    if (typeof d === 'string') {
+        try { d = JSON.parse(d); } catch (e) { d = {}; }
+    }
+    return d && typeof d === 'object' ? d : {};
+}
+
 function extractKeyTimestamp(key) {
     const m = String(key || '').match(/^anon_msg_(\d{10,})_/);
     return m ? Number(m[1]) : 0;
 }
 
 function getRowTimestamp(row) {
-    const dataTs = new Date(row?.data?.created_at || 0).getTime();
+    const msg = parseRowData(row);
+    const dataTs = new Date(msg.created_at || 0).getTime();
     if (Number.isFinite(dataTs) && dataTs > 0) return dataTs;
     return extractKeyTimestamp(row?.key);
 }
@@ -89,7 +100,7 @@ function updateInboxPendingBanner() {
     if (!banner) return;
     if (pendingNewRows.length > 0) {
         const count = pendingNewRows.length;
-        banner.textContent = `${count} new ${count === 1 ? 'message' : 'messages'} - scroll up or click to load ↑`;
+        banner.textContent = `${count} new ${count === 1 ? 'message' : 'messages'} — scroll up or click to load ↑`;
         banner.classList.add('is-visible');
     } else {
         banner.textContent = '';
@@ -97,8 +108,13 @@ function updateInboxPendingBanner() {
     }
 }
 
+function removeInboxPlaceholders(listEl) {
+    if (!listEl) return;
+    listEl.querySelectorAll('[data-inbox-empty], [data-inbox-loading]').forEach(el => el.remove());
+}
+
 function buildInboxCardHTML(row) {
-    const msg = row.data || {};
+    const msg = parseRowData(row);
     const hasName = !!(msg.author_name && String(msg.author_name).trim());
     const senderDisplay = hasName ? window.escapeAttr(String(msg.author_name).trim()) : 'anonymous';
     const senderBadge = hasName
@@ -109,9 +125,17 @@ function buildInboxCardHTML(row) {
         ? `<div style="font-size:14px; line-height:1.7; color:var(--fg-main); white-space:pre-wrap; word-break:break-word; margin-top:10px;">${window.escapeAttr(msg.message)}</div>`
         : '';
 
-    const isValidDrawing = typeof msg.drawing === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(msg.drawing);
+    const imgRegex = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
+    const isValidDrawing = typeof msg.drawing === 'string' && imgRegex.test(msg.drawing);
     const drawingHtml = isValidDrawing
         ? `<div style="margin-top:12px;"><img src="${msg.drawing}" alt="drawing" style="max-width:100%; max-height:360px; border:1px solid var(--border); background:#1c1b18; display:block;"></div>`
+        : '';
+
+    const validImages = Array.isArray(msg.images)
+        ? msg.images.filter(src => typeof src === 'string' && imgRegex.test(src))
+        : [];
+    const imagesHtml = validImages.length
+        ? `<div style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">${validImages.map(src => `<img src="${src}" alt="image" style="max-width:100%; max-height:420px; border:1px solid var(--border); background:var(--bg-sunken); display:block;">`).join('')}</div>`
         : '';
 
     return `
@@ -127,6 +151,7 @@ function buildInboxCardHTML(row) {
                 </button>
             </div>
             ${textHtml}
+            ${imagesHtml}
             ${drawingHtml}
         </div>
     `;
@@ -135,8 +160,7 @@ function buildInboxCardHTML(row) {
 function prependRowsToInboxDOM(rows) {
     const listEl = document.getElementById('inbox-list');
     if (!listEl || !rows.length) return;
-    const emptyNote = listEl.querySelector('[data-inbox-empty]');
-    if (emptyNote) emptyNote.remove();
+    removeInboxPlaceholders(listEl);
 
     const ordered = [...rows].sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
     const fragmentHtml = ordered.map(r => {
@@ -191,16 +215,26 @@ async function fetchInboxKeysOnly() {
 
 async function fetchInboxRowsByKeys(keys) {
     if (!keys || !keys.length) return [];
-    const { data, error } = await supabaseClient
-        .from('site_content')
-        .select('*')
-        .in('key', keys);
-    if (error) throw error;
-    return (data || []).sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
+    const results = [];
+    for (let i = 0; i < keys.length; i += 50) {
+        const chunk = keys.slice(i, i + 50);
+        const { data, error } = await supabaseClient
+            .from('site_content')
+            .select('*')
+            .in('key', chunk);
+        if (error) throw error;
+        if (Array.isArray(data)) results.push(...data);
+    }
+    return results.sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
 }
 
 async function pollInbox(forceRender) {
-    if (!isOwnerSilent() || inboxPollInFlight) return;
+    if (!isOwnerSilent()) return;
+    if (inboxPollInFlight) {
+        inboxQueuedPoll = true;
+        if (forceRender) inboxQueuedForce = true;
+        return;
+    }
     inboxPollInFlight = true;
     try {
         const onInbox = isOnInboxRoute();
@@ -256,17 +290,17 @@ async function pollInbox(forceRender) {
                     updateInboxPendingBanner();
                     updateInboxBadge(0);
                 } else {
+                    removeInboxPlaceholders(listEl);
                     pendingNewRows = [...incoming, ...pendingNewRows].sort((a, b) => getRowTimestamp(b) - getRowTimestamp(a));
                     updateInboxPendingBanner();
                     updateInboxBadge(pendingNewRows.length);
                 }
             } else if (!renderedInboxKeys.size && !pendingNewRows.length) {
-                if (!listEl.querySelector('[data-inbox-empty]')) {
-                    listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
-                }
+                listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';
                 updateInboxPendingBanner();
                 updateInboxBadge(0);
             } else {
+                removeInboxPlaceholders(listEl);
                 updateInboxPendingBanner();
                 updateInboxBadge(pendingNewRows.length);
             }
@@ -303,6 +337,12 @@ async function pollInbox(forceRender) {
         }
     } finally {
         inboxPollInFlight = false;
+        if (inboxQueuedPoll) {
+            const nextForce = inboxQueuedForce;
+            inboxQueuedPoll = false;
+            inboxQueuedForce = false;
+            pollInbox(nextForce);
+        }
     }
 }
 
@@ -326,7 +366,9 @@ window.startInboxMonitor = function () {
             })
             .subscribe();
     }
-    pollInbox(false);
+    if (!isOnInboxRoute()) {
+        pollInbox(false);
+    }
 };
 
 window.stopInboxMonitor = function () {
@@ -338,6 +380,8 @@ window.stopInboxMonitor = function () {
         supabaseClient.removeChannel(inboxRealtimeChannel);
         inboxRealtimeChannel = null;
     }
+    inboxQueuedPoll = false;
+    inboxQueuedForce = false;
     renderedInboxKeys = new Set();
     pendingNewRows = [];
     updateInboxBadge(0);
@@ -361,7 +405,7 @@ window.renderInboxPage = async function () {
         </div>
         <div id="inbox-new-banner" class="inbox-new-banner" onclick="scrollToTopAndLoadInbox()"></div>
         <div id="inbox-list" class="flat-list-container">
-            <span style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">loading messages...</span>
+            <span data-inbox-loading="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">loading messages...</span>
         </div>
     `;
     await pollInbox(true);
@@ -370,12 +414,7 @@ window.renderInboxPage = async function () {
 
 window.loadInboxMessages = async function () {
     if (!checkOwnerAccess()) return;
-    const pageEl = document.getElementById('page-content');
-    const isAtTop = !pageEl || pageEl.scrollTop <= INBOX_TOP_THRESHOLD;
-    await pollInbox(isAtTop && renderedInboxKeys.size === 0);
-    if (isAtTop && pendingNewRows.length > 0) {
-        flushPendingInboxMessages();
-    }
+    await pollInbox(true);
 };
 
 window.deleteInboxMessage = async function (key) {

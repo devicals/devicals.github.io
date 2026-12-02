@@ -256,6 +256,51 @@
                 cursor: crosshair;
                 touch-action: none;
             }
+            .anon-images-preview {
+                display: none;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+            .anon-images-preview.has-images {
+                display: flex;
+            }
+            .anon-image-thumb {
+                position: relative;
+                border: 1px solid var(--border-bright);
+                background: var(--bg-sunken);
+                padding: 4px;
+            }
+            .anon-image-thumb img {
+                display: block;
+                max-width: 160px;
+                max-height: 110px;
+                object-fit: contain;
+                margin: 0 !important;
+                border: none !important;
+            }
+            .anon-image-remove {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                width: 20px;
+                height: 20px;
+                background: var(--bg-elevated);
+                border: 1px solid var(--border-bright);
+                color: var(--destructive);
+                font-family: var(--font-ui);
+                font-size: 11px;
+                line-height: 1;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                padding: 0;
+            }
+            .anon-image-remove:hover {
+                border-color: var(--destructive);
+                background: var(--bg-hover);
+            }
             .anon-name-row {
                 display: flex;
                 align-items: center;
@@ -402,7 +447,9 @@
                     <span style="font-size:10px; color:var(--fg-muted); font-weight:normal;">that strawpage gimmick like that but like just here</span>
                 </div>
 
-                <textarea id="anon-msg-text" class="ui-input" rows="4" placeholder="write something anonymous (or include your name below)..."></textarea>
+                <textarea id="anon-msg-text" class="ui-input" rows="4" placeholder="write something anonymous (or paste an image, or include your name below)..."></textarea>
+
+                <div id="anon-images-preview" class="anon-images-preview"></div>
 
                 <div id="anon-canvas-container" class="anon-canvas-wrap">
                     <div class="anon-canvas-toolbar">
@@ -939,6 +986,58 @@
                 }
             };
 
+            function cropAnonCanvas(sourceCanvas, padding = 15) {
+                if (!anonCanvasInitialized || sourceCanvas.width === 0 || sourceCanvas.height === 0) return null;
+                const ctx = sourceCanvas.getContext('2d');
+                const w = sourceCanvas.width;
+                const h = sourceCanvas.height;
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const data = imgData.data;
+
+                let minX = w, minY = h, maxX = 0, maxY = 0;
+                let hasDrawing = false;
+
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const idx = (y * w + x) * 4;
+                        const r = data[idx];
+                        const g = data[idx + 1];
+                        const b = data[idx + 2];
+
+                        if (Math.abs(r - 28) > 10 || Math.abs(g - 27) > 10 || Math.abs(b - 24) > 10) {
+                            hasDrawing = true;
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                if (!hasDrawing) return null;
+
+                minX = Math.max(0, minX - padding);
+                minY = Math.max(0, minY - padding);
+                maxX = Math.min(w, maxX + padding);
+                maxY = Math.min(h, maxY + padding);
+
+                const cropW = maxX - minX;
+                const cropH = maxY - minY;
+
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = cropW;
+                tempCanvas.height = cropH;
+                const tempCtx = tempCanvas.getContext('2d');
+
+                tempCtx.fillStyle = ANON_BG_COLOR;
+                tempCtx.fillRect(0, 0, cropW, cropH);
+                tempCtx.drawImage(sourceCanvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+
+                const webpUrl = tempCanvas.toDataURL('image/webp', 0.88);
+                if (webpUrl && webpUrl.startsWith('data:image/webp')) return webpUrl;
+                return tempCanvas.toDataURL('image/png');
+            }
+
             function setAnonStatus(msg, isError) {
                 const el = document.getElementById('anon-msg-status');
                 if (!el) return;
@@ -946,17 +1045,145 @@
                 el.textContent = msg || '';
             }
 
+            const MAX_ANON_IMAGES = 4;
+            let anonPastedImages = [];
+
+            function renderAnonPastedImages() {
+                const wrap = document.getElementById('anon-images-preview');
+                if (!wrap) return;
+                if (!anonPastedImages.length) {
+                    wrap.classList.remove('has-images');
+                    wrap.innerHTML = '';
+                    return;
+                }
+                wrap.classList.add('has-images');
+                wrap.innerHTML = anonPastedImages.map((src, idx) => `
+                    <div class="anon-image-thumb">
+                        <img src="${src}" alt="pasted image">
+                        <button type="button" class="anon-image-remove" title="remove image" onclick="removeAnonPastedImage(${idx})">✕</button>
+                    </div>
+                `).join('');
+            }
+
+            window.removeAnonPastedImage = function (idx) {
+                anonPastedImages.splice(idx, 1);
+                renderAnonPastedImages();
+            };
+
+            function compressPastedImage(file) {
+                return new Promise((resolve, reject) => {
+                    if (file.type === 'image/gif' && file.size <= 1572864) {
+                        const fr = new FileReader();
+                        fr.onload = () => resolve(fr.result);
+                        fr.onerror = () => reject(new Error('failed to read gif'));
+                        fr.readAsDataURL(file);
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('failed to read image'));
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onerror = () => reject(new Error('invalid image'));
+                        img.onload = () => {
+                            const maxDim = 1200;
+                            let w = img.naturalWidth || img.width;
+                            let h = img.naturalHeight || img.height;
+                            if (w > maxDim || h > maxDim) {
+                                const scale = Math.min(maxDim / w, maxDim / h);
+                                w = Math.max(1, Math.round(w * scale));
+                                h = Math.max(1, Math.round(h * scale));
+                            }
+                            const c = document.createElement('canvas');
+                            c.width = w;
+                            c.height = h;
+                            const ctx = c.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            const webp = c.toDataURL('image/webp', 0.82);
+                            if (webp && webp.startsWith('data:image/webp')) {
+                                resolve(webp);
+                                return;
+                            }
+                            resolve(c.toDataURL('image/png'));
+                        };
+                        img.src = reader.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function handleAnonImageFiles(files) {
+                const imgFiles = Array.from(files || []).filter(f => f && f.type && f.type.startsWith('image/'));
+                if (!imgFiles.length) return;
+
+                let skipped = false;
+                for (const file of imgFiles) {
+                    if (anonPastedImages.length >= MAX_ANON_IMAGES) {
+                        skipped = true;
+                        break;
+                    }
+                    try {
+                        const dataUrl = await compressPastedImage(file);
+                        if (typeof dataUrl === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(dataUrl)) {
+                            anonPastedImages.push(dataUrl);
+                        }
+                    } catch (e) {
+                        setAnonStatus('could not read pasted image.', true);
+                    }
+                }
+
+                renderAnonPastedImages();
+                if (skipped) {
+                    setAnonStatus(`max ${MAX_ANON_IMAGES} images per message.`, true);
+                }
+            }
+
+            document.addEventListener('paste', (e) => {
+                const editModal = document.getElementById('edit-section-modal');
+                if (editModal && editModal.style.display === 'flex') return;
+                const cd = e.clipboardData;
+                if (!cd) return;
+
+                const imageFiles = [];
+                if (cd.items && cd.items.length) {
+                    for (let i = 0; i < cd.items.length; i++) {
+                        const item = cd.items[i];
+                        if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+                            const f = item.getAsFile();
+                            if (f) imageFiles.push(f);
+                        }
+                    }
+                }
+                if (!imageFiles.length && cd.files && cd.files.length) {
+                    for (let i = 0; i < cd.files.length; i++) {
+                        if (cd.files[i].type && cd.files[i].type.startsWith('image/')) {
+                            imageFiles.push(cd.files[i]);
+                        }
+                    }
+                }
+
+                if (imageFiles.length) {
+                    e.preventDefault();
+                    handleAnonImageFiles(imageFiles);
+                }
+            });
+
             window.submitAnonMessage = async function () {
                 const textEl = document.getElementById('anon-msg-text');
                 const includeCheck = document.getElementById('anon-include-name');
                 const nameInput = document.getElementById('anon-name-input');
                 const submitBtn = document.getElementById('anon-submit-btn');
 
-                const messageText = textEl.value.trim();
-                const drawingData = anonDrawingActive ? cropAnonCanvas(anonCanvas) : null;
+                if (!supabaseClient && window.Devicals) {
+                    supabaseClient = Devicals.getSupabase();
+                }
 
-                if (!messageText && !drawingData) {
-                    setAnonStatus('please write a message or draw something first.', true);
+                const messageText = textEl.value.trim();
+                const drawingData = anonCanvasInitialized ? cropAnonCanvas(anonCanvas) : null;
+                const imagesData = anonPastedImages.length ? [...anonPastedImages] : null;
+
+                if (!messageText && !drawingData && !imagesData) {
+                    setAnonStatus('please write a message, paste an image, or draw something first.', true);
                     return;
                 }
 
@@ -967,6 +1194,7 @@
                 const payload = {
                     message: messageText,
                     drawing: drawingData || null,
+                    images: imagesData,
                     author_name: chosenName || null,
                     is_logged_in: !!(includeName && chosenName && ident.user),
                     created_at: new Date().toISOString()
@@ -982,7 +1210,14 @@
                     if (error) throw error;
 
                     textEl.value = '';
-                    clearAnonCanvas();
+                    anonPastedImages = [];
+                    renderAnonPastedImages();
+                    if (anonCanvasInitialized) {
+                        clearAnonCanvas(true);
+                        anonUndoStack = [anonCtx.getImageData(0, 0, anonCanvas.width, anonCanvas.height)];
+                        anonRedoStack = [];
+                        updateAnonHistoryButtons();
+                    }
                     if (anonDrawingActive) toggleAnonCanvas();
                     includeCheck.checked = false;
                     nameInput.disabled = true;
@@ -998,7 +1233,7 @@
                     submitBtn.disabled = false;
                 }
             };
-
+            
             async function loadAboutData() {
                 try {
                     const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'about').single();
