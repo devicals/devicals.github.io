@@ -124,20 +124,134 @@
                 margin-bottom: 14px;
                 border: 1px solid var(--border);
                 padding: 12px;
-                background: var(--bg-main);
+                background: var(--bg-sunken);
             }
             .anon-canvas-toolbar {
                 display: flex;
-                gap: 10px;
+                flex-direction: column;
+                gap: 8px;
                 margin-bottom: 10px;
+            }
+            .anon-toolbar-row {
+                display: flex;
+                gap: 6px;
                 align-items: center;
                 flex-wrap: wrap;
             }
+            .anon-tool-group {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                flex-wrap: wrap;
+            }
+            .anon-tool-sep {
+                width: 1px;
+                height: 18px;
+                background: var(--border-bright);
+                margin: 0 3px;
+                flex-shrink: 0;
+            }
+            .anon-tool-btn {
+                width: auto !important;
+                margin: 0 !important;
+                height: 26px !important;
+                min-height: 26px !important;
+                min-width: 28px;
+                padding: 0 7px !important;
+                font-size: 11px !important;
+                gap: 5px;
+            }
+            .anon-tool-btn.is-active {
+                border-color: var(--accent) !important;
+                color: var(--accent) !important;
+                background: var(--accent-dim) !important;
+            }
+            .anon-tool-btn:disabled {
+                opacity: 0.35;
+                pointer-events: none;
+            }
+            .anon-color-picker {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 26px;
+                height: 26px;
+                padding: 2px;
+                background: var(--bg-elevated);
+                border: 1px solid var(--border-bright);
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .anon-color-picker:hover {
+                border-color: var(--accent);
+            }
+            .anon-color-picker::-webkit-color-swatch-wrapper {
+                padding: 0;
+            }
+            .anon-color-picker::-webkit-color-swatch {
+                border: none;
+            }
+            .anon-color-picker::-moz-color-swatch {
+                border: none;
+            }
+            .anon-recent-colors {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                flex-wrap: wrap;
+            }
+            .anon-color-swatch {
+                width: 22px;
+                height: 22px;
+                padding: 0;
+                border: 1px solid var(--border-bright);
+                cursor: pointer;
+                flex-shrink: 0;
+                transition: border-color 0.12s ease, transform 0.12s ease;
+            }
+            .anon-color-swatch:hover {
+                border-color: var(--accent);
+                transform: translateY(-1px);
+            }
+            .anon-color-swatch.is-active {
+                border: 2px solid var(--accent);
+            }
+            .anon-size-wrap {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin-left: auto;
+                min-width: 165px;
+            }
+            .anon-size-dot-box {
+                width: 22px;
+                height: 22px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: var(--bg-elevated);
+                border: 1px solid var(--border);
+                flex-shrink: 0;
+            }
+            .anon-size-dot {
+                background: #ffffff;
+                border-radius: 50% !important;
+            }
+            .anon-size-wrap input[type="range"] {
+                width: 110px;
+                margin: 0;
+            }
+            .anon-size-val {
+                font-family: var(--font-ui);
+                font-size: 11px;
+                color: var(--fg-muted);
+                min-width: 30px;
+                text-align: right;
+            }
             .anon-canvas {
                 background: #1c1b18;
-                border: 1px solid var(--border);
+                border: 1px solid var(--border-bright);
                 width: 100%;
-                height: 220px;
+                height: 260px;
                 display: block;
                 cursor: crosshair;
                 touch-action: none;
@@ -292,9 +406,48 @@
 
                 <div id="anon-canvas-container" class="anon-canvas-wrap">
                     <div class="anon-canvas-toolbar">
-                        <input type="color" id="anon-brush-color" value="#ffffff" style="background:var(--bg-sidebar); border:1px solid var(--border); height:24px;">
-                        <input type="range" id="anon-brush-size" min="1" max="20" value="3" style="accent-color:var(--accent);">
-                        <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="clearAnonCanvas()">clear drawing</button>
+                        <div class="anon-toolbar-row">
+                            <div class="anon-tool-group">
+                                <button type="button" class="ui-btn anon-tool-btn is-active" data-tool="brush" title="brush" onclick="setAnonTool('brush')">
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg>
+                                </button>
+                                <button type="button" class="ui-btn anon-tool-btn" data-tool="eraser" title="eraser" onclick="setAnonTool('eraser')">
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 10.5l5.5-6 5.5 5-3.5 4h-5z"/><line x1="8" y1="13.5" x2="14" y2="13.5"/></svg>
+                                </button>
+                                <span class="anon-tool-sep"></span>
+                                <button type="button" class="ui-btn anon-tool-btn" data-tool="line" title="line (hold shift to snap)" onclick="setAnonTool('line')">
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></svg>
+                                </button>
+                                <button type="button" class="ui-btn anon-tool-btn" data-tool="rect" title="rectangle (hold shift for square)" onclick="setAnonTool('rect')">
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="11" height="9"/></svg>
+                                </button>
+                                <button type="button" class="ui-btn anon-tool-btn" data-tool="circle" title="ellipse / circle (hold shift for circle)" onclick="setAnonTool('circle')">
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="8" cy="8" rx="5.5" ry="4.5"/></svg>
+                                </button>
+                                <button type="button" class="ui-btn anon-tool-btn" data-tool="triangle" title="triangle" onclick="setAnonTool('triangle')">
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="8,2.5 13.5,13 2.5,13"/></svg>
+                                </button>
+                                <button type="button" id="anon-fill-toggle" class="ui-btn anon-tool-btn" title="toggle shape fill" onclick="toggleAnonShapeFill()" disabled>outline</button>
+                            </div>
+                            <div class="anon-tool-group" style="margin-left:auto;">
+                                <button type="button" id="anon-undo-btn" class="ui-btn anon-tool-btn" title="undo" onclick="undoAnonCanvas()" disabled>
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="6 4 2.5 7.5 6 11"/><path d="M3 7.5h7a3.5 3.5 0 0 1 0 7H8"/></svg>
+                                </button>
+                                <button type="button" id="anon-redo-btn" class="ui-btn anon-tool-btn" title="redo" onclick="redoAnonCanvas()" disabled>
+                                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="10 4 13.5 7.5 10 11"/><path d="M13 7.5H6a3.5 3.5 0 0 0 0 7h2"/></svg>
+                                </button>
+                                <button type="button" class="ui-btn anon-tool-btn ui-icon-del" title="clear drawing" onclick="clearAnonCanvas()">clear</button>
+                            </div>
+                        </div>
+                        <div class="anon-toolbar-row">
+                            <input type="color" id="anon-brush-color" class="anon-color-picker" value="#ffffff" title="pick color">
+                            <div id="anon-recent-colors" class="anon-recent-colors"></div>
+                            <div class="anon-size-wrap">
+                                <span class="anon-size-dot-box"><span id="anon-size-dot" class="anon-size-dot"></span></span>
+                                <input type="range" id="anon-brush-size" min="1" max="40" value="4">
+                                <span id="anon-size-val" class="anon-size-val">4px</span>
+                            </div>
+                        </div>
                     </div>
                     <canvas id="anon-canvas" class="anon-canvas"></canvas>
                 </div>
@@ -423,19 +576,177 @@
 
             const anonCanvas = document.getElementById('anon-canvas');
             const anonCtx = anonCanvas.getContext('2d');
+            const ANON_BG_COLOR = '#1c1b18';
+            const RECENT_COLORS_KEY = 'anon_recent_colors';
+            const DEFAULT_RECENT_COLORS = ['#ffffff', '#e2a94b', '#ff595e', '#52d681', '#5bcefa', '#c078ff', '#000000'];
+
             let anonDrawingActive = false;
             let isAnonPointerDown = false;
             let anonCanvasInitialized = false;
+            let anonTool = 'brush';
+            let anonLastDrawTool = 'brush';
+            let anonShapeFill = false;
+            let anonStartPt = null;
+            let anonStrokeSnapshot = null;
+            let anonUndoStack = [];
+            let anonRedoStack = [];
+            let anonRecentColors = (() => {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(RECENT_COLORS_KEY) || 'null');
+                    if (Array.isArray(parsed) && parsed.length) {
+                        const clean = parsed.filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
+                        DEFAULT_RECENT_COLORS.forEach(c => {
+                            if (clean.length < 7 && !clean.some(x => x.toLowerCase() === c.toLowerCase())) {
+                                clean.push(c);
+                            }
+                        });
+                        return clean.slice(0, 7);
+                    }
+                } catch (e) {}
+                return [...DEFAULT_RECENT_COLORS];
+            })();
 
-            function clearAnonCanvas() {
-                anonCtx.fillStyle = '#1c1b18';
+            function isFillableShape(tool) {
+                return tool === 'rect' || tool === 'circle' || tool === 'triangle';
+            }
+
+            function isShapeTool(tool) {
+                return tool === 'line' || tool === 'rect' || tool === 'circle' || tool === 'triangle';
+            }
+
+            function updateAnonHistoryButtons() {
+                const undoBtn = document.getElementById('anon-undo-btn');
+                const redoBtn = document.getElementById('anon-redo-btn');
+                if (undoBtn) undoBtn.disabled = anonUndoStack.length <= 1;
+                if (redoBtn) redoBtn.disabled = anonRedoStack.length === 0;
+            }
+
+            function pushAnonHistory() {
+                if (!anonCanvasInitialized || anonCanvas.width === 0 || anonCanvas.height === 0) return;
+                anonUndoStack.push(anonCtx.getImageData(0, 0, anonCanvas.width, anonCanvas.height));
+                if (anonUndoStack.length > 25) anonUndoStack.shift();
+                anonRedoStack = [];
+                updateAnonHistoryButtons();
+            }
+
+            window.undoAnonCanvas = function () {
+                if (anonUndoStack.length <= 1) return;
+                const current = anonUndoStack.pop();
+                anonRedoStack.push(current);
+                const prev = anonUndoStack[anonUndoStack.length - 1];
+                anonCtx.putImageData(prev, 0, 0);
+                updateAnonHistoryButtons();
+            };
+
+            window.redoAnonCanvas = function () {
+                if (!anonRedoStack.length) return;
+                const next = anonRedoStack.pop();
+                anonUndoStack.push(next);
+                anonCtx.putImageData(next, 0, 0);
+                updateAnonHistoryButtons();
+            };
+
+            function renderAnonRecentColors() {
+                const wrap = document.getElementById('anon-recent-colors');
+                const picker = document.getElementById('anon-brush-color');
+                if (!wrap || !picker) return;
+                const activeHex = picker.value.toLowerCase();
+                wrap.innerHTML = anonRecentColors.map(hex => {
+                    const isAct = hex.toLowerCase() === activeHex && anonTool !== 'eraser';
+                    return `<button type="button" class="anon-color-swatch ${isAct ? 'is-active' : ''}" style="background:${hex};" title="${hex}" onclick="selectAnonColor('${hex}')"></button>`;
+                }).join('');
+            }
+
+            function recordRecentColor(hex) {
+                if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return;
+                const lower = hex.toLowerCase();
+                anonRecentColors = [lower, ...anonRecentColors.filter(c => c.toLowerCase() !== lower)].slice(0, 7);
+                try { localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(anonRecentColors)); } catch (e) {}
+                renderAnonRecentColors();
+            }
+
+            function updateAnonSizeUI() {
+                const slider = document.getElementById('anon-brush-size');
+                const valEl = document.getElementById('anon-size-val');
+                const dotEl = document.getElementById('anon-size-dot');
+                const picker = document.getElementById('anon-brush-color');
+                if (!slider) return;
+                const min = Number(slider.min) || 1;
+                const max = Number(slider.max) || 40;
+                const val = Number(slider.value) || 4;
+                const pct = ((val - min) / (max - min)) * 100;
+                slider.style.setProperty('--range-pct', pct + '%');
+                if (valEl) valEl.textContent = val + 'px';
+                if (dotEl) {
+                    const px = Math.max(2, Math.min(16, Math.round(2 + (val / max) * 14)));
+                    dotEl.style.width = px + 'px';
+                    dotEl.style.height = px + 'px';
+                    dotEl.style.background = anonTool === 'eraser' ? ANON_BG_COLOR : (picker ? picker.value : '#ffffff');
+                    dotEl.style.border = anonTool === 'eraser' ? '1px solid var(--fg-muted)' : 'none';
+                }
+            }
+
+            window.selectAnonColor = function (hex) {
+                const picker = document.getElementById('anon-brush-color');
+                if (picker) picker.value = hex;
+                if (anonTool === 'eraser') setAnonTool(anonLastDrawTool || 'brush');
+                renderAnonRecentColors();
+                updateAnonSizeUI();
+            };
+
+            window.setAnonTool = function (tool) {
+                anonTool = tool;
+                if (tool !== 'eraser') anonLastDrawTool = tool;
+                document.querySelectorAll('.anon-tool-btn[data-tool]').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.dataset.tool === tool);
+                });
+                const fillBtn = document.getElementById('anon-fill-toggle');
+                if (fillBtn) {
+                    const canFill = isFillableShape(tool);
+                    fillBtn.disabled = !canFill;
+                    fillBtn.classList.toggle('is-active', canFill && anonShapeFill);
+                    fillBtn.textContent = anonShapeFill ? 'fill' : 'outline';
+                }
+                renderAnonRecentColors();
+                updateAnonSizeUI();
+            };
+
+            window.toggleAnonShapeFill = function () {
+                anonShapeFill = !anonShapeFill;
+                const fillBtn = document.getElementById('anon-fill-toggle');
+                if (fillBtn) {
+                    fillBtn.classList.toggle('is-active', !fillBtn.disabled && anonShapeFill);
+                    fillBtn.textContent = anonShapeFill ? 'fill' : 'outline';
+                }
+            };
+
+            const brushColorEl = document.getElementById('anon-brush-color');
+            if (brushColorEl) {
+                brushColorEl.addEventListener('input', () => {
+                    if (anonTool === 'eraser') setAnonTool(anonLastDrawTool || 'brush');
+                    renderAnonRecentColors();
+                    updateAnonSizeUI();
+                });
+                brushColorEl.addEventListener('change', () => {
+                    recordRecentColor(brushColorEl.value);
+                });
+            }
+
+            const brushSizeEl = document.getElementById('anon-brush-size');
+            if (brushSizeEl) {
+                brushSizeEl.addEventListener('input', updateAnonSizeUI);
+            }
+
+            function clearAnonCanvas(skipHistory) {
+                anonCtx.fillStyle = ANON_BG_COLOR;
                 anonCtx.fillRect(0, 0, anonCanvas.width, anonCanvas.height);
+                if (!skipHistory && anonCanvasInitialized) pushAnonHistory();
             }
 
             function resizeAnonCanvas(preserve) {
                 const rect = anonCanvas.getBoundingClientRect();
                 const targetW = Math.max(200, Math.round(rect.width));
-                const targetH = 220;
+                const targetH = 260;
                 if (anonCanvas.width === targetW && anonCanvas.height === targetH && anonCanvasInitialized) return;
 
                 let snapshot = null;
@@ -450,11 +761,14 @@
                 anonCanvas.height = targetH;
                 anonCtx.lineCap = 'round';
                 anonCtx.lineJoin = 'round';
-                clearAnonCanvas();
+                clearAnonCanvas(true);
                 if (snapshot) {
                     anonCtx.drawImage(snapshot, 0, 0);
                 }
                 anonCanvasInitialized = true;
+                anonUndoStack = [anonCtx.getImageData(0, 0, anonCanvas.width, anonCanvas.height)];
+                anonRedoStack = [];
+                updateAnonHistoryButtons();
             }
 
             function getCanvasPoint(clientX, clientY) {
@@ -467,32 +781,126 @@
                 };
             }
 
+            function drawAnonShape(start, end, shiftHeld) {
+                const color = document.getElementById('anon-brush-color').value;
+                const size = Number(document.getElementById('anon-brush-size').value) || 4;
+                let x1 = start.x;
+                let y1 = start.y;
+                let x2 = end.x;
+                let y2 = end.y;
+
+                if (shiftHeld) {
+                    const dx = x2 - x1;
+                    const dy = y2 - y1;
+                    if (anonTool === 'line') {
+                        const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+                        const dist = Math.hypot(dx, dy);
+                        x2 = x1 + Math.cos(angle) * dist;
+                        y2 = y1 + Math.sin(angle) * dist;
+                    } else {
+                        const side = Math.max(Math.abs(dx), Math.abs(dy));
+                        x2 = x1 + (dx >= 0 ? side : -side);
+                        y2 = y1 + (dy >= 0 ? side : -side);
+                    }
+                }
+
+                anonCtx.save();
+                anonCtx.strokeStyle = color;
+                anonCtx.fillStyle = color;
+                anonCtx.lineWidth = size;
+                anonCtx.lineCap = 'round';
+                anonCtx.lineJoin = 'round';
+                anonCtx.beginPath();
+
+                if (anonTool === 'line') {
+                    anonCtx.moveTo(x1, y1);
+                    anonCtx.lineTo(x2, y2);
+                    anonCtx.stroke();
+                } else if (anonTool === 'rect') {
+                    const rx = Math.min(x1, x2);
+                    const ry = Math.min(y1, y2);
+                    const rw = Math.abs(x2 - x1);
+                    const rh = Math.abs(y2 - y1);
+                    if (anonShapeFill) anonCtx.fillRect(rx, ry, rw, rh);
+                    else anonCtx.strokeRect(rx, ry, rw, rh);
+                } else if (anonTool === 'circle') {
+                    const cx = (x1 + x2) / 2;
+                    const cy = (y1 + y2) / 2;
+                    const rx = Math.abs(x2 - x1) / 2;
+                    const ry = Math.abs(y2 - y1) / 2;
+                    anonCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                    if (anonShapeFill) anonCtx.fill();
+                    else anonCtx.stroke();
+                } else if (anonTool === 'triangle') {
+                    const leftX = Math.min(x1, x2);
+                    const rightX = Math.max(x1, x2);
+                    const topY = Math.min(y1, y2);
+                    const botY = Math.max(y1, y2);
+                    const midX = (leftX + rightX) / 2;
+                    anonCtx.moveTo(midX, topY);
+                    anonCtx.lineTo(rightX, botY);
+                    anonCtx.lineTo(leftX, botY);
+                    anonCtx.closePath();
+                    if (anonShapeFill) anonCtx.fill();
+                    else anonCtx.stroke();
+                }
+
+                anonCtx.restore();
+            }
+
             function startAnonStroke(clientX, clientY) {
                 isAnonPointerDown = true;
                 const pt = getCanvasPoint(clientX, clientY);
+                anonStartPt = pt;
+
+                if (anonTool !== 'eraser') {
+                    recordRecentColor(document.getElementById('anon-brush-color').value);
+                }
+
+                if (isShapeTool(anonTool)) {
+                    anonStrokeSnapshot = anonCtx.getImageData(0, 0, anonCanvas.width, anonCanvas.height);
+                    drawAnonShape(pt, pt, false);
+                    return;
+                }
+
+                const strokeColor = anonTool === 'eraser' ? ANON_BG_COLOR : document.getElementById('anon-brush-color').value;
+                anonCtx.lineCap = 'round';
+                anonCtx.lineJoin = 'round';
                 anonCtx.beginPath();
                 anonCtx.moveTo(pt.x, pt.y);
                 anonCtx.lineTo(pt.x + 0.01, pt.y + 0.01);
-                anonCtx.strokeStyle = document.getElementById('anon-brush-color').value;
-                anonCtx.lineWidth = document.getElementById('anon-brush-size').value;
+                anonCtx.strokeStyle = strokeColor;
+                anonCtx.lineWidth = Number(document.getElementById('anon-brush-size').value) || 4;
                 anonCtx.stroke();
             }
 
-            function moveAnonStroke(clientX, clientY) {
+            function moveAnonStroke(clientX, clientY, shiftHeld) {
                 if (!isAnonPointerDown) return;
                 const pt = getCanvasPoint(clientX, clientY);
+
+                if (isShapeTool(anonTool) && anonStrokeSnapshot && anonStartPt) {
+                    anonCtx.putImageData(anonStrokeSnapshot, 0, 0);
+                    drawAnonShape(anonStartPt, pt, !!shiftHeld);
+                    return;
+                }
+
+                const strokeColor = anonTool === 'eraser' ? ANON_BG_COLOR : document.getElementById('anon-brush-color').value;
                 anonCtx.lineTo(pt.x, pt.y);
-                anonCtx.strokeStyle = document.getElementById('anon-brush-color').value;
-                anonCtx.lineWidth = document.getElementById('anon-brush-size').value;
+                anonCtx.strokeStyle = strokeColor;
+                anonCtx.lineWidth = Number(document.getElementById('anon-brush-size').value) || 4;
                 anonCtx.stroke();
             }
 
             function endAnonStroke() {
+                if (!isAnonPointerDown) return;
                 isAnonPointerDown = false;
+                anonStartPt = null;
+                anonStrokeSnapshot = null;
+                pushAnonHistory();
             }
 
             anonCanvas.addEventListener('mousedown', e => startAnonStroke(e.clientX, e.clientY));
-            window.addEventListener('mousemove', e => moveAnonStroke(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => moveAnonStroke(e.clientX, e.clientY, e.shiftKey));
             window.addEventListener('mouseup', endAnonStroke);
 
             anonCanvas.addEventListener('touchstart', e => {
@@ -503,13 +911,16 @@
             anonCanvas.addEventListener('touchmove', e => {
                 if (e.touches.length !== 1) return;
                 e.preventDefault();
-                moveAnonStroke(e.touches[0].clientX, e.touches[0].clientY);
+                moveAnonStroke(e.touches[0].clientX, e.touches[0].clientY, false);
             }, { passive: false });
             window.addEventListener('touchend', endAnonStroke);
             window.addEventListener('touchcancel', endAnonStroke);
             window.addEventListener('resize', () => {
                 if (anonDrawingActive) resizeAnonCanvas(true);
             });
+
+            renderAnonRecentColors();
+            updateAnonSizeUI();
 
             window.toggleAnonCanvas = function () {
                 const container = document.getElementById('anon-canvas-container');
@@ -518,6 +929,8 @@
                     container.style.display = 'block';
                     anonDrawingActive = true;
                     btn.textContent = 'hide drawing';
+                    renderAnonRecentColors();
+                    updateAnonSizeUI();
                     requestAnimationFrame(() => resizeAnonCanvas(anonCanvasInitialized));
                 } else {
                     container.style.display = 'none';
@@ -525,56 +938,6 @@
                     btn.textContent = 'add drawing';
                 }
             };
-
-            function cropAnonCanvas(sourceCanvas, padding = 15) {
-                if (!anonCanvasInitialized || sourceCanvas.width === 0 || sourceCanvas.height === 0) return null;
-                const ctx = sourceCanvas.getContext('2d');
-                const w = sourceCanvas.width;
-                const h = sourceCanvas.height;
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const data = imgData.data;
-
-                let minX = w, minY = h, maxX = 0, maxY = 0;
-                let hasDrawing = false;
-
-                for (let y = 0; y < h; y++) {
-                    for (let x = 0; x < w; x++) {
-                        const idx = (y * w + x) * 4;
-                        const r = data[idx];
-                        const g = data[idx + 1];
-                        const b = data[idx + 2];
-
-                        if (Math.abs(r - 28) > 10 || Math.abs(g - 27) > 10 || Math.abs(b - 24) > 10) {
-                            hasDrawing = true;
-                            if (x < minX) minX = x;
-                            if (x > maxX) maxX = x;
-                            if (y < minY) minY = y;
-                            if (y > maxY) maxY = y;
-                        }
-                    }
-                }
-
-                if (!hasDrawing) return null;
-
-                minX = Math.max(0, minX - padding);
-                minY = Math.max(0, minY - padding);
-                maxX = Math.min(w, maxX + padding);
-                maxY = Math.min(h, maxY + padding);
-
-                const cropW = maxX - minX;
-                const cropH = maxY - minY;
-
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = cropW;
-                tempCanvas.height = cropH;
-                const tempCtx = tempCanvas.getContext('2d');
-
-                tempCtx.fillStyle = '#1c1b18';
-                tempCtx.fillRect(0, 0, cropW, cropH);
-                tempCtx.drawImage(sourceCanvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
-
-                return tempCanvas.toDataURL('image/png');
-            }
 
             function setAnonStatus(msg, isError) {
                 const el = document.getElementById('anon-msg-status');

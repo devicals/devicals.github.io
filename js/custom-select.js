@@ -52,7 +52,7 @@
             st.applyFilter('');
         }
 
-        if (shouldCancelPreview) {
+        if (shouldCancelPreview && !st.noLive) {
             cancelPreview(st.previewMode);
         }
     }
@@ -121,6 +121,7 @@
         selectEl.dataset.cselectBound = '1';
 
         var previewMode = selectEl.getAttribute('data-cselect-preview') || (selectEl.id === 'theme-selector' ? 'theme' : '');
+        var noLive = selectEl.getAttribute('data-cselect-no-live') === '1';
         var isRichGrid = previewMode === 'theme' || previewMode === 'bg' || previewMode === 'filter' || previewMode === 'font';
         var hasSwatch = previewMode === 'theme' || previewMode === 'bg' || previewMode === 'filter';
         var isFontPicker = previewMode === 'font';
@@ -210,6 +211,7 @@
             customFontBtn: null,
             emptyEl: null,
             previewMode: previewMode,
+            noLive: noLive,
             isRichGrid: isRichGrid,
             isFontPicker: isFontPicker,
             focusedIndex: -1,
@@ -234,7 +236,7 @@
                 all[i].classList.toggle('is-focused', all[i] === btn);
             }
             state.focusedIndex = state.optionButtons.indexOf(btn);
-            if (doPreview && btn && !btn.disabled) {
+            if (doPreview && !state.noLive && btn && !btn.disabled) {
                 triggerPreview(previewMode, btn.dataset.value);
             }
         }
@@ -426,7 +428,7 @@
                 var nextOpt = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.cselect-option') : null;
                 if (!nextOpt || !optionsWrap.contains(nextOpt)) {
                     state.focusedIndex = -1;
-                    cancelPreview(previewMode);
+                    if (!state.noLive) cancelPreview(previewMode);
                 }
             });
 
@@ -467,7 +469,7 @@
                     if (activeState !== state) return;
                     var nextOpt = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.cselect-option') : null;
                     if (!nextOpt || !optionsWrap.contains(nextOpt)) {
-                        cancelPreview(previewMode);
+                        if (!state.noLive) cancelPreview(previewMode);
                     }
                 });
                 cBtn.addEventListener('click', function (e) {
@@ -515,7 +517,7 @@
             optionsWrap.addEventListener('mouseleave', function () {
                 if (activeState === state) {
                     clearFocused(state);
-                    cancelPreview(previewMode);
+                    if (!state.noLive) cancelPreview(previewMode);
                 }
             });
             searchInput.addEventListener('click', function (e) {

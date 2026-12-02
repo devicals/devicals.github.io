@@ -120,11 +120,15 @@
                                 <option value="unlabeled">unlabeled</option>
                             </optgroup>
                         </select>
-                        <label class="ui-checkbox-row" for="seasonal-themes-toggle">
-                            <input type="checkbox" id="seasonal-themes-toggle" checked>
-                            <span>auto-apply seasonal pride themes</span>
-                        </label>
-                        <div id="seasonal-theme-status" class="settings-hint"></div>
+                        <div class="seasonal-hover-wrap">
+                            <label class="ui-checkbox-row" for="seasonal-themes-toggle">
+                                <input type="checkbox" id="seasonal-themes-toggle" checked>
+                                <span>auto-apply seasonal pride themes</span>
+                            </label>
+                            <div class="seasonal-hover-desc">
+                                <div id="seasonal-theme-status" class="seasonal-hover-desc-inner"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="settings-group">
@@ -186,7 +190,86 @@
                         </select>
                     </div>
 
-                    <button class="modal-close" onclick="document.getElementById('settings-modal').style.display='none'">close</button>
+                    <div class="settings-group preset-toggle-group">
+                        <label>preset toggle</label>
+                        <div class="preset-toggle-top">
+                            <label class="ui-checkbox-row" for="preset-toggle-enabled" style="margin-bottom:0;">
+                                <input type="checkbox" id="preset-toggle-enabled" checked>
+                                <span>enable preset toggle</span>
+                            </label>
+                            <button type="button" id="preset-keybind-btn" class="ui-btn ui-btn-sm preset-keybind-btn" title="click to change keybind">key: x</button>
+                        </div>
+                        <div class="preset-cards">
+                            <div class="preset-card" id="preset-card-1">
+                                <div class="preset-card-head">
+                                    <div class="preset-card-title-wrap">
+                                        <span class="preset-card-title">preset 1</span>
+                                        <span class="preset-card-badge" id="preset-badge-1" style="display:none;"></span>
+                                    </div>
+                                    <div class="preset-card-actions">
+                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(1, true)">apply</button>
+                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(1)">edit</button>
+                                    </div>
+                                </div>
+                                <div class="preset-card-meta" id="preset-summary-1"></div>
+                            </div>
+                            <div class="preset-card" id="preset-card-2">
+                                <div class="preset-card-head">
+                                    <div class="preset-card-title-wrap">
+                                        <span class="preset-card-title">preset 2</span>
+                                        <span class="preset-card-badge" id="preset-badge-2" style="display:none;"></span>
+                                    </div>
+                                    <div class="preset-card-actions">
+                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(2, true)">apply</button>
+                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(2)">edit</button>
+                                    </div>
+                                </div>
+                                <div class="preset-card-meta" id="preset-summary-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="modal-close" onclick="closeSettingsModal()">close</button>
+                </div>
+            </div>
+
+            <div id="preset-editor-modal" class="modal" onclick="if(event.target===this) closePresetEditor()">
+                <div class="modal-box">
+                    <div class="modal-title" id="preset-editor-title">edit preset 1</div>
+                    <div class="preset-editor-tabs">
+                        <button type="button" id="preset-tab-1" class="admin-tab-btn" onclick="switchPresetEditorTab(1)">preset 1</button>
+                        <button type="button" id="preset-tab-2" class="admin-tab-btn" onclick="switchPresetEditorTab(2)">preset 2</button>
+                    </div>
+                    <div id="preset-follow-wrap" class="preset-follow-wrap">
+                        <label class="ui-checkbox-row" for="preset-follow-last-toggle" style="margin-bottom:0;">
+                            <input type="checkbox" id="preset-follow-last-toggle">
+                            <span>follow last used theme</span>
+                        </label>
+                        <div class="preset-follow-note">automatically tracks your last used theme (excluding preset 2). uncheck to set a custom preset.</div>
+                    </div>
+                    <div id="preset-custom-fields" class="preset-custom-fields">
+                        <div class="settings-group">
+                            <label>theme</label>
+                            <select id="preset-theme-selector" class="ui-input" data-cselect-preview="theme" data-cselect-no-live="1"></select>
+                        </div>
+                        <div class="settings-group">
+                            <label>background</label>
+                            <select id="preset-bg-selector" class="ui-input" data-cselect-preview="bg" data-cselect-no-live="1"></select>
+                        </div>
+                        <div class="settings-group">
+                            <label>screen filter / shader</label>
+                            <select id="preset-filter-selector" class="ui-input" data-cselect-preview="filter" data-cselect-no-live="1"></select>
+                        </div>
+                        <div class="settings-group">
+                            <label>font</label>
+                            <select id="preset-font-selector" class="ui-input" data-cselect-preview="font" data-cselect-no-live="1"></select>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; margin-bottom:6px;">
+                        <button type="button" id="preset-use-current-btn" class="ui-btn" style="flex:1; margin:0;" onclick="copyCurrentToEditingPreset()">use current</button>
+                        <button type="button" class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="applyEditingPresetNow()">apply now</button>
+                    </div>
+                    <button type="button" class="modal-close" onclick="closePresetEditor()">done</button>
                 </div>
             </div>
 

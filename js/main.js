@@ -12,6 +12,47 @@
         'obsidian', 'phosphor', 'redshift', 'cobalt', 'copper', 'sakura', 'monochrome', 'abyss', 'solar'
     ]);
 
+    function getEarlySeasonalEvent(now) {
+        var dObj = now || new Date();
+        var y = dObj.getFullYear();
+        var m = dObj.getMonth() + 1;
+        var d = dObj.getDate();
+        var feb15 = new Date(y, 1, 15);
+        var aroStart = 15 + ((7 - feb15.getDay()) % 7);
+        var oct31Dow = new Date(y, 9, 31).getDay();
+        var aceEnd = 31 - ((oct31Dow + 1) % 7);
+        var aceStart = aceEnd - 6;
+
+        var list = [
+            { key: 'trans-visibility', theme: 'trans', sm: 3, sd: 31, em: 3, ed: 31, dur: 1 },
+            { key: 'ace-day', theme: 'ace', sm: 4, sd: 6, em: 4, ed: 6, dur: 1 },
+            { key: 'lesbian-visibility', theme: 'lesbian', sm: 4, sd: 26, em: 4, ed: 26, dur: 1 },
+            { key: 'agender-day', theme: 'agender', sm: 5, sd: 19, em: 5, ed: 19, dur: 1 },
+            { key: 'pan-visibility', theme: 'pan', sm: 5, sd: 24, em: 5, ed: 24, dur: 1 },
+            { key: 'omni-visibility', theme: 'omni', sm: 7, sd: 6, em: 7, ed: 6, dur: 1 },
+            { key: 'nonbinary-day', theme: 'nonbinary', sm: 7, sd: 14, em: 7, ed: 14, dur: 1 },
+            { key: 'bi-visibility', theme: 'bi', sm: 9, sd: 23, em: 9, ed: 23, dur: 1 },
+            { key: 'intersex-awareness', theme: 'intersex', sm: 10, sd: 26, em: 10, ed: 26, dur: 1 },
+            { key: 'intersex-remembrance', theme: 'intersex', sm: 11, sd: 8, em: 11, ed: 8, dur: 1 },
+            { key: 'trans-remembrance', theme: 'trans', sm: 11, sd: 20, em: 11, ed: 20, dur: 1 },
+            { key: 'pan-pride', theme: 'pan', sm: 12, sd: 8, em: 12, ed: 8, dur: 1 },
+            { key: 'aro-week', theme: 'aro', sm: 2, sd: aroStart, em: 2, ed: aroStart + 6, dur: 7 },
+            { key: 'ace-week', theme: 'ace', sm: 10, sd: aceStart, em: 10, ed: aceEnd, dur: 7 },
+            { key: 'trans-week', theme: 'trans', sm: 11, sd: 13, em: 11, ed: 19, dur: 7 },
+            { key: 'pride-month', theme: 'pride', sm: 6, sd: 1, em: 6, ed: 30, dur: 30 }
+        ];
+
+        var curVal = m * 100 + d;
+        var best = null;
+        for (var i = 0; i < list.length; i++) {
+            var ev = list[i];
+            if (curVal >= ev.sm * 100 + ev.sd && curVal <= ev.em * 100 + ev.ed) {
+                if (!best || ev.dur < best.dur) best = ev;
+            }
+        }
+        return best ? { id: y + ':' + best.key, theme: best.theme } : null;
+    }
+
     function applyEarlyAppearance() {
         var effective = null;
         var savedFont = null;
@@ -28,11 +69,10 @@
         if (!effective) {
             var base = localStorage.getItem('theme') || 'primary';
             if (localStorage.getItem('seasonal-pride-themes') !== 'false') {
-                var now = new Date();
-                var m = now.getMonth() + 1;
-                var d = now.getDate();
-                if (m === 6) base = 'pride';
-                else if (m === 11 && d >= 13 && d <= 19) base = 'trans';
+                var activeEv = getEarlySeasonalEvent(new Date());
+                if (activeEv && localStorage.getItem('seasonal-override-event') !== activeEv.id) {
+                    base = activeEv.theme;
+                }
             }
             var isDark = localStorage.getItem('dark-mode') !== 'false';
             effective = isDark ? base : (LIGHT_VARIANT_THEMES.indexOf(base) !== -1 ? base + '-light' : 'light');
@@ -297,8 +337,19 @@
         }).catch(function () { return {}; });
     }
 
-    function setupSubpageLinkHandler() {
+    function setupSubpageBridge() {
         if (window.self === window.top) return;
+
+        window.__devicalsKeyBridge = true;
+        window.addEventListener('keydown', function (e) {
+            if (e.defaultPrevented) return;
+            try {
+                if (window.parent && typeof window.parent.handleGlobalKeydown === 'function') {
+                    window.parent.handleGlobalKeydown(e);
+                }
+            } catch (err) {}
+        });
+
         document.addEventListener('click', function (e) {
             if (e.defaultPrevented) return;
             var link = e.target.closest('a');
@@ -370,7 +421,7 @@
 
     Promise.all([Promise.all(headLoads), waitDomReady()]).then(function () {
         if (pageName !== 'index' && pageName !== '404') {
-            setupSubpageLinkHandler();
+            setupSubpageBridge();
         }
         var chain = Promise.resolve();
         manifest.body.forEach(function (file) {

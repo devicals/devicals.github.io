@@ -161,23 +161,129 @@
         }
     }
 
-    function getActiveSeasonalTheme(now) {
+    var SEASONAL_MONTH_SHORT = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+    function formatSeasonalRange(sm, sd, em, ed) {
+        if (sm === em && sd === ed) return SEASONAL_MONTH_SHORT[sm - 1] + ' ' + sd;
+        if (sm === em) return SEASONAL_MONTH_SHORT[sm - 1] + ' ' + sd + '–' + ed;
+        return SEASONAL_MONTH_SHORT[sm - 1] + ' ' + sd + ' – ' + SEASONAL_MONTH_SHORT[em - 1] + ' ' + ed;
+    }
+
+    function getSeasonalEventsForYear(y) {
+        var feb15 = new Date(y, 1, 15);
+        var aroStart = 15 + ((7 - feb15.getDay()) % 7);
+        var oct31Dow = new Date(y, 9, 31).getDay();
+        var aceEnd = 31 - ((oct31Dow + 1) % 7);
+        var aceStart = aceEnd - 6;
+
+        var raw = [
+            { key: 'aro-week', name: 'aromantic spectrum awareness week', theme: 'aro', sm: 2, sd: aroStart, em: 2, ed: aroStart + 6, dur: 7 },
+            { key: 'trans-visibility', name: 'trans day of visibility', theme: 'trans', sm: 3, sd: 31, em: 3, ed: 31, dur: 1 },
+            { key: 'ace-day', name: 'international asexuality day', theme: 'ace', sm: 4, sd: 6, em: 4, ed: 6, dur: 1 },
+            { key: 'lesbian-visibility', name: 'lesbian visibility day', theme: 'lesbian', sm: 4, sd: 26, em: 4, ed: 26, dur: 1 },
+            { key: 'agender-day', name: 'agender pride day', theme: 'agender', sm: 5, sd: 19, em: 5, ed: 19, dur: 1 },
+            { key: 'pan-visibility', name: 'pansexual visibility day', theme: 'pan', sm: 5, sd: 24, em: 5, ed: 24, dur: 1 },
+            { key: 'pride-month', name: 'pride month', theme: 'pride', sm: 6, sd: 1, em: 6, ed: 30, dur: 30 },
+            { key: 'omni-visibility', name: 'omnisexual visibility day', theme: 'omni', sm: 7, sd: 6, em: 7, ed: 6, dur: 1 },
+            { key: 'nonbinary-day', name: 'international non-binary day', theme: 'nonbinary', sm: 7, sd: 14, em: 7, ed: 14, dur: 1 },
+            { key: 'bi-visibility', name: 'bisexual visibility day', theme: 'bi', sm: 9, sd: 23, em: 9, ed: 23, dur: 1 },
+            { key: 'ace-week', name: 'ace week', theme: 'ace', sm: 10, sd: aceStart, em: 10, ed: aceEnd, dur: 7 },
+            { key: 'intersex-awareness', name: 'intersex awareness day', theme: 'intersex', sm: 10, sd: 26, em: 10, ed: 26, dur: 1 },
+            { key: 'intersex-remembrance', name: 'intersex day of remembrance', theme: 'intersex', sm: 11, sd: 8, em: 11, ed: 8, dur: 1 },
+            { key: 'trans-week', name: 'trans awareness week', theme: 'trans', sm: 11, sd: 13, em: 11, ed: 19, dur: 7 },
+            { key: 'trans-remembrance', name: 'trans day of remembrance', theme: 'trans', sm: 11, sd: 20, em: 11, ed: 20, dur: 1 },
+            { key: 'pan-pride', name: 'pansexual pride day', theme: 'pan', sm: 12, sd: 8, em: 12, ed: 8, dur: 1 }
+        ];
+
+        return raw.map(function (ev) {
+            return {
+                key: ev.key,
+                id: y + ':' + ev.key,
+                name: ev.name,
+                theme: ev.theme,
+                sm: ev.sm,
+                sd: ev.sd,
+                em: ev.em,
+                ed: ev.ed,
+                dur: ev.dur,
+                dateLabel: formatSeasonalRange(ev.sm, ev.sd, ev.em, ev.ed),
+                startDate: new Date(y, ev.sm - 1, ev.sd)
+            };
+        });
+    }
+
+    function getActiveSeasonalEvent(now) {
         var dObj = now || new Date();
-        var month = dObj.getMonth() + 1;
-        var day = dObj.getDate();
-        if (month === 6) return 'pride';
-        if (month === 11 && day >= 13 && day <= 19) return 'trans';
-        return null;
+        var y = dObj.getFullYear();
+        var curVal = (dObj.getMonth() + 1) * 100 + dObj.getDate();
+        var list = getSeasonalEventsForYear(y);
+        var best = null;
+        for (var i = 0; i < list.length; i++) {
+            var ev = list[i];
+            if (curVal >= ev.sm * 100 + ev.sd && curVal <= ev.em * 100 + ev.ed) {
+                if (!best || ev.dur < best.dur) best = ev;
+            }
+        }
+        return best;
+    }
+
+    function getNextSeasonalEvent(now) {
+        var dObj = now || new Date();
+        var y = dObj.getFullYear();
+        var today = new Date(y, dObj.getMonth(), dObj.getDate());
+        var candidates = getSeasonalEventsForYear(y).concat(getSeasonalEventsForYear(y + 1));
+        var best = null;
+        for (var i = 0; i < candidates.length; i++) {
+            var ev = candidates[i];
+            if (ev.startDate > today) {
+                if (!best || ev.startDate < best.startDate) best = ev;
+            }
+        }
+        if (!best) return null;
+        var daysUntil = Math.round((best.startDate - today) / 86400000);
+        return {
+            key: best.key,
+            id: best.id,
+            name: best.name,
+            theme: best.theme,
+            dateLabel: best.dateLabel,
+            daysUntil: daysUntil
+        };
+    }
+
+    function getActiveSeasonalTheme(now) {
+        var ev = getActiveSeasonalEvent(now);
+        return ev ? ev.theme : null;
     }
 
     function isSeasonalThemesEnabled() {
         return localStorage.getItem('seasonal-pride-themes') !== 'false';
     }
 
+    function isSeasonalOverridden(ev) {
+        var active = ev || getActiveSeasonalEvent();
+        if (!active) return false;
+        return localStorage.getItem('seasonal-override-event') === active.id;
+    }
+
+    function setSeasonalOverride(ev) {
+        var active = ev || getActiveSeasonalEvent();
+        if (active) localStorage.setItem('seasonal-override-event', active.id);
+    }
+
+    function clearSeasonalOverride() {
+        localStorage.removeItem('seasonal-override-event');
+    }
+
     function getEffectiveThemeName() {
         var baseTheme = localStorage.getItem('theme') || 'primary';
-        var seasonal = isSeasonalThemesEnabled() ? getActiveSeasonalTheme() : null;
-        return seasonal || baseTheme;
+        if (isSeasonalThemesEnabled()) {
+            var activeEv = getActiveSeasonalEvent();
+            if (activeEv && !isSeasonalOverridden(activeEv)) {
+                return activeEv.theme;
+            }
+        }
+        return baseTheme;
     }
 
     function resolveDataTheme(themeName, isDark) {
@@ -370,8 +476,14 @@
         FILTER_SWATCHES: FILTER_SWATCHES,
         SITE_FONTS: SITE_FONTS,
         isFlagTheme: isFlagTheme,
+        getSeasonalEventsForYear: getSeasonalEventsForYear,
+        getActiveSeasonalEvent: getActiveSeasonalEvent,
+        getNextSeasonalEvent: getNextSeasonalEvent,
         getActiveSeasonalTheme: getActiveSeasonalTheme,
         isSeasonalThemesEnabled: isSeasonalThemesEnabled,
+        isSeasonalOverridden: isSeasonalOverridden,
+        setSeasonalOverride: setSeasonalOverride,
+        clearSeasonalOverride: clearSeasonalOverride,
         getEffectiveThemeName: getEffectiveThemeName,
         resolveDataTheme: resolveDataTheme,
         getEffectiveDataTheme: getEffectiveDataTheme,
@@ -390,7 +502,7 @@
     sync();
 
     window.addEventListener('storage', function (e) {
-        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-pride-themes' || e.key === 'site-font' || e.key === 'screen-filter') {
+        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter') {
             sync();
             if (window.refreshBgTheme) window.refreshBgTheme();
         }

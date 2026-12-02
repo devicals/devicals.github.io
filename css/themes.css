@@ -3429,3 +3429,31 @@
 [data-flag-theme="1"] .custom-cursor-ring svg path:nth-child(2) { stroke: var(--flag-ring-2); }
 [data-flag-theme="1"] .custom-cursor-ring svg path:nth-child(3) { stroke: var(--flag-ring-3); }
 [data-flag-theme="1"] .custom-cursor-ring svg path:nth-child(4) { stroke: var(--flag-ring-4); }
+
+[data-flag-theme="1"] input[type="checkbox"]:hover,
+[data-flag-theme="1"] label:hover > input[type="checkbox"],
+[data-flag-theme="1"] input[type="checkbox"]:checked,
+[data-flag-theme="1"] .seasonal-hover-desc-inner,
+[data-flag-theme="1"] .preset-card.is-active,
+[data-flag-theme="1"] .preset-keybind-btn.is-recording {
+    border-image: var(--flag-d) 1;
+}
+
+[data-flag-theme="1"] input[type="checkbox"]:checked::after {
+    background: var(--flag-d);
+}
+
+[data-flag-theme="1"] input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(
+        90deg,
+        var(--accent) 0%,
+        var(--accent) var(--range-pct, 0%),
+        var(--bg-sunken) var(--range-pct, 0%),
+        var(--bg-sunken) 100%
+    );
+}
+
+[data-flag-theme="1"] input[type="range"]::-webkit-slider-thumb,
+[data-flag-theme="1"] input[type="range"]::-moz-range-thumb {
+    border-image: var(--flag-d) 1;
+}

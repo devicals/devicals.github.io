@@ -808,7 +808,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">timezone (code, offset, city, state, or country — optional)</label>
+                    <label class="form-label">timezone (code, offset, city, state, or country - optional)</label>
                     <input type="text" id="edit-bday-tz" class="ui-input" style="margin-bottom:0;" placeholder="e.g. Victoria, Australia · EST · utc-4 · Tokyo" oninput="scheduleTzPreview('bday')">
                     <div id="bday-tz-preview" class="tz-preview-box">optional: link a timezone to track their birthday in their local time</div>
                     <div id="bday-tz-suggestions" class="chip-row" style="display:none;"></div>
@@ -1939,7 +1939,7 @@
                     previewEl.textContent = `searching "${raw}"...`;
                 } else {
                     previewEl.classList.remove('is-valid');
-                    previewEl.textContent = `could not resolve "${raw}" — try adding country or state (e.g. Victoria, Australia)`;
+                    previewEl.textContent = `could not resolve "${raw}" - try adding country or state (e.g. Victoria, Australia)`;
                 }
 
                 const key = normalizeQueryKey(raw);

@@ -334,7 +334,7 @@ window.adminViewWarnings = async function (userId) {
         html += `
             <div style="background:var(--bg-main); border:1px solid var(--border); padding:10px; font-size:12px; display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
-                    <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} — by ${window.escapeAttr(w.issued_by_name || 'admin')}</div>
+                    <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} - by ${window.escapeAttr(w.issued_by_name || 'admin')}</div>
                     <div>${window.escapeAttr(w.message)}</div>
                 </div>
                 ${window.isOwner ? `<button class="ui-btn ui-btn-xs ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="adminDeleteWarning('${w.id}', '${userId}')"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>` : ''}

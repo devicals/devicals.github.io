@@ -5,6 +5,14 @@ const COMMITS_API_URL = "https://devicals-commits.3rr0r-d3v.workers.dev";
 const COMMITS_CACHE_TTL = 5 * 60 * 1000;
 const VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
 const VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
+const PRESET_TOGGLE_STORAGE_KEY = 'preset-toggle-config';
+
+const SITE_DEFAULT_PRESET = {
+    theme: 'primary',
+    bg_effect: 'particles',
+    screen_filter: 'none',
+    font: 'default'
+};
 
 let currentUser = null;
 let currentProfile = null;
@@ -36,6 +44,9 @@ let activeRouteToken = 0;
 let validRouteHistory = [];
 let cmdPaletteIndex = 0;
 let cmdPaletteItems = [];
+let isRecordingPresetKeybind = false;
+let editingPresetNumber = 1;
+let presetSelectorsInitialized = false;
 
 function normalizeBgEffect(val) {
     return VALID_BG_MODES.indexOf(val) !== -1 ? val : 'particles';
@@ -43,6 +54,391 @@ function normalizeBgEffect(val) {
 
 function normalizeFilter(val) {
     return VALID_FILTERS.indexOf(val) !== -1 ? val : 'none';
+}
+
+function getCurrentAppearanceState() {
+    return {
+        theme: localStorage.getItem('theme') || 'primary',
+        bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
+        screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
+        font: localStorage.getItem('site-font') || 'default'
+    };
+}
+
+function arePresetsEqual(a, b) {
+    if (!a || !b) return false;
+    return a.theme === b.theme &&
+        normalizeBgEffect(a.bg_effect) === normalizeBgEffect(b.bg_effect) &&
+        normalizeFilter(a.screen_filter) === normalizeFilter(b.screen_filter) &&
+        (a.font || 'default') === (b.font || 'default');
+}
+
+function normalizeSinglePreset(raw, fallback) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+        theme: typeof src.theme === 'string' && src.theme.trim() ? src.theme.trim() : fallback.theme,
+        bg_effect: normalizeBgEffect(src.bg_effect || fallback.bg_effect),
+        screen_filter: normalizeFilter(src.screen_filter || fallback.screen_filter),
+        font: typeof src.font === 'string' && src.font.trim() ? src.font.trim() : fallback.font
+    };
+}
+
+function normalizePresetToggleConfig(raw, fallbackP1) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const presetsObj = src.presets && typeof src.presets === 'object' ? src.presets : {};
+    const rawKey = typeof src.keybind === 'string' && src.keybind.trim() ? src.keybind.trim().toLowerCase() : 'x';
+    const rawLast = Number(src.lastPreset);
+    const p1Fallback = fallbackP1 || getCurrentAppearanceState();
+    const rawP1 = presetsObj[1] || presetsObj['1'];
+    const rawP2 = presetsObj[2] || presetsObj['2'];
+    const isLegacyDefaultP2 = Number(src.v || 0) < 2 &&
+        rawP2 &&
+        rawP2.dark_mode === false &&
+        rawP2.theme === 'primary' &&
+        rawP2.bg_effect === 'static' &&
+        (rawP2.screen_filter || 'none') === 'none' &&
+        (rawP2.font || 'default') === 'default';
+    const p1Follow = rawP1 && rawP1.follow_last_used !== undefined && rawP1.follow_last_used !== null
+        ? (rawP1.follow_last_used !== false && rawP1.follow_last_used !== 'false')
+        : true;
+    return {
+        v: 2,
+        enabled: src.enabled !== undefined && src.enabled !== null ? (src.enabled !== false && src.enabled !== 'false') : true,
+        keybind: rawKey,
+        lastPreset: (rawLast === 1 || rawLast === 2) ? rawLast : 0,
+        presets: {
+            1: {
+                ...normalizeSinglePreset(rawP1, p1Fallback),
+                follow_last_used: p1Follow
+            },
+            2: normalizeSinglePreset(isLegacyDefaultP2 ? null : rawP2, SITE_DEFAULT_PRESET)
+        }
+    };
+}
+
+function getPresetToggleConfig() {
+    try {
+        const raw = localStorage.getItem(PRESET_TOGGLE_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            const normalized = normalizePresetToggleConfig(parsed);
+            if (Number(parsed?.v || 0) < 2) {
+                localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalized));
+            }
+            return normalized;
+        }
+    } catch (e) {}
+    const fresh = normalizePresetToggleConfig(null, getCurrentAppearanceState());
+    localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(fresh));
+    return fresh;
+}
+
+function savePresetToggleConfig(cfg, shouldSync = true) {
+    const normalized = normalizePresetToggleConfig(cfg);
+    localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalized));
+    updatePresetToggleUI();
+    if (shouldSync) syncSettingsToServer();
+    return normalized;
+}
+
+function syncLastUsedIntoPreset1(shouldPersist = true) {
+    const cfg = getPresetToggleConfig();
+    if (!cfg.presets[1].follow_last_used) return cfg;
+    const cur = getCurrentAppearanceState();
+    if (!arePresetsEqual(cur, cfg.presets[2]) && !arePresetsEqual(cur, cfg.presets[1])) {
+        cfg.presets[1] = {
+            ...cur,
+            follow_last_used: true
+        };
+        if (shouldPersist) {
+            localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(cfg));
+        }
+    }
+    return cfg;
+}
+
+function isCurrentMatchingPreset(preset) {
+    return arePresetsEqual(getCurrentAppearanceState(), preset);
+}
+
+function getNextToggleTarget(cfg) {
+    const onP1 = isCurrentMatchingPreset(cfg.presets[1]);
+    const onP2 = isCurrentMatchingPreset(cfg.presets[2]);
+    if (onP1 && !onP2) return 2;
+    if (onP2 && !onP1) return 1;
+    return cfg.lastPreset === 1 ? 2 : 1;
+}
+
+function getOptionLabel(selectId, value) {
+    const sel = document.getElementById(selectId);
+    if (sel) {
+        for (let i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === value) return sel.options[i].textContent;
+        }
+    }
+    return value;
+}
+
+function formatPresetSummary(preset) {
+    const themeLabel = getOptionLabel('theme-selector', preset.theme);
+    const bgLabel = getOptionLabel('bg-effect-selector', preset.bg_effect);
+    const parts = [themeLabel, bgLabel];
+    if (preset.screen_filter && preset.screen_filter !== 'none') {
+        parts.push(getOptionLabel('filter-selector', preset.screen_filter));
+    }
+    if (preset.font && preset.font !== 'default') {
+        parts.push(preset.font);
+    }
+    return parts.join(' · ');
+}
+
+function updatePresetToggleUI() {
+    const cfg = getPresetToggleConfig();
+    const enabledEl = document.getElementById('preset-toggle-enabled');
+    if (enabledEl) enabledEl.checked = cfg.enabled;
+
+    const keyBtn = document.getElementById('preset-keybind-btn');
+    if (keyBtn) {
+        keyBtn.classList.toggle('is-recording', isRecordingPresetKeybind);
+        keyBtn.textContent = isRecordingPresetKeybind ? 'press key...' : `key: ${cfg.keybind}`;
+    }
+
+    const onP1 = isCurrentMatchingPreset(cfg.presets[1]);
+    const onP2 = isCurrentMatchingPreset(cfg.presets[2]);
+    const nextTarget = getNextToggleTarget(cfg);
+
+    [1, 2].forEach(num => {
+        const card = document.getElementById(`preset-card-${num}`);
+        const badge = document.getElementById(`preset-badge-${num}`);
+        const summary = document.getElementById(`preset-summary-${num}`);
+        const isActive = num === 1 ? (onP1 && !(onP2 && cfg.lastPreset === 2)) : (onP2 && !(onP1 && cfg.lastPreset !== 2));
+        if (card) card.classList.toggle('is-active', isActive);
+        if (badge) {
+            if (isActive) {
+                badge.textContent = 'active';
+                badge.style.display = 'inline-flex';
+            } else if (cfg.enabled && nextTarget === num) {
+                badge.textContent = 'next';
+                badge.style.display = 'inline-flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        if (summary) {
+            const summaryText = window.escapeAttr(formatPresetSummary(cfg.presets[num]));
+            if (num === 1 && cfg.presets[1].follow_last_used) {
+                summary.innerHTML = `<span class="preset-card-mode">last used theme</span> · ${summaryText}`;
+            } else {
+                summary.textContent = formatPresetSummary(cfg.presets[num]);
+            }
+        }
+    });
+}
+
+function stopRecordingPresetKeybind() {
+    if (!isRecordingPresetKeybind) return;
+    isRecordingPresetKeybind = false;
+    updatePresetToggleUI();
+}
+
+window.closeSettingsModal = function () {
+    stopRecordingPresetKeybind();
+    const modal = document.getElementById('settings-modal');
+    if (modal) modal.style.display = 'none';
+};
+
+function initPresetEditorSelectors() {
+    if (presetSelectorsInitialized) return;
+    const pairs = [
+        ['theme-selector', 'preset-theme-selector', 'theme'],
+        ['bg-effect-selector', 'preset-bg-selector', 'bg_effect'],
+        ['filter-selector', 'preset-filter-selector', 'screen_filter'],
+        ['font-selector', 'preset-font-selector', 'font']
+    ];
+    pairs.forEach(([srcId, dstId, field]) => {
+        const src = document.getElementById(srcId);
+        const dst = document.getElementById(dstId);
+        if (!src || !dst) return;
+        dst.innerHTML = src.innerHTML;
+        dst.onchange = (e) => {
+            const cfg = getPresetToggleConfig();
+            if (editingPresetNumber === 1 && cfg.presets[1].follow_last_used) return;
+            let val = e.target.value;
+            if (field === 'bg_effect') val = normalizeBgEffect(val);
+            if (field === 'screen_filter') val = normalizeFilter(val);
+            cfg.presets[editingPresetNumber][field] = val;
+            savePresetToggleConfig(cfg, true);
+        };
+    });
+
+    const followToggle = document.getElementById('preset-follow-last-toggle');
+    if (followToggle) {
+        followToggle.onchange = (e) => {
+            const cfg = getPresetToggleConfig();
+            const isFollow = e.target.checked;
+            cfg.presets[1].follow_last_used = isFollow;
+            if (isFollow) {
+                const cur = getCurrentAppearanceState();
+                if (!arePresetsEqual(cur, cfg.presets[2])) {
+                    cfg.presets[1] = {
+                        ...cur,
+                        follow_last_used: true
+                    };
+                }
+            }
+            savePresetToggleConfig(cfg, true);
+            populatePresetEditorFields(1);
+        };
+    }
+
+    presetSelectorsInitialized = true;
+}
+
+function populatePresetEditorFields(num) {
+    initPresetEditorSelectors();
+    editingPresetNumber = num === 2 ? 2 : 1;
+    const cfg = getPresetToggleConfig();
+    const preset = cfg.presets[editingPresetNumber];
+    const isFollowMode = editingPresetNumber === 1 && !!preset.follow_last_used;
+
+    const titleEl = document.getElementById('preset-editor-title');
+    if (titleEl) titleEl.textContent = `edit preset ${editingPresetNumber}`;
+
+    const tab1 = document.getElementById('preset-tab-1');
+    const tab2 = document.getElementById('preset-tab-2');
+    if (tab1) tab1.classList.toggle('active', editingPresetNumber === 1);
+    if (tab2) tab2.classList.toggle('active', editingPresetNumber === 2);
+
+    const followWrap = document.getElementById('preset-follow-wrap');
+    if (followWrap) followWrap.style.display = editingPresetNumber === 1 ? 'block' : 'none';
+
+    const followToggle = document.getElementById('preset-follow-last-toggle');
+    if (followToggle) followToggle.checked = !!cfg.presets[1].follow_last_used;
+
+    const customFields = document.getElementById('preset-custom-fields');
+    if (customFields) customFields.classList.toggle('is-disabled', isFollowMode);
+
+    const useCurBtn = document.getElementById('preset-use-current-btn');
+    if (useCurBtn) useCurBtn.style.display = isFollowMode ? 'none' : 'inline-flex';
+
+    const themeSel = document.getElementById('preset-theme-selector');
+    if (themeSel) themeSel.value = preset.theme;
+
+    const bgSel = document.getElementById('preset-bg-selector');
+    if (bgSel) bgSel.value = preset.bg_effect;
+
+    const filterSel = document.getElementById('preset-filter-selector');
+    if (filterSel) filterSel.value = preset.screen_filter;
+
+    const fontSel = document.getElementById('preset-font-selector');
+    if (fontSel) fontSel.value = preset.font;
+}
+
+window.openPresetEditor = function (num) {
+    stopRecordingPresetKeybind();
+    populatePresetEditorFields(num);
+    const modal = document.getElementById('preset-editor-modal');
+    if (modal) modal.style.display = 'flex';
+};
+
+window.closePresetEditor = function () {
+    const modal = document.getElementById('preset-editor-modal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.switchPresetEditorTab = function (num) {
+    populatePresetEditorFields(num);
+};
+
+window.copyCurrentToEditingPreset = function () {
+    const cfg = getPresetToggleConfig();
+    if (editingPresetNumber === 1 && cfg.presets[1].follow_last_used) return;
+    const cur = getCurrentAppearanceState();
+    cfg.presets[editingPresetNumber] = editingPresetNumber === 1
+        ? { ...cur, follow_last_used: false }
+        : { ...cur };
+    savePresetToggleConfig(cfg, true);
+    populatePresetEditorFields(editingPresetNumber);
+    if (window.Devicals && window.Devicals.showCopyToast) {
+        window.Devicals.showCopyToast(`copied current to preset ${editingPresetNumber}`);
+    }
+};
+
+window.applyEditingPresetNow = function () {
+    window.applyPresetByNumber(editingPresetNumber);
+};
+
+window.applyPresetByNumber = function (num) {
+    const targetNum = num === 2 ? 2 : 1;
+    const cfg = getPresetToggleConfig();
+    const preset = cfg.presets[targetNum];
+
+    localStorage.setItem('theme', preset.theme);
+    localStorage.setItem('bg-effect', normalizeBgEffect(preset.bg_effect));
+    localStorage.setItem('screen-filter', normalizeFilter(preset.screen_filter));
+    localStorage.setItem('site-font', preset.font || 'default');
+
+    if (window.DevicalsTheme && window.DevicalsTheme.getActiveSeasonalEvent) {
+        const activeEv = window.DevicalsTheme.getActiveSeasonalEvent();
+        if (activeEv && preset.theme !== activeEv.theme) {
+            window.DevicalsTheme.setSeasonalOverride(activeEv);
+        } else {
+            window.DevicalsTheme.clearSeasonalOverride();
+        }
+    }
+
+    if (preset.bg_effect === 'particles') {
+        localStorage.removeItem('bg-lag-dismissed');
+        sessionStorage.removeItem('bg-lag-prompted');
+    }
+
+    cfg.lastPreset = targetNum;
+    localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(cfg));
+
+    loadSettingsLocally();
+    if (window.setBgEffect) window.setBgEffect(preset.bg_effect);
+    syncSettingsToServer();
+};
+
+function togglePresetViaKeybind() {
+    const cfg = getPresetToggleConfig();
+    if (!cfg.enabled) return;
+    const target = getNextToggleTarget(cfg);
+    window.applyPresetByNumber(target);
+}
+
+function extractCanonicalKey(e) {
+    const raw = e.key || '';
+    if (!raw || raw === 'Control' || raw === 'Shift' || raw === 'Alt' || raw === 'Meta' || raw === 'CapsLock' || raw === 'Dead' || raw === 'Unidentified') {
+        return null;
+    }
+    let keyPart = '';
+    if (raw === ' ') {
+        keyPart = 'space';
+    } else if (e.code && /^Key[A-Z]$/.test(e.code)) {
+        keyPart = e.code.slice(3).toLowerCase();
+    } else {
+        keyPart = raw.toLowerCase();
+    }
+    const parts = [];
+    if (e.ctrlKey) parts.push('ctrl');
+    if (e.altKey) parts.push('alt');
+    if (e.shiftKey) parts.push('shift');
+    if (e.metaKey) parts.push('meta');
+    parts.push(keyPart);
+    return parts.join('+');
+}
+
+function isTextInputTarget(target) {
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    const tag = (target.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT') {
+        const type = (target.type || 'text').toLowerCase();
+        return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'].includes(type);
+    }
+    return false;
 }
 
 function recordValidRoute(routeHash) {
@@ -269,6 +665,7 @@ function getLocalSettingsSnapshot() {
         seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
         screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
         font: localStorage.getItem('site-font') || 'default',
+        preset_toggle: getPresetToggleConfig(),
         inbox_last_checked: Number(localStorage.getItem('inbox_last_checked_ts') || 0),
         tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
         worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
@@ -289,15 +686,32 @@ function mergeSettingsWithLocal(serverSettings) {
     );
 
     const rawBg = s.bg_effect || local.bg_effect || 'particles';
+    const resolvedDark = s.dark_mode !== undefined && s.dark_mode !== null ? s.dark_mode : local.dark_mode;
+    const resolvedTheme = s.theme || local.theme || 'primary';
+    const resolvedBg = normalizeBgEffect(rawBg);
+    const resolvedFilter = normalizeFilter(s.screen_filter || local.screen_filter);
+    const resolvedFont = s.font || local.font || 'default';
+    const resolvedAppearance = {
+        theme: resolvedTheme,
+        bg_effect: resolvedBg,
+        screen_filter: resolvedFilter,
+        font: resolvedFont
+    };
+
+    const mergedPresetToggle = s.preset_toggle
+        ? normalizePresetToggleConfig(s.preset_toggle, resolvedAppearance)
+        : normalizePresetToggleConfig(local.preset_toggle, resolvedAppearance);
+
     return {
-        theme: s.theme || local.theme || 'primary',
-        dark_mode: s.dark_mode !== undefined && s.dark_mode !== null ? s.dark_mode : local.dark_mode,
-        bg_effect: normalizeBgEffect(rawBg),
+        theme: resolvedTheme,
+        dark_mode: resolvedDark,
+        bg_effect: resolvedBg,
         seasonal_themes: s.seasonal_themes !== undefined && s.seasonal_themes !== null
             ? (s.seasonal_themes !== false && s.seasonal_themes !== 'false')
             : local.seasonal_themes,
-        screen_filter: normalizeFilter(s.screen_filter || local.screen_filter),
-        font: s.font || local.font || 'default',
+        screen_filter: resolvedFilter,
+        font: resolvedFont,
+        preset_toggle: mergedPresetToggle,
         inbox_last_checked: inboxLastChecked,
         tierlists: mergeArrayByNameOrId(s.tierlists, local.tierlists),
         worldclocks: mergeStringArray(s.worldclocks, local.worldclocks),
@@ -317,6 +731,9 @@ function applySettingsToLocalStorage(settings) {
     }
     if (settings.screen_filter) localStorage.setItem('screen-filter', normalizeFilter(settings.screen_filter));
     if (settings.font) localStorage.setItem('site-font', settings.font);
+    if (settings.preset_toggle) {
+        localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalizePresetToggleConfig(settings.preset_toggle)));
+    }
     if (settings.inbox_last_checked) {
         const cur = Number(localStorage.getItem('inbox_last_checked_ts') || 0);
         const next = Math.max(cur, Number(settings.inbox_last_checked) || 0);
@@ -503,12 +920,17 @@ window.authorTagHTML = function (authorProfile) {
     return `<span style="font-size:10px; color:${color}; border:1px solid var(--border); padding:2px 6px; margin-left:6px; white-space:nowrap;">${window.escapeAttr(label)}</span>`;
 };
 
-function getActiveSeasonalTheme(now = new Date()) {
-    if (window.DevicalsTheme) return window.DevicalsTheme.getActiveSeasonalTheme(now);
-    const month = now.getMonth() + 1;
-    const day = now.getDate();
-    if (month === 6) return 'pride';
-    if (month === 11 && day >= 13 && day <= 19) return 'trans';
+function getActiveSeasonalEvent(now = new Date()) {
+    if (window.DevicalsTheme && window.DevicalsTheme.getActiveSeasonalEvent) {
+        return window.DevicalsTheme.getActiveSeasonalEvent(now);
+    }
+    return null;
+}
+
+function getNextSeasonalEvent(now = new Date()) {
+    if (window.DevicalsTheme && window.DevicalsTheme.getNextSeasonalEvent) {
+        return window.DevicalsTheme.getNextSeasonalEvent(now);
+    }
     return null;
 }
 
@@ -615,6 +1037,7 @@ window.onBgLagDetected = async function () {
         const bgSel = document.getElementById('bg-effect-selector');
         if (bgSel) bgSel.value = 'static';
         if (window.setBgEffect) window.setBgEffect('static');
+        updatePresetToggleUI();
         syncSettingsToServer();
     } else {
         localStorage.setItem('bg-lag-dismissed', '1');
@@ -625,31 +1048,58 @@ function updateSeasonalThemeStatus() {
     const statusEl = document.getElementById('seasonal-theme-status');
     if (!statusEl) return;
 
-    const seasonal = getActiveSeasonalTheme();
+    const activeEv = getActiveSeasonalEvent();
     const enabled = isSeasonalThemesEnabled();
     const savedTheme = localStorage.getItem('theme') || 'primary';
+    const overridden = activeEv && window.DevicalsTheme && window.DevicalsTheme.isSeasonalOverridden
+        ? window.DevicalsTheme.isSeasonalOverridden(activeEv)
+        : false;
+    const totalCount = window.DevicalsTheme && window.DevicalsTheme.getSeasonalEventsForYear
+        ? window.DevicalsTheme.getSeasonalEventsForYear(new Date().getFullYear()).length
+        : 16;
 
-    if (!seasonal) {
-        statusEl.textContent = 'applies pride month (jun 1–30) & trans awareness week (nov 13–19).';
+    if (activeEv) {
+        const label = `${window.escapeAttr(activeEv.name)} (${window.escapeAttr(activeEv.dateLabel)})`;
+        if (!enabled) {
+            statusEl.innerHTML = `<div>happening now: <strong>${label}</strong> - auto-apply is off.</div>` +
+                `<div class="seasonal-hover-sub">automatically switches for ${totalCount} pride observances year-round.</div>`;
+        } else if (overridden) {
+            statusEl.innerHTML = `<div>paused for <strong>${label}</strong> (custom theme active).` +
+                `<button type="button" class="settings-inline-link" onclick="reapplySeasonalTheme()">re-apply</button></div>` +
+                `<div class="seasonal-hover-sub">future observances will still auto-apply.</div>`;
+        } else if (savedTheme === activeEv.theme) {
+            statusEl.innerHTML = `<div>active now: <strong>${label}</strong> (already set as your permanent theme).</div>` +
+                `<div class="seasonal-hover-sub">switches automatically for ${totalCount} pride observances year-round.</div>`;
+        } else {
+            statusEl.innerHTML = `<div>active now: <strong>${label}</strong> - pick any theme to pause for this event.` +
+                `<button type="button" class="settings-inline-link" onclick="makeSeasonalThemePermanent('${window.escapeAttr(activeEv.theme)}')">set permanent</button></div>` +
+                `<div class="seasonal-hover-sub">tracks ${totalCount} pride observances year-round.</div>`;
+        }
         return;
     }
 
-    const label = seasonal === 'pride' ? 'pride month' : 'trans awareness week';
-    if (enabled) {
-        if (savedTheme === seasonal) {
-            statusEl.textContent = `active event: ${label} (already set as your permanent theme).`;
-        } else {
-            statusEl.innerHTML = `active now: <strong>${label}</strong> — uncheck to use your saved theme.` +
-                `<button type="button" class="settings-inline-link" onclick="makeSeasonalThemePermanent('${seasonal}')">set permanent</button>`;
-        }
-    } else {
-        statusEl.textContent = `${label} is happening now (auto-apply disabled).`;
-    }
+    const nextEv = getNextSeasonalEvent();
+    const nextLine = nextEv
+        ? `next: <strong>${window.escapeAttr(nextEv.name)}</strong> (${window.escapeAttr(nextEv.dateLabel)}) - in ${nextEv.daysUntil} ${nextEv.daysUntil === 1 ? 'day' : 'days'}.`
+        : 'tracks pride observances year-round.';
+    statusEl.innerHTML = `<div>automatically applies matching themes for ${totalCount} pride days, weeks, and pride month.</div>` +
+        `<div class="seasonal-hover-sub">${nextLine}</div>`;
 }
 
 window.makeSeasonalThemePermanent = function (themeKey) {
     if (!themeKey) return;
     localStorage.setItem('theme', themeKey);
+    if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
+        window.DevicalsTheme.clearSeasonalOverride();
+    }
+    applyActiveTheme();
+    syncSettingsToServer();
+};
+
+window.reapplySeasonalTheme = function () {
+    if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
+        window.DevicalsTheme.clearSeasonalOverride();
+    }
     applyActiveTheme();
     syncSettingsToServer();
 };
@@ -669,6 +1119,7 @@ function applyActiveTheme() {
     if (seasonalToggle) seasonalToggle.checked = isSeasonalThemesEnabled();
 
     updateSeasonalThemeStatus();
+    updatePresetToggleUI();
     syncIframeTheme();
     if (window.refreshBgTheme) window.refreshBgTheme();
 }
@@ -690,6 +1141,7 @@ function loadSettingsLocally() {
     applyActiveTheme();
     applyActiveFilter(filterVal);
     applyActiveFont(fontVal);
+    updatePresetToggleUI();
 }
 
 document.getElementById('toggle-dark-mode').onclick = () => {
@@ -700,13 +1152,23 @@ document.getElementById('toggle-dark-mode').onclick = () => {
 };
 
 document.getElementById('theme-selector').onchange = (e) => {
-    localStorage.setItem('theme', e.target.value);
+    const chosen = e.target.value;
+    localStorage.setItem('theme', chosen);
+    const activeEv = getActiveSeasonalEvent();
+    if (activeEv && window.DevicalsTheme) {
+        if (chosen !== activeEv.theme) window.DevicalsTheme.setSeasonalOverride(activeEv);
+        else window.DevicalsTheme.clearSeasonalOverride();
+    }
+    syncLastUsedIntoPreset1(true);
     applyActiveTheme();
     syncSettingsToServer();
 };
 
 document.getElementById('seasonal-themes-toggle').onchange = (e) => {
     localStorage.setItem('seasonal-pride-themes', e.target.checked ? 'true' : 'false');
+    if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
+        window.DevicalsTheme.clearSeasonalOverride();
+    }
     applyActiveTheme();
     syncSettingsToServer();
 };
@@ -719,6 +1181,8 @@ document.getElementById('bg-effect-selector').onchange = (e) => {
         sessionStorage.removeItem('bg-lag-prompted');
     }
     if (window.setBgEffect) window.setBgEffect(val);
+    syncLastUsedIntoPreset1(true);
+    updatePresetToggleUI();
     syncSettingsToServer();
 };
 
@@ -728,6 +1192,8 @@ if (filterSelEl) {
         const val = normalizeFilter(e.target.value);
         localStorage.setItem('screen-filter', val);
         applyActiveFilter(val);
+        syncLastUsedIntoPreset1(true);
+        updatePresetToggleUI();
         syncSettingsToServer();
     };
 }
@@ -737,7 +1203,27 @@ if (fontSelEl) {
     fontSelEl.onchange = (e) => {
         localStorage.setItem('site-font', e.target.value);
         applyActiveFont(e.target.value);
+        syncLastUsedIntoPreset1(true);
+        updatePresetToggleUI();
         syncSettingsToServer();
+    };
+}
+
+const presetEnabledEl = document.getElementById('preset-toggle-enabled');
+if (presetEnabledEl) {
+    presetEnabledEl.onchange = (e) => {
+        const cfg = getPresetToggleConfig();
+        cfg.enabled = e.target.checked;
+        savePresetToggleConfig(cfg, true);
+    };
+}
+
+const presetKeybindBtnEl = document.getElementById('preset-keybind-btn');
+if (presetKeybindBtnEl) {
+    presetKeybindBtnEl.onclick = (e) => {
+        e.stopPropagation();
+        isRecordingPresetKeybind = !isRecordingPresetKeybind;
+        updatePresetToggleUI();
     };
 }
 
@@ -763,6 +1249,7 @@ window.syncSettingsToServer = async function () {
             seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
             screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
             font: localStorage.getItem('site-font') || 'default',
+            preset_toggle: getPresetToggleConfig(),
             inbox_last_checked: Math.max(
                 Number(currentSettings.inbox_last_checked || 0),
                 Number(localStorage.getItem('inbox_last_checked_ts') || 0)
@@ -935,7 +1422,7 @@ function renderAuthModal() {
                     <div style="max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
                         ${window._myWarnings.map(w => `
                             <div style="background:var(--bg-main); border:1px solid var(--border); padding:8px; font-size:11px;">
-                                <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} — by ${window.escapeAttr(w.issued_by_name || 'admin')}</div>
+                                <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} - by ${window.escapeAttr(w.issued_by_name || 'admin')}</div>
                                 <div>${window.escapeAttr(w.message)}</div>
                             </div>
                         `).join('')}
@@ -1152,7 +1639,11 @@ window.updateProfile = async () => {
 };
 
 document.getElementById('auth-trigger').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
-document.getElementById('settings-trigger').onclick = () => document.getElementById('settings-modal').style.display = 'flex';
+document.getElementById('settings-trigger').onclick = () => {
+    updateSeasonalThemeStatus();
+    updatePresetToggleUI();
+    document.getElementById('settings-modal').style.display = 'flex';
+};
 
 function highlightMatchHTML(text, query) {
     const str = String(text || '');
@@ -1250,6 +1741,21 @@ function scoreCommandPaletteItem(item, q) {
     return score + (isFile ? 5 : 0);
 }
 
+function centerCommandPaletteActiveItem() {
+    const listEl = document.getElementById('cmd-palette-list');
+    if (!listEl) return;
+    const activeBtn = listEl.querySelector('.cmd-palette-item.is-active');
+    if (!activeBtn) {
+        listEl.scrollTop = 0;
+        return;
+    }
+    const listRect = listEl.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    const targetScroll = listEl.scrollTop + (btnRect.top - listRect.top) - (listEl.clientHeight / 2) + (activeBtn.offsetHeight / 2);
+    const maxScroll = Math.max(0, listEl.scrollHeight - listEl.clientHeight);
+    listEl.scrollTop = Math.max(0, Math.min(maxScroll, targetScroll));
+}
+
 function updateCommandPaletteSelection(scrollIntoView) {
     const listEl = document.getElementById('cmd-palette-list');
     if (!listEl) return;
@@ -1263,7 +1769,7 @@ function updateCommandPaletteSelection(scrollIntoView) {
     });
 }
 
-function renderCommandPaletteList(query) {
+function renderCommandPaletteList(query, selectCurrent = false) {
     const listEl = document.getElementById('cmd-palette-list');
     const countEl = document.getElementById('cmd-palette-count');
     const clearBtn = document.getElementById('cmd-palette-clear');
@@ -1280,6 +1786,10 @@ function renderCommandPaletteList(query) {
         cmdPaletteItems = all;
         const pageCount = all.filter(i => i.type === 'file').length;
         if (countEl) countEl.textContent = `${pageCount} pages · ${all.length} total`;
+        if (selectCurrent) {
+            const curIdx = cmdPaletteItems.findIndex(item => item.path === currentHash);
+            cmdPaletteIndex = curIdx !== -1 ? curIdx : 0;
+        }
     } else {
         const scored = [];
         all.forEach(item => {
@@ -1339,14 +1849,17 @@ function renderCommandPaletteList(query) {
             }
         });
     });
+
+    if (selectCurrent) {
+        requestAnimationFrame(centerCommandPaletteActiveItem);
+    }
 }
 
 window.clearCommandPaletteSearch = function () {
     const input = document.getElementById('cmd-palette-input');
     if (!input) return;
     input.value = '';
-    cmdPaletteIndex = 0;
-    renderCommandPaletteList('');
+    renderCommandPaletteList('', true);
     input.focus();
 };
 
@@ -1356,11 +1869,12 @@ window.openCommandPalette = function () {
     if (!modal || !input) return;
     modal.style.display = 'flex';
     input.value = '';
-    cmdPaletteIndex = 0;
-    renderCommandPaletteList('');
-    const listEl = document.getElementById('cmd-palette-list');
-    if (listEl) listEl.scrollTop = 0;
-    setTimeout(() => input.focus(), 10);
+    renderCommandPaletteList('', true);
+    try { window.focus(); } catch (e) {}
+    setTimeout(() => {
+        try { window.focus(); } catch (e) {}
+        input.focus();
+    }, 10);
 };
 
 window.closeCommandPalette = function () {
@@ -1375,7 +1889,7 @@ const cmdInputEl = document.getElementById('cmd-palette-input');
 if (cmdInputEl) {
     cmdInputEl.addEventListener('input', () => {
         cmdPaletteIndex = 0;
-        renderCommandPaletteList(cmdInputEl.value);
+        renderCommandPaletteList(cmdInputEl.value, !cmdInputEl.value.trim());
     });
     cmdInputEl.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowDown') {
@@ -1404,27 +1918,81 @@ if (cmdInputEl) {
     });
 }
 
-window.addEventListener('keydown', (e) => {
+window.handleGlobalKeydown = function (e) {
+    if (!e) return false;
+
+    if (isRecordingPresetKeybind) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+            stopRecordingPresetKeybind();
+            return true;
+        }
+        const captured = extractCanonicalKey(e);
+        if (!captured) return true;
+        const cfg = getPresetToggleConfig();
+        cfg.keybind = captured;
+        isRecordingPresetKeybind = false;
+        savePresetToggleConfig(cfg, true);
+        if (window.Devicals && window.Devicals.showCopyToast) {
+            window.Devicals.showCopyToast(`preset keybind: ${captured}`);
+        }
+        return true;
+    }
+
     const cmdModal = document.getElementById('cmd-palette-modal');
-    const isOpen = cmdModal && cmdModal.style.display === 'flex';
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    const isCmdOpen = cmdModal && cmdModal.style.display === 'flex';
+    const presetModal = document.getElementById('preset-editor-modal');
+    const isPresetOpen = presetModal && presetModal.style.display === 'flex';
+
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key || '').toLowerCase() === 'k') {
         e.preventDefault();
-        if (isOpen) closeCommandPalette();
+        if (isCmdOpen) closeCommandPalette();
         else openCommandPalette();
-        return;
+        return true;
     }
-    if (e.key === 'Escape' && isOpen) {
-        e.preventDefault();
-        closeCommandPalette();
-        return;
-    }
-    if (e.key === '/' && !isOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const tag = (e.target && e.target.tagName) || '';
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target.isContentEditable) {
+
+    if (e.key === 'Escape') {
+        if (isCmdOpen) {
             e.preventDefault();
-            openCommandPalette();
+            closeCommandPalette();
+            return true;
+        }
+        if (isPresetOpen) {
+            e.preventDefault();
+            closePresetEditor();
+            return true;
         }
     }
+
+    if (e.key === '/' && !isCmdOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!isTextInputTarget(e.target)) {
+            e.preventDefault();
+            openCommandPalette();
+            return true;
+        }
+    }
+
+    if (!e.repeat && !isCmdOpen) {
+        const cfg = getPresetToggleConfig();
+        if (cfg.enabled && cfg.keybind) {
+            const pressed = extractCanonicalKey(e);
+            if (pressed && pressed === cfg.keybind) {
+                const hasMainMod = e.ctrlKey || e.altKey || e.metaKey;
+                if (hasMainMod || !isTextInputTarget(e.target)) {
+                    e.preventDefault();
+                    togglePresetViaKeybind();
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+};
+
+window.addEventListener('keydown', (e) => {
+    window.handleGlobalKeydown(e);
 });
 
 async function loadNavigation() {
@@ -1829,7 +2397,7 @@ async function handleRoute() {
                     recordValidRoute(rawHash);
                     mdContainer.innerHTML = window.Devicals.renderMarkdown(text) + `
                         <div class="doc-telemetry-footer">
-                            <span>— end of log —</span>
+                            <span>- end of log -</span>
                             <span id="doc-char-count"></span>
                         </div>
                     `;
@@ -2103,7 +2671,7 @@ async function loadPersistentWarnings() {
                     <span style="cursor:pointer; color:var(--fg-muted);" onclick="dismissWarning('${w.id}', this)">✕</span>
                 </div>
                 <div class="announcement-body">${window.escapeAttr(w.message)}</div>
-                ${w.issued_by_name ? `<div style="font-size:10px; color:var(--fg-muted);">— ${window.escapeAttr(w.issued_by_name)}</div>` : ''}
+                ${w.issued_by_name ? `<div style="font-size:10px; color:var(--fg-muted);">- ${window.escapeAttr(w.issued_by_name)}</div>` : ''}
             `;
             container.appendChild(toast);
         });
@@ -2111,6 +2679,7 @@ async function loadPersistentWarnings() {
 }
 
 async function bootApp() {
+    initPresetEditorSelectors();
     loadSettingsLocally();
     await loadNavigation();
     window.addEventListener('hashchange', () => {
@@ -2129,7 +2698,15 @@ async function bootApp() {
         wsIframe.addEventListener('load', function () {
             try {
                 if (window.syncIframeTheme) window.syncIframeTheme();
-                const idoc = this.contentDocument || this.contentWindow.document;
+                const iwin = this.contentWindow;
+                const idoc = this.contentDocument || (iwin && iwin.document);
+                if (iwin && !iwin.__devicalsKeyBridge) {
+                    iwin.__devicalsKeyBridge = true;
+                    iwin.addEventListener('keydown', function (ev) {
+                        if (ev.defaultPrevented) return;
+                        window.handleGlobalKeydown(ev);
+                    });
+                }
                 if (idoc && !idoc.querySelector('meta[name="viewport"]')) {
                     const meta = idoc.createElement('meta');
                     meta.name = 'viewport';

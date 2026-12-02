@@ -89,7 +89,7 @@ function updateInboxPendingBanner() {
     if (!banner) return;
     if (pendingNewRows.length > 0) {
         const count = pendingNewRows.length;
-        banner.textContent = `${count} new ${count === 1 ? 'message' : 'messages'} — scroll up or click to load ↑`;
+        banner.textContent = `${count} new ${count === 1 ? 'message' : 'messages'} - scroll up or click to load ↑`;
         banner.classList.add('is-visible');
     } else {
         banner.textContent = '';
