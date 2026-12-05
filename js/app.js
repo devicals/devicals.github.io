@@ -6,6 +6,7 @@ const COMMITS_CACHE_TTL = 5 * 60 * 1000;
 const VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
 const VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
 const PRESET_TOGGLE_STORAGE_KEY = 'preset-toggle-config';
+const SESSION_STORAGE_KEY = 'custom_auth_session';
 
 const SITE_DEFAULT_PRESET = {
     theme: 'primary',
@@ -38,6 +39,11 @@ let expandedFolders = (() => {
     }
 })();
 let authModalState = 'login';
+let activeSettingsTab = 'appearance';
+let showChangePassForm = false;
+let authVerifiedWithServer = false;
+let authSyncStatus = 'local';
+let authCheckInFlight = false;
 let prevIndicatorLeft = null;
 let indicatorSwapTimer = null;
 let activeRouteToken = 0;
@@ -129,13 +135,13 @@ function getPresetToggleConfig() {
         }
     } catch (e) {}
     const fresh = normalizePresetToggleConfig(null, getCurrentAppearanceState());
-    localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(fresh));
+    try { localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
     return fresh;
 }
 
 function savePresetToggleConfig(cfg, shouldSync = true) {
     const normalized = normalizePresetToggleConfig(cfg);
-    localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalized));
+    try { localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalized)); } catch (e) {}
     updatePresetToggleUI();
     if (shouldSync) syncSettingsToServer();
     return normalized;
@@ -151,7 +157,7 @@ function syncLastUsedIntoPreset1(shouldPersist = true) {
             follow_last_used: true
         };
         if (shouldPersist) {
-            localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(cfg));
+            try { localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(cfg)); } catch (e) {}
         }
     }
     return cfg;
@@ -241,10 +247,90 @@ function stopRecordingPresetKeybind() {
     updatePresetToggleUI();
 }
 
+window.resetPresetKeybind = function () {
+    stopRecordingPresetKeybind();
+    const cfg = getPresetToggleConfig();
+    cfg.keybind = 'x';
+    savePresetToggleConfig(cfg, true);
+};
+
+window.switchSettingsTab = function (tab) {
+    const valid = ['appearance', 'presets', 'account'];
+    const next = valid.includes(tab) ? tab : 'appearance';
+    if (next !== 'presets') stopRecordingPresetKeybind();
+    activeSettingsTab = next;
+
+    document.querySelectorAll('.settings-tab-btn[data-settings-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.settingsTab === next);
+    });
+    valid.forEach(key => {
+        const panel = document.getElementById(`settings-panel-${key}`);
+        if (panel) panel.classList.toggle('is-active', key === next);
+    });
+
+    if (next === 'appearance') {
+        updateDarkModeUI();
+        updateSeasonalThemeStatus();
+    } else if (next === 'presets') {
+        updatePresetToggleUI();
+    } else if (next === 'account') {
+        renderAuthModal();
+    }
+};
+
+window.openSettingsModal = function (tab) {
+    const modal = document.getElementById('settings-modal');
+    if (!modal) return;
+    updateDarkModeUI();
+    updateSeasonalThemeStatus();
+    updatePresetToggleUI();
+    updateAuthStatusIndicators();
+    window.switchSettingsTab(tab || activeSettingsTab || 'appearance');
+    modal.style.display = 'flex';
+};
+
 window.closeSettingsModal = function () {
     stopRecordingPresetKeybind();
     const modal = document.getElementById('settings-modal');
     if (modal) modal.style.display = 'none';
+};
+
+function updateDarkModeUI() {
+    const isDark = localStorage.getItem('dark-mode') !== 'false';
+    const darkBtn = document.getElementById('mode-dark-btn');
+    const lightBtn = document.getElementById('mode-light-btn');
+    if (darkBtn) darkBtn.classList.toggle('is-active', isDark);
+    if (lightBtn) lightBtn.classList.toggle('is-active', !isDark);
+}
+
+window.setDarkMode = function (isDark) {
+    localStorage.setItem('dark-mode', isDark ? 'true' : 'false');
+    updateDarkModeUI();
+    applyActiveTheme();
+    syncSettingsToServer();
+};
+
+window.resetAppearanceToDefaults = async function () {
+    const ok = await window.guiConfirm(
+        'reset theme, color mode, background, screen filter, and font back to site defaults?',
+        'reset appearance'
+    );
+    if (!ok) return;
+
+    localStorage.setItem('theme', SITE_DEFAULT_PRESET.theme);
+    localStorage.setItem('dark-mode', 'true');
+    localStorage.setItem('bg-effect', SITE_DEFAULT_PRESET.bg_effect);
+    localStorage.setItem('screen-filter', SITE_DEFAULT_PRESET.screen_filter);
+    localStorage.setItem('site-font', SITE_DEFAULT_PRESET.font);
+    localStorage.removeItem('bg-lag-dismissed');
+    sessionStorage.removeItem('bg-lag-prompted');
+    if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
+        window.DevicalsTheme.clearSeasonalOverride();
+    }
+    syncLastUsedIntoPreset1(true);
+    loadSettingsLocally();
+    if (window.setBgEffect) window.setBgEffect(SITE_DEFAULT_PRESET.bg_effect);
+    syncSettingsToServer();
 };
 
 function initPresetEditorSelectors() {
@@ -390,7 +476,7 @@ window.applyPresetByNumber = function (num) {
     }
 
     cfg.lastPreset = targetNum;
-    localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(cfg));
+    try { localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(cfg)); } catch (e) {}
 
     loadSettingsLocally();
     if (window.setBgEffect) window.setBgEffect(preset.bg_effect);
@@ -654,6 +740,15 @@ function mergeStringArray(serverArr, localArr) {
     return result;
 }
 
+function safeParseJsonArray(key) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
 function getLocalSettingsSnapshot() {
     return {
         theme: localStorage.getItem('theme') || 'primary',
@@ -664,11 +759,11 @@ function getLocalSettingsSnapshot() {
         font: localStorage.getItem('site-font') || 'default',
         preset_toggle: getPresetToggleConfig(),
         inbox_last_checked: Number(localStorage.getItem('inbox_last_checked_ts') || 0),
-        tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
-        worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
-        birthdays: JSON.parse(localStorage.getItem('user_birthdays') || '[]'),
-        events: JSON.parse(localStorage.getItem('user_events') || '[]'),
-        timezones: JSON.parse(localStorage.getItem('user_timezones') || '[]')
+        tierlists: safeParseJsonArray('local_tierlists'),
+        worldclocks: safeParseJsonArray('user_world_clocks'),
+        birthdays: safeParseJsonArray('user_birthdays'),
+        events: safeParseJsonArray('user_events'),
+        timezones: safeParseJsonArray('user_timezones')
     };
 }
 
@@ -720,36 +815,57 @@ function mergeSettingsWithLocal(serverSettings) {
 
 function applySettingsToLocalStorage(settings) {
     if (!settings) return;
-    if (settings.theme) localStorage.setItem('theme', settings.theme);
-    if (settings.dark_mode !== undefined && settings.dark_mode !== null) localStorage.setItem('dark-mode', String(settings.dark_mode));
-    if (settings.bg_effect) localStorage.setItem('bg-effect', normalizeBgEffect(settings.bg_effect));
-    if (settings.seasonal_themes !== undefined && settings.seasonal_themes !== null) {
-        localStorage.setItem('seasonal-pride-themes', settings.seasonal_themes ? 'true' : 'false');
+    try {
+        if (settings.theme) localStorage.setItem('theme', settings.theme);
+        if (settings.dark_mode !== undefined && settings.dark_mode !== null) localStorage.setItem('dark-mode', String(settings.dark_mode));
+        if (settings.bg_effect) localStorage.setItem('bg-effect', normalizeBgEffect(settings.bg_effect));
+        if (settings.seasonal_themes !== undefined && settings.seasonal_themes !== null) {
+            localStorage.setItem('seasonal-pride-themes', settings.seasonal_themes ? 'true' : 'false');
+        }
+        if (settings.screen_filter) localStorage.setItem('screen-filter', normalizeFilter(settings.screen_filter));
+        if (settings.font) localStorage.setItem('site-font', settings.font);
+        if (settings.preset_toggle) {
+            localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalizePresetToggleConfig(settings.preset_toggle)));
+        }
+        if (settings.inbox_last_checked) {
+            const cur = Number(localStorage.getItem('inbox_last_checked_ts') || 0);
+            const next = Math.max(cur, Number(settings.inbox_last_checked) || 0);
+            if (next > 0) localStorage.setItem('inbox_last_checked_ts', String(next));
+        }
+        if (settings.tierlists) localStorage.setItem('local_tierlists', JSON.stringify(settings.tierlists));
+        if (settings.worldclocks) localStorage.setItem('user_world_clocks', JSON.stringify(settings.worldclocks));
+        if (settings.birthdays) localStorage.setItem('user_birthdays', JSON.stringify(settings.birthdays));
+        if (settings.events) localStorage.setItem('user_events', JSON.stringify(settings.events));
+        if (settings.timezones) localStorage.setItem('user_timezones', JSON.stringify(settings.timezones));
+    } catch (e) {}
+}
+
+function sanitizeSessionForStorage(userObj, includeSettings = true) {
+    const clean = {
+        id: userObj.id,
+        username: userObj.username || '',
+        email: userObj.email || null,
+        is_owner: userObj.is_owner === true,
+        is_admin: userObj.is_admin === true,
+        is_banned: userObj.is_banned === true
+    };
+    if (includeSettings && userObj.settings && typeof userObj.settings === 'object') {
+        clean.settings = userObj.settings;
     }
-    if (settings.screen_filter) localStorage.setItem('screen-filter', normalizeFilter(settings.screen_filter));
-    if (settings.font) localStorage.setItem('site-font', settings.font);
-    if (settings.preset_toggle) {
-        localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalizePresetToggleConfig(settings.preset_toggle)));
-    }
-    if (settings.inbox_last_checked) {
-        const cur = Number(localStorage.getItem('inbox_last_checked_ts') || 0);
-        const next = Math.max(cur, Number(settings.inbox_last_checked) || 0);
-        if (next > 0) localStorage.setItem('inbox_last_checked_ts', String(next));
-    }
-    if (settings.tierlists) localStorage.setItem('local_tierlists', JSON.stringify(settings.tierlists));
-    if (settings.worldclocks) localStorage.setItem('user_world_clocks', JSON.stringify(settings.worldclocks));
-    if (settings.birthdays) localStorage.setItem('user_birthdays', JSON.stringify(settings.birthdays));
-    if (settings.events) localStorage.setItem('user_events', JSON.stringify(settings.events));
-    if (settings.timezones) localStorage.setItem('user_timezones', JSON.stringify(settings.timezones));
+    return clean;
 }
 
 function initSynchronousUser() {
     try {
-        const sessionStr = localStorage.getItem('custom_auth_session');
+        const sessionStr = localStorage.getItem(SESSION_STORAGE_KEY);
         if (sessionStr) {
             const parsed = JSON.parse(sessionStr);
-            if (parsed.is_banned) {
-                localStorage.removeItem('custom_auth_session');
+            if (!parsed || typeof parsed !== 'object' || !parsed.id) {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+                return;
+            }
+            if (parsed.is_banned === true) {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
                 return;
             }
             const name = (parsed.username || '').trim().toLowerCase();
@@ -760,6 +876,7 @@ function initSynchronousUser() {
             }
             currentUser = parsed;
             currentProfile = parsed;
+            authSyncStatus = 'cached';
             window.isOwner = parsed.is_owner === true;
             if (window.isOwner) document.body.classList.add('is-owner');
             if (parsed.is_admin || window.isOwner) document.body.classList.add('is-admin');
@@ -772,14 +889,14 @@ window.getUserIdentity = function () {
     let user = currentUser;
     if (!user) {
         try {
-            const sessionStr = localStorage.getItem('custom_auth_session');
+            const sessionStr = localStorage.getItem(SESSION_STORAGE_KEY);
             if (sessionStr) {
                 const parsed = JSON.parse(sessionStr);
-                if (!parsed.is_banned) user = parsed;
+                if (parsed && parsed.id && parsed.is_banned !== true) user = parsed;
             }
         } catch (e) {}
     }
-    if (user && user.is_banned) {
+    if (user && user.is_banned === true) {
         return { user: null, profile: null, isOwner: false, isAdmin: false, username: null };
     }
     const name = (user?.username || '').trim().toLowerCase();
@@ -794,6 +911,22 @@ window.getUserIdentity = function () {
         username: user ? user.username : null
     };
 };
+
+function updateAuthStatusIndicators() {
+    const signedIn = !!currentUser;
+    const trigger = document.getElementById('settings-trigger');
+    const chip = document.getElementById('settings-user-chip');
+
+    if (trigger) {
+        trigger.title = signedIn
+            ? `settings & account (${currentUser.username || 'signed in'})`
+            : 'settings & account';
+    }
+    if (chip) {
+        chip.classList.toggle('is-signed-in', signedIn);
+        chip.textContent = signedIn ? (currentUser.username || 'account') : 'guest · sign in';
+    }
+}
 
 function notifyIframeAuth() {
     const iframe = document.getElementById('iframe-workspace');
@@ -1115,6 +1248,7 @@ function applyActiveTheme() {
     const seasonalToggle = document.getElementById('seasonal-themes-toggle');
     if (seasonalToggle) seasonalToggle.checked = isSeasonalThemesEnabled();
 
+    updateDarkModeUI();
     updateSeasonalThemeStatus();
     updatePresetToggleUI();
     syncIframeTheme();
@@ -1141,47 +1275,49 @@ function loadSettingsLocally() {
     updatePresetToggleUI();
 }
 
-document.getElementById('toggle-dark-mode').onclick = () => {
-    const isDark = localStorage.getItem('dark-mode') !== 'false';
-    localStorage.setItem('dark-mode', isDark ? 'false' : 'true');
-    applyActiveTheme();
-    syncSettingsToServer();
-};
+const themeSelEl = document.getElementById('theme-selector');
+if (themeSelEl) {
+    themeSelEl.onchange = (e) => {
+        const chosen = e.target.value;
+        localStorage.setItem('theme', chosen);
+        const activeEv = getActiveSeasonalEvent();
+        if (activeEv && window.DevicalsTheme) {
+            if (chosen !== activeEv.theme) window.DevicalsTheme.setSeasonalOverride(activeEv);
+            else window.DevicalsTheme.clearSeasonalOverride();
+        }
+        syncLastUsedIntoPreset1(true);
+        applyActiveTheme();
+        syncSettingsToServer();
+    };
+}
 
-document.getElementById('theme-selector').onchange = (e) => {
-    const chosen = e.target.value;
-    localStorage.setItem('theme', chosen);
-    const activeEv = getActiveSeasonalEvent();
-    if (activeEv && window.DevicalsTheme) {
-        if (chosen !== activeEv.theme) window.DevicalsTheme.setSeasonalOverride(activeEv);
-        else window.DevicalsTheme.clearSeasonalOverride();
-    }
-    syncLastUsedIntoPreset1(true);
-    applyActiveTheme();
-    syncSettingsToServer();
-};
+const seasonalToggleEl = document.getElementById('seasonal-themes-toggle');
+if (seasonalToggleEl) {
+    seasonalToggleEl.onchange = (e) => {
+        localStorage.setItem('seasonal-pride-themes', e.target.checked ? 'true' : 'false');
+        if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
+            window.DevicalsTheme.clearSeasonalOverride();
+        }
+        applyActiveTheme();
+        syncSettingsToServer();
+    };
+}
 
-document.getElementById('seasonal-themes-toggle').onchange = (e) => {
-    localStorage.setItem('seasonal-pride-themes', e.target.checked ? 'true' : 'false');
-    if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
-        window.DevicalsTheme.clearSeasonalOverride();
-    }
-    applyActiveTheme();
-    syncSettingsToServer();
-};
-
-document.getElementById('bg-effect-selector').onchange = (e) => {
-    const val = normalizeBgEffect(e.target.value);
-    localStorage.setItem('bg-effect', val);
-    if (val === 'particles') {
-        localStorage.removeItem('bg-lag-dismissed');
-        sessionStorage.removeItem('bg-lag-prompted');
-    }
-    if (window.setBgEffect) window.setBgEffect(val);
-    syncLastUsedIntoPreset1(true);
-    updatePresetToggleUI();
-    syncSettingsToServer();
-};
+const bgSelEl = document.getElementById('bg-effect-selector');
+if (bgSelEl) {
+    bgSelEl.onchange = (e) => {
+        const val = normalizeBgEffect(e.target.value);
+        localStorage.setItem('bg-effect', val);
+        if (val === 'particles') {
+            localStorage.removeItem('bg-lag-dismissed');
+            sessionStorage.removeItem('bg-lag-prompted');
+        }
+        if (window.setBgEffect) window.setBgEffect(val);
+        syncLastUsedIntoPreset1(true);
+        updatePresetToggleUI();
+        syncSettingsToServer();
+    };
+}
 
 const filterSelEl = document.getElementById('filter-selector');
 if (filterSelEl) {
@@ -1239,7 +1375,7 @@ let settingsSyncInFlight = false;
 let settingsSyncPending = false;
 
 window.syncSettingsToServer = async function () {
-    if (!currentUser || !currentProfile || currentUser.is_banned || !supabaseClient) return;
+    if (!currentUser || !currentProfile || currentUser.is_banned === true || !supabaseClient) return;
     if (settingsSyncInFlight) {
         settingsSyncPending = true;
         return;
@@ -1260,16 +1396,17 @@ window.syncSettingsToServer = async function () {
                 Number(currentSettings.inbox_last_checked || 0),
                 Number(localStorage.getItem('inbox_last_checked_ts') || 0)
             ),
-            tierlists: JSON.parse(localStorage.getItem('local_tierlists') || '[]'),
-            worldclocks: JSON.parse(localStorage.getItem('user_world_clocks') || '[]'),
-            birthdays: JSON.parse(localStorage.getItem('user_birthdays') || '[]'),
-            events: JSON.parse(localStorage.getItem('user_events') || '[]'),
-            timezones: JSON.parse(localStorage.getItem('user_timezones') || '[]')
+            tierlists: safeParseJsonArray('local_tierlists'),
+            worldclocks: safeParseJsonArray('user_world_clocks'),
+            birthdays: safeParseJsonArray('user_birthdays'),
+            events: safeParseJsonArray('user_events'),
+            timezones: safeParseJsonArray('user_timezones')
         };
         const { error } = await supabaseClient.from('profiles').update({ settings: newSettings }).eq('id', currentUser.id);
         if (!error) {
             currentProfile.settings = newSettings;
             currentUser.settings = newSettings;
+            authSyncStatus = 'synced';
             saveCustomSession(currentUser, false);
         }
     } catch (e) {
@@ -1283,7 +1420,8 @@ window.syncSettingsToServer = async function () {
 };
 
 function saveCustomSession(userObj, shouldNotify = true) {
-    if (!userObj || userObj.is_banned) {
+    if (!userObj || typeof userObj !== 'object') return;
+    if (userObj.is_banned === true) {
         clearCustomSession();
         return;
     }
@@ -1293,21 +1431,32 @@ function saveCustomSession(userObj, shouldNotify = true) {
         userObj.is_owner = true;
         userObj.is_admin = true;
     }
-    localStorage.setItem('custom_auth_session', JSON.stringify(userObj));
+    try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sanitizeSessionForStorage(userObj, true)));
+    } catch (e) {
+        try {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sanitizeSessionForStorage(userObj, false)));
+        } catch (err) {}
+    }
     currentUser = userObj;
     currentProfile = userObj;
+    updateAuthStatusIndicators();
     if (shouldNotify) notifyIframeAuth();
 }
 
 function clearCustomSession() {
     if (window._profileBanSub) {
-        supabaseClient.removeChannel(window._profileBanSub);
+        try { supabaseClient.removeChannel(window._profileBanSub); } catch (e) {}
         window._profileBanSub = null;
     }
-    localStorage.removeItem('custom_auth_session');
+    try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
     currentUser = null;
     currentProfile = null;
     window.isOwner = false;
+    window._myWarnings = [];
+    authVerifiedWithServer = false;
+    authSyncStatus = 'local';
+    showChangePassForm = false;
     document.body.classList.remove('is-admin');
     document.body.classList.remove('is-owner');
     if (window.stopInboxMonitor) window.stopInboxMonitor();
@@ -1315,63 +1464,138 @@ function clearCustomSession() {
     if (rawHash === 'admin' || rawHash === 'inbox') {
         window.location.hash = "Index/Home";
     }
+    updateAuthStatusIndicators();
     renderAuthModal();
     notifyIframeAuth();
 }
 
 async function initAuth() {
-    const sessionStr = localStorage.getItem('custom_auth_session');
-    if (sessionStr) {
+    if (authCheckInFlight) return;
+    authCheckInFlight = true;
+    try {
+        let sessionStr = null;
         try {
-            const parsed = JSON.parse(sessionStr);
-            const { data } = await supabaseClient.from('profiles').select('*').eq('id', parsed.id).single();
-            if (data) {
-                if (data.is_banned) {
-                    clearCustomSession();
-                    guiAlert("your account has been suspended.", "access denied");
-                    return;
-                }
-                if (data.email) data.email = await decryptEmail(data.email);
-                saveCustomSession(data);
-                await handleSession();
-            } else {
-                clearCustomSession();
-            }
+            sessionStr = localStorage.getItem(SESSION_STORAGE_KEY);
+        } catch (e) {}
+
+        if (!sessionStr) {
+            authSyncStatus = 'local';
+            await handleSession(false);
+            return;
+        }
+
+        let parsed = null;
+        try {
+            parsed = JSON.parse(sessionStr);
         } catch (e) {
             clearCustomSession();
+            return;
         }
-    } else {
-        await handleSession();
-    }
-}
 
-async function handleSession() {
-    if (currentUser) {
-        if (currentUser.is_banned) {
+        if (!parsed || typeof parsed !== 'object' || !parsed.id) {
+            clearCustomSession();
+            return;
+        }
+
+        if (parsed.is_banned === true) {
             clearCustomSession();
             guiAlert("your account has been suspended.", "access denied");
             return;
         }
 
-        if (!window._profileBanSub) {
-            window._profileBanSub = supabaseClient.channel('ban-sync-' + currentUser.id)
-                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${currentUser.id}` }, (payload) => {
-                    if (payload.new && payload.new.is_banned) {
-                        clearCustomSession();
-                        guiAlert("your account has been suspended.", "access denied");
-                    }
-                }).subscribe();
+        if (!currentUser) {
+            currentUser = parsed;
+            currentProfile = parsed;
+        }
+
+        if (!supabaseClient) {
+            authSyncStatus = 'cached';
+            await handleSession(true);
+            return;
+        }
+
+        let res = null;
+        try {
+            res = await supabaseClient.from('profiles').select('*').eq('id', parsed.id).maybeSingle();
+        } catch (netErr) {
+            authSyncStatus = 'cached';
+            await handleSession(true);
+            return;
+        }
+
+        const { data, error, status } = res || {};
+        const isHttpOk = typeof status === 'number' ? (status >= 200 && status < 300) : !error;
+
+        if (error || !isHttpOk) {
+            authSyncStatus = 'cached';
+            await handleSession(true);
+            return;
+        }
+
+        if (!data) {
+            if (navigator.onLine !== false) {
+                clearCustomSession();
+            } else {
+                authSyncStatus = 'cached';
+                await handleSession(true);
+            }
+            return;
+        }
+
+        if (data.is_banned === true) {
+            clearCustomSession();
+            guiAlert("your account has been suspended.", "access denied");
+            return;
+        }
+
+        if (data.email) {
+            try { data.email = await decryptEmail(data.email); } catch (e) {}
+        }
+
+        authVerifiedWithServer = true;
+        authSyncStatus = 'synced';
+        saveCustomSession(data, true);
+        try {
+            await handleSession(false);
+        } catch (e) {}
+    } finally {
+        authCheckInFlight = false;
+    }
+}
+
+async function handleSession(isOfflineFallback = false) {
+    if (currentUser) {
+        if (currentUser.is_banned === true) {
+            clearCustomSession();
+            guiAlert("your account has been suspended.", "access denied");
+            return;
+        }
+
+        if (!isOfflineFallback && supabaseClient && !window._profileBanSub) {
+            try {
+                window._profileBanSub = supabaseClient.channel('ban-sync-' + currentUser.id)
+                    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${currentUser.id}` }, (payload) => {
+                        if (payload.new && payload.new.is_banned === true) {
+                            clearCustomSession();
+                            guiAlert("your account has been suspended.", "access denied");
+                        }
+                    }).subscribe();
+            } catch (e) {}
         }
 
         const mergedSettings = mergeSettingsWithLocal(currentUser.settings);
         applySettingsToLocalStorage(mergedSettings);
         loadSettingsLocally();
 
-        if (JSON.stringify(mergedSettings) !== JSON.stringify(currentUser.settings || {})) {
-            await supabaseClient.from('profiles').update({ settings: mergedSettings }).eq('id', currentUser.id);
-            currentUser.settings = mergedSettings;
-            currentProfile.settings = mergedSettings;
-            saveCustomSession(currentUser);
+        if (!isOfflineFallback && supabaseClient && JSON.stringify(mergedSettings) !== JSON.stringify(currentUser.settings || {})) {
+            try {
+                const { error } = await supabaseClient.from('profiles').update({ settings: mergedSettings }).eq('id', currentUser.id);
+                if (!error) {
+                    currentUser.settings = mergedSettings;
+                    currentProfile.settings = mergedSettings;
+                    saveCustomSession(currentUser, false);
+                }
+            } catch (e) {}
         }
 
         if (window.setBgEffect && mergedSettings.bg_effect) {
@@ -1404,7 +1628,9 @@ async function handleSession() {
             window.location.hash = "Index/Home";
         }
 
-        loadPersistentWarnings();
+        if (!isOfflineFallback) {
+            loadPersistentWarnings();
+        }
     } else {
         document.body.classList.remove('is-admin');
         document.body.classList.remove('is-owner');
@@ -1415,6 +1641,7 @@ async function handleSession() {
         }
     }
 
+    updateAuthStatusIndicators();
     renderAuthModal();
     notifyIframeAuth();
 }
@@ -1424,19 +1651,70 @@ window.setAuthModalState = function (state) {
     renderAuthModal();
 };
 
+window.copyUserId = function () {
+    if (!currentUser || !currentUser.id) return;
+    navigator.clipboard.writeText(currentUser.id).catch(() => {});
+};
+
+window.manualCloudSync = async function () {
+    if (!currentUser || !supabaseClient) return;
+    authSyncStatus = 'syncing';
+    renderAuthModal();
+    try {
+        await window.syncSettingsToServer();
+        const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+        if (!error && data) {
+            if (data.is_banned === true) {
+                clearCustomSession();
+                guiAlert("your account has been suspended.", "access denied");
+                return;
+            }
+            if (data.email) data.email = await decryptEmail(data.email);
+            authVerifiedWithServer = true;
+            authSyncStatus = 'synced';
+            saveCustomSession(data, true);
+            await loadPersistentWarnings();
+        } else {
+            authSyncStatus = 'cached';
+        }
+    } catch (e) {
+        authSyncStatus = 'cached';
+    }
+    renderAuthModal();
+};
+
+window.toggleChangePasswordForm = function () {
+    showChangePassForm = !showChangePassForm;
+    renderAuthModal();
+};
+
+window.logoutAccount = async function () {
+    const ok = await window.guiConfirm('log out of your account? your local settings will remain on this device.', 'log out');
+    if (!ok) return;
+    clearCustomSession();
+};
+
 function renderAuthModal() {
     const container = document.getElementById('auth-content');
     if (!container) return;
     if (currentUser) {
-        const ownerBadge = window.isOwner ? '<div style="color:var(--accent); font-size:11px; margin-top:4px; letter-spacing:1px;">error dev</div>' : '';
+        const displayName = currentUser.username || 'authenticated user';
+        const roleTag = window.isOwner
+            ? '<span class="user-tag admin" style="margin-left:0;">error dev</span>'
+            : (currentUser.is_admin ? '<span class="user-tag admin" style="margin-left:0;">admin</span>' : '<span class="user-tag" style="margin-left:0;">member</span>');
+
+        const syncLabel = authSyncStatus === 'syncing'
+            ? 'syncing...'
+            : (authSyncStatus === 'synced' ? 'cloud sync: active' : 'session cached (offline)');
+
         let warningsHtml = '';
         if (window._myWarnings && window._myWarnings.length > 0) {
             warningsHtml = `
-                <div style="margin-top:15px; border-top:1px solid var(--border); padding-top:10px; width:100%;">
-                    <div style="font-size:11px; color:var(--destructive); font-weight:bold; margin-bottom:8px;">your warning record (${window._myWarnings.length})</div>
+                <div class="settings-account-section">
+                    <div style="font-size:11px; color:var(--destructive); font-weight:bold; margin-bottom:8px;">warning record (${window._myWarnings.length})</div>
                     <div style="max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
                         ${window._myWarnings.map(w => `
-                            <div style="background:var(--bg-main); border:1px solid var(--border); padding:8px; font-size:11px;">
+                            <div style="background:var(--bg-sunken); border:1px solid var(--border); padding:8px 10px; font-size:11px;">
                                 <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} - by ${window.escapeAttr(w.issued_by_name || 'admin')}</div>
                                 <div>${window.escapeAttr(w.message)}</div>
                             </div>
@@ -1446,58 +1724,123 @@ function renderAuthModal() {
             `;
         }
 
-        let emailSection = '';
-        if (currentUser.email) {
-            emailSection = `
-                <div style="margin-top:15px; border-top:1px solid var(--border); padding-top:10px; width:100%;">
-                    <div style="font-size:11px; color:var(--accent); font-weight:bold; margin-bottom:8px; text-transform:lowercase;">linked email</div>
-                    <div style="font-size:12px; color:var(--fg-muted);">${window.escapeAttr(currentUser.email)}</div>
+        const passFormHtml = showChangePassForm ? `
+            <div style="margin-top:10px;">
+                <input type="password" id="prof-cur-pass" class="ui-input" placeholder="current password" style="margin-bottom:8px;">
+                <input type="password" id="prof-new-pass" class="ui-input" placeholder="new password" style="margin-bottom:10px;" onkeydown="if(event.key==='Enter') updateAccountPassword()">
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="ui-btn ui-btn-sm" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="updateAccountPassword()">update password</button>
+                    <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="toggleChangePasswordForm()">cancel</button>
                 </div>
-            `;
-        }
+            </div>
+        ` : '';
 
         container.innerHTML = `
-            <div class="profile-info" style="width:100%;">
-                <div class="profile-name">${window.escapeAttr(currentUser.username || 'authenticated user')}</div>
-                <div class="profile-id">ID: ${window.escapeAttr(currentUser.id)}</div>
-                ${ownerBadge}
+            <div class="settings-account-card">
+                <div class="settings-account-top">
+                    <div class="settings-account-meta">
+                        <div class="settings-account-name-row">
+                            <span class="profile-name">${window.escapeAttr(displayName)}</span>
+                            ${roleTag}
+                        </div>
+                        <div class="profile-id">
+                            <span>id: ${window.escapeAttr(currentUser.id)}</span>
+                            <button type="button" class="settings-inline-link" style="margin-left:0; font-size:10px;" onclick="copyUserId()">copy</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-sync-strip">
+                    <span>${window.escapeAttr(syncLabel)}</span>
+                    <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="manualCloudSync()">sync now</button>
+                </div>
             </div>
-            <input type="text" id="prof-name" class="ui-input" placeholder="set display name" value="${window.escapeAttr(currentUser.username)}">
-            <button class="ui-btn" onclick="updateProfile()">save display name</button>
-            ${emailSection}
+
+            <div class="settings-group" style="margin-bottom:14px;">
+                <label>display name</label>
+                <div class="settings-inline-row">
+                    <input type="text" id="prof-name" class="ui-input" placeholder="set display name" value="${window.escapeAttr(currentUser.username || '')}" onkeydown="if(event.key==='Enter') updateProfile()">
+                    <button type="button" class="ui-btn" onclick="updateProfile()">save</button>
+                </div>
+            </div>
+
+            <div class="settings-group" style="margin-bottom:0;">
+                <label>recovery email ${currentUser.email ? '(linked)' : '(optional)'}</label>
+                <div class="settings-inline-row">
+                    <input type="email" id="prof-email" class="ui-input" placeholder="link email for password reset..." value="${window.escapeAttr(currentUser.email || '')}" onkeydown="if(event.key==='Enter') updateRecoveryEmail()">
+                    <button type="button" class="ui-btn" onclick="updateRecoveryEmail()">save</button>
+                </div>
+            </div>
+
+            <div class="settings-account-section">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <span style="font-size:11px; color:var(--fg-muted);">security</span>
+                    <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="toggleChangePasswordForm()">${showChangePassForm ? 'hide password form' : 'change password'}</button>
+                </div>
+                ${passFormHtml}
+            </div>
+
             ${warningsHtml}
-            <button class="ui-btn" onclick="clearCustomSession()" style="border-color:var(--destructive); color:var(--destructive); margin-top:12px;">logout</button>
+
+            <div class="settings-account-section">
+                <button type="button" class="ui-btn" onclick="logoutAccount()" style="border-color:var(--destructive); color:var(--destructive) !important; margin-bottom:0;">log out</button>
+            </div>
         `;
     } else {
+        const tabsHtml = `
+            <div class="settings-guest-note">
+                <strong>guest mode</strong> · settings and trackers are saved locally on this device. sign in to sync across devices.
+            </div>
+            <div class="settings-auth-subtabs">
+                <button type="button" class="admin-tab-btn ${authModalState === 'login' ? 'active' : ''}" onclick="setAuthModalState('login')">login</button>
+                <button type="button" class="admin-tab-btn ${authModalState === 'signup' ? 'active' : ''}" onclick="setAuthModalState('signup')">sign up</button>
+                <button type="button" class="admin-tab-btn ${authModalState === 'forgot' ? 'active' : ''}" onclick="setAuthModalState('forgot')">recovery</button>
+            </div>
+        `;
+
         if (authModalState === 'login') {
-            container.innerHTML = `
-                <input type="text" id="auth-identifier" class="ui-input" placeholder="username or email">
-                <input type="password" id="auth-pass" class="ui-input" placeholder="password" onkeydown="if(event.key==='Enter') authAction('login')">
-                <button class="ui-btn" onclick="authAction('login')">login</button>
-                <div style="display:flex; justify-content:space-between; margin-top:10px;">
-                    <span style="font-size:11px; color:var(--fg-muted); cursor:pointer;" onclick="setAuthModalState('signup')">create account</span>
-                    <span style="font-size:11px; color:var(--fg-muted); cursor:pointer;" onclick="setAuthModalState('forgot')">forgot password?</span>
+            container.innerHTML = tabsHtml + `
+                <div class="settings-group" style="margin-bottom:10px;">
+                    <label>username or email</label>
+                    <input type="text" id="auth-identifier" class="ui-input" placeholder="username or email" style="margin-bottom:0;">
                 </div>
+                <div class="settings-group" style="margin-bottom:16px;">
+                    <label>password</label>
+                    <input type="password" id="auth-pass" class="ui-input" placeholder="password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('login')">
+                </div>
+                <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('login')">login</button>
             `;
         } else if (authModalState === 'signup') {
-            container.innerHTML = `
-                <input type="text" id="auth-username" class="ui-input" placeholder="username (required)">
-                <input type="password" id="auth-pass" class="ui-input" placeholder="create password" onkeydown="if(event.key==='Enter') authAction('signup')">
-                <button class="ui-btn" onclick="authAction('signup')">sign up</button>
-                <div style="display:flex; justify-content:center; margin-top:10px;">
-                    <span style="font-size:11px; color:var(--fg-muted); cursor:pointer;" onclick="setAuthModalState('login')">already have an account? log in</span>
+            container.innerHTML = tabsHtml + `
+                <div class="settings-group" style="margin-bottom:10px;">
+                    <label>username (required)</label>
+                    <input type="text" id="auth-username" class="ui-input" placeholder="choose a username" style="margin-bottom:0;">
                 </div>
+                <div class="settings-group" style="margin-bottom:10px;">
+                    <label>password (required)</label>
+                    <input type="password" id="auth-pass" class="ui-input" placeholder="create password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('signup')">
+                </div>
+                <div class="settings-group" style="margin-bottom:16px;">
+                    <label>recovery email (optional)</label>
+                    <input type="email" id="auth-signup-email" class="ui-input" placeholder="used only for password reset" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('signup')">
+                </div>
+                <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('signup')">create account</button>
             `;
         } else if (authModalState === 'forgot') {
-            container.innerHTML = `
-                <div style="font-size:12px; color:var(--fg-muted); margin-bottom:12px; line-height:1.4;">verify your identity by entering your exact username and linked email address to set a new password.</div>
-                <input type="text" id="auth-recovery-username" class="ui-input" placeholder="your username">
-                <input type="email" id="auth-recovery-email" class="ui-input" placeholder="your linked email address">
-                <input type="password" id="auth-recovery-newpass" class="ui-input" placeholder="enter new password" onkeydown="if(event.key==='Enter') authAction('reset')">
-                <button class="ui-btn" onclick="authAction('reset')">reset password</button>
-                <div style="display:flex; justify-content:center; margin-top:10px;">
-                    <span style="font-size:11px; color:var(--fg-muted); cursor:pointer;" onclick="setAuthModalState('login')">back to login</span>
+            container.innerHTML = tabsHtml + `
+                <div style="font-size:11px; color:var(--fg-muted); margin-bottom:14px; line-height:1.5;">verify your identity with your exact username and linked recovery email to set a new password.</div>
+                <div class="settings-group" style="margin-bottom:10px;">
+                    <label>username</label>
+                    <input type="text" id="auth-recovery-username" class="ui-input" placeholder="your username" style="margin-bottom:0;">
                 </div>
+                <div class="settings-group" style="margin-bottom:10px;">
+                    <label>linked email</label>
+                    <input type="email" id="auth-recovery-email" class="ui-input" placeholder="your linked email address" style="margin-bottom:0;">
+                </div>
+                <div class="settings-group" style="margin-bottom:16px;">
+                    <label>new password</label>
+                    <input type="password" id="auth-recovery-newpass" class="ui-input" placeholder="enter new password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('reset')">
+                </div>
+                <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('reset')">reset password</button>
             `;
         }
     }
@@ -1552,7 +1895,7 @@ window.authAction = async (action) => {
             }
 
             if (error || !data) throw new Error("invalid username/email or password.");
-            if (data.is_banned) throw new Error("this account has been permanently suspended.");
+            if (data.is_banned === true) throw new Error("this account has been permanently suspended.");
 
             if (isLegacy) {
                 const newEncEmail = data.email ? await encryptEmail(data.email) : null;
@@ -1569,18 +1912,26 @@ window.authAction = async (action) => {
             const merged = mergeSettingsWithLocal(data.settings);
             data.settings = merged;
             applySettingsToLocalStorage(merged);
-            await supabaseClient.from('profiles').update({ settings: merged }).eq('id', data.id);
+            try {
+                await supabaseClient.from('profiles').update({ settings: merged }).eq('id', data.id);
+            } catch (e) {}
 
+            authVerifiedWithServer = true;
+            authSyncStatus = 'synced';
             saveCustomSession(data);
-            await handleSession();
-            document.getElementById('auth-modal').style.display = 'none';
+            await handleSession(false);
 
         } else if (action === 'signup') {
             const username = document.getElementById('auth-username').value.trim();
             const password = document.getElementById('auth-pass').value;
+            const signupEmailEl = document.getElementById('auth-signup-email');
+            const rawEmail = signupEmailEl ? signupEmailEl.value.trim() : '';
 
             if (!username || !password) throw new Error("username and password are required.");
             if (username.includes('@')) throw new Error("username cannot contain '@'.");
+            if (rawEmail && (!rawEmail.includes('@') || !rawEmail.includes('.'))) {
+                throw new Error("please enter a valid recovery email or leave it blank.");
+            }
 
             const { data: existing } = await supabaseClient.from('profiles').select('id').ilike('username', username);
             if (existing && existing.length > 0) throw new Error("username is already taken.");
@@ -1588,13 +1939,14 @@ window.authAction = async (action) => {
             const isOwnerAcc = username.toLowerCase() === 'error dev';
             const generatedUuid = crypto.randomUUID();
             const hashedPassword = await hashPassword(password);
+            const encEmail = rawEmail ? await encryptEmail(rawEmail) : null;
             const initialSettings = getLocalSettingsSnapshot();
 
             const { data, error } = await supabaseClient.from('profiles').insert({
                 id: generatedUuid,
                 username: username,
                 password: hashedPassword,
-                email: null,
+                email: encEmail,
                 is_owner: isOwnerAcc,
                 is_admin: isOwnerAcc,
                 is_banned: false,
@@ -1603,10 +1955,11 @@ window.authAction = async (action) => {
 
             if (error) throw error;
 
-            data.email = null;
+            data.email = rawEmail ? rawEmail.toLowerCase() : null;
+            authVerifiedWithServer = true;
+            authSyncStatus = 'synced';
             saveCustomSession(data);
-            await handleSession();
-            document.getElementById('auth-modal').style.display = 'none';
+            await handleSession(false);
             guiAlert("account created and logged in! your local settings have been saved to your account.", "welcome");
 
         } else if (action === 'reset') {
@@ -1623,10 +1976,10 @@ window.authAction = async (action) => {
                 .select('id, is_banned')
                 .ilike('username', username)
                 .eq('email', encEmail)
-                .single();
+                .maybeSingle();
 
             if (error || !data) throw new Error("no account found matching that username and email.");
-            if (data.is_banned) throw new Error("this account has been permanently suspended.");
+            if (data.is_banned === true) throw new Error("this account has been permanently suspended.");
 
             await supabaseClient.from('profiles').update({ password: newHashedPass }).eq('id', data.id);
             guiAlert("password reset successfully. you may now log in.", "success");
@@ -1640,25 +1993,78 @@ window.authAction = async (action) => {
 window.updateProfile = async () => {
     const username = document.getElementById('prof-name').value.trim();
     if (!username || !currentUser) return;
+    if (username.includes('@')) {
+        guiAlert("username cannot contain '@'.", "error");
+        return;
+    }
     try {
         const { data: existing } = await supabaseClient.from('profiles').select('id').ilike('username', username).neq('id', currentUser.id);
         if (existing && existing.length > 0) throw new Error("username is already taken.");
-        await supabaseClient.from('profiles').update({ username }).eq('id', currentUser.id);
+        const { error } = await supabaseClient.from('profiles').update({ username }).eq('id', currentUser.id);
+        if (error) throw error;
         currentUser.username = username;
         saveCustomSession(currentUser);
         renderAuthModal();
-        guiAlert("display name updated.", "Success");
+        guiAlert("display name updated.", "success");
     } catch (e) {
-        guiAlert(e.message, "Error");
+        guiAlert(e.message, "error");
     }
 };
 
-document.getElementById('auth-trigger').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
-document.getElementById('settings-trigger').onclick = () => {
-    updateSeasonalThemeStatus();
-    updatePresetToggleUI();
-    document.getElementById('settings-modal').style.display = 'flex';
+window.updateRecoveryEmail = async () => {
+    if (!currentUser) return;
+    const emailEl = document.getElementById('prof-email');
+    if (!emailEl) return;
+    const rawEmail = emailEl.value.trim().toLowerCase();
+    if (rawEmail && (!rawEmail.includes('@') || !rawEmail.includes('.'))) {
+        guiAlert("please enter a valid email address.", "error");
+        return;
+    }
+    try {
+        const encEmail = rawEmail ? await encryptEmail(rawEmail) : null;
+        const { error } = await supabaseClient.from('profiles').update({ email: encEmail }).eq('id', currentUser.id);
+        if (error) throw error;
+        currentUser.email = rawEmail || null;
+        saveCustomSession(currentUser, false);
+        renderAuthModal();
+        guiAlert(rawEmail ? "recovery email updated." : "recovery email removed.", "success");
+    } catch (e) {
+        guiAlert(e.message, "error");
+    }
 };
+
+window.updateAccountPassword = async () => {
+    if (!currentUser) return;
+    const curInput = document.getElementById('prof-cur-pass');
+    const newInput = document.getElementById('prof-new-pass');
+    const curPass = curInput ? curInput.value : '';
+    const newPass = newInput ? newInput.value : '';
+    if (!curPass || !newPass) {
+        guiAlert("please fill in both password fields.", "error");
+        return;
+    }
+    try {
+        const { data, error } = await supabaseClient.from('profiles').select('password').eq('id', currentUser.id).maybeSingle();
+        if (error || !data) throw new Error("could not verify current password.");
+        const curHash = await hashPassword(curPass);
+        if (data.password !== curHash && data.password !== curPass) {
+            throw new Error("current password is incorrect.");
+        }
+        const newHash = await hashPassword(newPass);
+        const upd = await supabaseClient.from('profiles').update({ password: newHash }).eq('id', currentUser.id);
+        if (upd.error) throw upd.error;
+        showChangePassForm = false;
+        renderAuthModal();
+        guiAlert("password updated successfully.", "success");
+    } catch (e) {
+        guiAlert(e.message, "error");
+    }
+};
+
+const settingsTriggerEl = document.getElementById('settings-trigger');
+if (settingsTriggerEl) {
+    settingsTriggerEl.onclick = () => window.openSettingsModal('appearance');
+}
 
 function highlightMatchHTML(text, query) {
     const str = String(text || '');
@@ -1956,6 +2362,8 @@ window.handleGlobalKeydown = function (e) {
     const isCmdOpen = cmdModal && cmdModal.style.display === 'flex';
     const presetModal = document.getElementById('preset-editor-modal');
     const isPresetOpen = presetModal && presetModal.style.display === 'flex';
+    const settingsModal = document.getElementById('settings-modal');
+    const isSettingsOpen = settingsModal && settingsModal.style.display === 'flex';
 
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key || '').toLowerCase() === 'k') {
         e.preventDefault();
@@ -1973,6 +2381,11 @@ window.handleGlobalKeydown = function (e) {
         if (isPresetOpen) {
             e.preventDefault();
             closePresetEditor();
+            return true;
+        }
+        if (isSettingsOpen) {
+            e.preventDefault();
+            closeSettingsModal();
             return true;
         }
     }
@@ -2693,6 +3106,7 @@ async function loadPersistentWarnings() {
 async function bootApp() {
     initPresetEditorSelectors();
     loadSettingsLocally();
+    updateAuthStatusIndicators();
     await loadNavigation();
     window.addEventListener('hashchange', () => {
         document.body.classList.remove('sidebar-open');
@@ -2701,6 +3115,11 @@ async function bootApp() {
     window.addEventListener('resize', () => {
         requestAnimationFrame(updateNavIndicator);
     }, { passive: true });
+    window.addEventListener('online', () => {
+        if (currentUser && !authVerifiedWithServer) {
+            initAuth();
+        }
+    });
     handleRoute();
     initAuth();
     loadAnnouncementsToasts();
@@ -2745,16 +3164,19 @@ async function bootApp() {
 
     if (!window._globalBanWatcher) {
         window._globalBanWatcher = setInterval(async () => {
-            if (currentUser && currentUser.id) {
-                try {
-                    const { data } = await supabaseClient.from('profiles').select('is_banned').eq('id', currentUser.id).maybeSingle();
-                    if (data && data.is_banned) {
-                        clearCustomSession();
-                        guiAlert("your account has been suspended.", "access denied");
-                    }
-                } catch (e) {}
+            if (!currentUser || !currentUser.id || document.hidden || navigator.onLine === false) return;
+            if (!authVerifiedWithServer) {
+                initAuth();
+                return;
             }
-        }, 4000);
+            try {
+                const { data, error } = await supabaseClient.from('profiles').select('is_banned').eq('id', currentUser.id).maybeSingle();
+                if (!error && data && data.is_banned === true) {
+                    clearCustomSession();
+                    guiAlert("your account has been suspended.", "access denied");
+                }
+            } catch (e) {}
+        }, 10000);
     }
 
     document.addEventListener('click', (e) => {

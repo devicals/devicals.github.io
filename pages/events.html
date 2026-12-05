@@ -1375,8 +1375,12 @@
 
             function triggerParentLogin() {
                 try {
-                    if (window.parent && window.parent.document.getElementById('auth-trigger')) {
-                        window.parent.document.getElementById('auth-trigger').click();
+                    if (window.parent && typeof window.parent.openSettingsModal === 'function') {
+                        window.parent.openSettingsModal('account');
+                        return;
+                    }
+                    if (window.parent && window.parent.document.getElementById('settings-trigger')) {
+                        window.parent.document.getElementById('settings-trigger').click();
                     }
                 } catch (e) {}
             }

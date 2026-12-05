@@ -178,7 +178,6 @@
     var supabaseInstance = null;
     var readyCallbacks = [];
     var isBootComplete = false;
-    var toastTimer = null;
 
     function loadScript(src, isCrossOrigin) {
         return new Promise(function (resolve, reject) {
@@ -287,23 +286,6 @@
         alert(msg);
     }
 
-    function showCopyToast(text) {
-        var toast = document.getElementById('copy-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.id = 'copy-toast';
-            toast.className = 'copy-toast';
-            var mount = document.getElementById('fx-stage') || document.body;
-            mount.appendChild(toast);
-        }
-        toast.textContent = text || 'link copied';
-        toast.classList.add('show');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-            toast.classList.remove('show');
-        }, 1600);
-    }
-
     function authorTag(profile) {
         try {
             if (window.parent && window.parent !== window && window.parent.authorTagHTML) {
@@ -404,7 +386,6 @@
         formPrompt: formPrompt,
         confirmAction: confirmAction,
         alertAction: alertAction,
-        showCopyToast: showCopyToast,
         authorTag: authorTag,
         resolveAuthors: resolveAuthors,
         ready: function (fn) {

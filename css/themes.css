@@ -3330,7 +3330,7 @@
     border-image: var(--flag-v) 1;
 }
 
-[data-flag-theme="1"] :is(.top-bar, .modal-title, .cmd-palette-titlebar, .markdown-body h1, .about-header, .win-titlebar, .admin-tab-bar, .page-header) {
+[data-flag-theme="1"] :is(.top-bar, .modal-title, .settings-modal-head, .settings-tab-bar, .cmd-palette-titlebar, .markdown-body h1, .about-header, .win-titlebar, .admin-tab-bar, .page-header) {
     border-image: var(--flag-h) 1;
 }
 
@@ -3403,6 +3403,12 @@
     .admin-user-card:hover,
     .admin-tab-btn.active,
     .admin-tab-btn:hover,
+    .settings-tab-btn.active,
+    .settings-tab-btn:hover,
+    .settings-mode-btn.is-active,
+    .settings-mode-btn:hover,
+    .settings-user-chip:hover,
+    .settings-account-card,
     .ui-input:focus,
     .cselect-trigger:hover,
     .cselect-trigger.is-open,
@@ -3420,11 +3426,6 @@
     border-image: none !important;
 }
 
-[data-flag-theme="1"] .copy-toast {
-    background: var(--flag-h-bars);
-    color: var(--flag-toast-fg);
-}
-
 [data-flag-theme="1"] .custom-cursor-ring svg path:nth-child(1) { stroke: var(--flag-ring-1); }
 [data-flag-theme="1"] .custom-cursor-ring svg path:nth-child(2) { stroke: var(--flag-ring-2); }
 [data-flag-theme="1"] .custom-cursor-ring svg path:nth-child(3) { stroke: var(--flag-ring-3); }
@@ -3433,7 +3434,7 @@
 [data-flag-theme="1"] input[type="checkbox"]:hover,
 [data-flag-theme="1"] label:hover > input[type="checkbox"],
 [data-flag-theme="1"] input[type="checkbox"]:checked,
-[data-flag-theme="1"] .seasonal-hover-desc-inner,
+[data-flag-theme="1"] .settings-seasonal-box,
 [data-flag-theme="1"] .preset-card.is-active,
 [data-flag-theme="1"] .preset-keybind-btn.is-recording {
     border-image: var(--flag-d) 1;

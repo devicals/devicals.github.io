@@ -686,16 +686,12 @@
 
             function copyLink(id) {
                 const href = document.getElementById(id).href;
-                navigator.clipboard.writeText(href).then(() => {
-                    Devicals.showCopyToast("link copied");
-                });
+                navigator.clipboard.writeText(href).catch(() => {});
             }
 
             function copyTweetText() {
                 if (!rawTweetText) return;
-                navigator.clipboard.writeText(rawTweetText).then(() => {
-                    Devicals.showCopyToast("post text copied");
-                });
+                navigator.clipboard.writeText(rawTweetText).catch(() => {});
             }
 
             function parseUrl(str) {

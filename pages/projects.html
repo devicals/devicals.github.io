@@ -159,7 +159,7 @@
 
             window.copyProjectLink = function (id) {
                 const url = `${window.parent.location.origin}${window.parent.location.pathname}#Content/Projects?id=${id}`;
-                navigator.clipboard.writeText(url).then(() => Devicals.showCopyToast('link copied'));
+                navigator.clipboard.writeText(url).catch(() => {});
             };
 
             async function saveProjectsToDb() {

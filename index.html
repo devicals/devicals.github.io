@@ -16,11 +16,8 @@
                     <div id="nav-tree" class="nav-tree"></div>
 
                     <div class="sidebar-bottom-actions">
-                        <div class="action-btn" id="settings-trigger" title="settings">
-                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-                        </div>
-                        <div class="action-btn" id="auth-trigger" title="user profile">
-                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+                        <div class="action-btn" id="settings-trigger" title="settings &amp; account">
+                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         </div>
                         <div class="action-btn" id="cmd-trigger" title="quick jump (ctrl+k / /)">
                             <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
@@ -53,183 +50,211 @@
 
             <div id="announcement-container"></div>
 
-            <div id="auth-modal" class="modal">
-                <div class="modal-box">
-                    <div class="modal-title">account center</div>
-                    <div id="auth-content"></div>
-                    <button class="modal-close" onclick="document.getElementById('auth-modal').style.display='none'">close</button>
-                </div>
-            </div>
+            <div id="settings-modal" class="modal" onclick="if(event.target===this) closeSettingsModal()">
+                <div class="modal-box settings-modal-box">
+                    <div class="settings-modal-head">
+                        <span class="settings-modal-title">settings</span>
+                        <div class="settings-head-right">
+                            <button type="button" id="settings-user-chip" class="settings-user-chip" onclick="switchSettingsTab('account')"></button>
+                            <button type="button" class="settings-close-x" onclick="closeSettingsModal()" aria-label="close">✕</button>
+                        </div>
+                    </div>
 
-            <div id="settings-modal" class="modal">
-                <div class="modal-box">
-                    <div class="modal-title">settings</div>
-                    <div class="settings-group">
-                        <label>theme options</label>
-                        <button id="toggle-dark-mode" class="ui-btn">toggle dark/light mode</button>
-                        <select id="theme-selector" class="ui-input" data-cselect-preview="theme">
-                            <optgroup label="base">
-                                <option value="primary">classic amber (default)</option>
-                                <option value="obsidian">quasar violet</option>
-                                <option value="phosphor">p31 green phosphor</option>
-                                <option value="redshift">red-shift crimson</option>
-                                <option value="cobalt">cobalt telemetry</option>
-                                <option value="copper">oxidized copper</option>
-                                <option value="sakura">twilight sakura</option>
-                                <option value="monochrome">monochrome crt</option>
-                                <option value="abyss">abyssal teal</option>
-                                <option value="solar">solar ochre</option>
-                            </optgroup>
-                            <optgroup label="pride &amp; custom">
-                                <option value="devicals">devicals theme</option>
-                                <option value="pride">pride rainbow</option>
-                                <option value="progress">progress pride</option>
-                            </optgroup>
-                            <optgroup label="(pride) orientation">
-                                <option value="aro">aromantic</option>
-                                <option value="ace">asexual</option>
-                                <option value="aroace">aroace</option>
-                                <option value="demisexual">demisexual</option>
-                                <option value="demiromantic">demiromantic</option>
-                                <option value="bi">bisexual</option>
-                                <option value="pan">pansexual</option>
-                                <option value="omni">omnisexual</option>
-                                <option value="polysexual">polysexual</option>
-                                <option value="abrosexual">abrosexual</option>
-                                <option value="lesbian">lesbian</option>
-                                <option value="vincian">gay / vincian</option>
-                                <option value="polyam">polyamorous</option>
-                            </optgroup>
-                            <optgroup label="(pride) gender &amp; identity">
-                                <option value="trans">transgender</option>
-                                <option value="nonbinary">non-binary</option>
-                                <option value="genderfluid">genderfluid</option>
-                                <option value="genderqueer">genderqueer</option>
-                                <option value="agender">agender</option>
-                                <option value="intersex">intersex</option>
-                                <option value="librafem">librafeminine</option>
-                                <option value="libramasc">libramasculine</option>
-                                <option value="libranonbinary">libranonbinary</option>
-                                <option value="librafluid">librafluid</option>
-                                <option value="demiboy">demiboy</option>
-                                <option value="demigirl">demigirl</option>
-                                <option value="deminonbinary">deminonbinary</option>
-                                <option value="bigender">bigender</option>
-                                <option value="pangender">pangender</option>
-                                <option value="xenogender">xenogender</option>
-                                <option value="unlabeled">unlabeled</option>
-                            </optgroup>
-                        </select>
-                        <div class="seasonal-hover-wrap">
-                            <label class="ui-checkbox-row" for="seasonal-themes-toggle">
-                                <input type="checkbox" id="seasonal-themes-toggle" checked>
-                                <span>auto-apply seasonal pride themes</span>
-                            </label>
-                            <div class="seasonal-hover-desc">
-                                <div id="seasonal-theme-status" class="seasonal-hover-desc-inner"></div>
+                    <div class="settings-tab-bar" role="tablist">
+                        <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" onclick="switchSettingsTab('appearance')">appearance</button>
+                        <button type="button" class="settings-tab-btn" data-settings-tab="presets" onclick="switchSettingsTab('presets')">presets</button>
+                        <button type="button" class="settings-tab-btn" data-settings-tab="account" onclick="switchSettingsTab('account')">account</button>
+                    </div>
+
+                    <div class="settings-modal-body">
+                        <div id="settings-panel-appearance" class="settings-panel is-active">
+                            <div class="settings-group">
+                                <label>color mode</label>
+                                <div class="settings-mode-toggle">
+                                    <button type="button" id="mode-dark-btn" class="settings-mode-btn" onclick="setDarkMode(true)">dark mode</button>
+                                    <button type="button" id="mode-light-btn" class="settings-mode-btn" onclick="setDarkMode(false)">light mode</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <label>theme</label>
+                                <select id="theme-selector" class="ui-input" data-cselect-preview="theme">
+                                    <optgroup label="base">
+                                        <option value="primary">classic amber (default)</option>
+                                        <option value="obsidian">quasar violet</option>
+                                        <option value="phosphor">p31 green phosphor</option>
+                                        <option value="redshift">red-shift crimson</option>
+                                        <option value="cobalt">cobalt telemetry</option>
+                                        <option value="copper">oxidized copper</option>
+                                        <option value="sakura">twilight sakura</option>
+                                        <option value="monochrome">monochrome crt</option>
+                                        <option value="abyss">abyssal teal</option>
+                                        <option value="solar">solar ochre</option>
+                                    </optgroup>
+                                    <optgroup label="pride &amp; custom">
+                                        <option value="devicals">devicals theme</option>
+                                        <option value="pride">pride rainbow</option>
+                                        <option value="progress">progress pride</option>
+                                    </optgroup>
+                                    <optgroup label="(pride) orientation">
+                                        <option value="aro">aromantic</option>
+                                        <option value="ace">asexual</option>
+                                        <option value="aroace">aroace</option>
+                                        <option value="demisexual">demisexual</option>
+                                        <option value="demiromantic">demiromantic</option>
+                                        <option value="bi">bisexual</option>
+                                        <option value="pan">pansexual</option>
+                                        <option value="omni">omnisexual</option>
+                                        <option value="polysexual">polysexual</option>
+                                        <option value="abrosexual">abrosexual</option>
+                                        <option value="lesbian">lesbian</option>
+                                        <option value="vincian">gay / vincian</option>
+                                        <option value="polyam">polyamorous</option>
+                                    </optgroup>
+                                    <optgroup label="(pride) gender &amp; identity">
+                                        <option value="trans">transgender</option>
+                                        <option value="nonbinary">non-binary</option>
+                                        <option value="genderfluid">genderfluid</option>
+                                        <option value="genderqueer">genderqueer</option>
+                                        <option value="agender">agender</option>
+                                        <option value="intersex">intersex</option>
+                                        <option value="librafem">librafeminine</option>
+                                        <option value="libramasc">libramasculine</option>
+                                        <option value="libranonbinary">libranonbinary</option>
+                                        <option value="librafluid">librafluid</option>
+                                        <option value="demiboy">demiboy</option>
+                                        <option value="demigirl">demigirl</option>
+                                        <option value="deminonbinary">deminonbinary</option>
+                                        <option value="bigender">bigender</option>
+                                        <option value="pangender">pangender</option>
+                                        <option value="xenogender">xenogender</option>
+                                        <option value="unlabeled">unlabeled</option>
+                                    </optgroup>
+                                </select>
+                                <div class="settings-seasonal-box">
+                                    <label class="ui-checkbox-row" for="seasonal-themes-toggle" style="margin-bottom:0;">
+                                        <input type="checkbox" id="seasonal-themes-toggle" checked>
+                                        <span>auto-apply seasonal pride themes</span>
+                                    </label>
+                                    <div id="seasonal-theme-status" class="settings-seasonal-status"></div>
+                                </div>
+                            </div>
+
+                            <div class="settings-grid-2">
+                                <div class="settings-group" style="margin-bottom:0;">
+                                    <label>background</label>
+                                    <select id="bg-effect-selector" class="ui-input" data-cselect-preview="bg">
+                                        <optgroup label="cosmos">
+                                            <option value="particles">cosmos (animated)</option>
+                                            <option value="static">cosmos (static)</option>
+                                            <option value="starfield">deep starfield</option>
+                                            <option value="constellation">orbital nodes</option>
+                                        </optgroup>
+                                        <optgroup label="ambient &amp; retro">
+                                            <option value="aurora">ambient aurora</option>
+                                            <option value="matrix">matrix</option>
+                                            <option value="none">solid (off)</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+
+                                <div class="settings-group" style="margin-bottom:0;">
+                                    <label>screen filter / shader</label>
+                                    <select id="filter-selector" class="ui-input" data-cselect-preview="filter">
+                                        <optgroup label="retro &amp; analog">
+                                            <option value="none">off (clean)</option>
+                                            <option value="scanlines">scanlines</option>
+                                            <option value="phosphor-bloom">phosphor bloom</option>
+                                            <option value="vhs">vhs analog</option>
+                                        </optgroup>
+                                        <optgroup label="color grades">
+                                            <option value="noir">monochrome noir</option>
+                                            <option value="sepia">archival sepia</option>
+                                            <option value="invert">negative invert</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="settings-group" style="margin-top:16px;">
+                                <label>font</label>
+                                <select id="font-selector" class="ui-input" data-cselect-preview="font">
+                                    <optgroup label="site fonts">
+                                        <option value="default">default (noto + brass)</option>
+                                        <option value="Brass Mono">brass mono</option>
+                                        <option value="Brass Mono Code">brass mono code</option>
+                                        <option value="Noto Serif SC">noto serif sc</option>
+                                        <option value="OCR A Becker RUS-LAT">ocr a becker</option>
+                                    </optgroup>
+                                    <optgroup label="system presets">
+                                        <option value="Consolas">consolas</option>
+                                        <option value="Courier New">courier new</option>
+                                        <option value="Fira Code">fira code</option>
+                                        <option value="JetBrains Mono">jetbrains mono</option>
+                                        <option value="Cascadia Code">cascadia code</option>
+                                        <option value="Georgia">georgia</option>
+                                        <option value="Times New Roman">times new roman</option>
+                                        <option value="Verdana">verdana</option>
+                                        <option value="Trebuchet MS">trebuchet ms</option>
+                                        <option value="system-ui">system ui</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <div class="settings-reset-row">
+                                <span>restore default appearance</span>
+                                <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="resetAppearanceToDefaults()">reset defaults</button>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="settings-group">
-                        <label>background</label>
-                        <select id="bg-effect-selector" class="ui-input" data-cselect-preview="bg">
-                            <optgroup label="cosmos">
-                                <option value="particles">cosmos (animated)</option>
-                                <option value="static">cosmos (static)</option>
-                                <option value="starfield">deep starfield</option>
-                                <option value="constellation">orbital nodes</option>
-                            </optgroup>
-                            <optgroup label="ambient &amp; retro">
-                                <option value="aurora">ambient aurora</option>
-                                <option value="matrix">matrix</option>
-                                <option value="none">solid (off)</option>
-                            </optgroup>
-                        </select>
-                    </div>
-
-                    <div class="settings-group">
-                        <label>screen filter / shader</label>
-                        <select id="filter-selector" class="ui-input" data-cselect-preview="filter">
-                            <optgroup label="retro &amp; analog">
-                                <option value="none">off (clean)</option>
-                                <option value="scanlines">scanlines</option>
-                                <option value="phosphor-bloom">phosphor bloom</option>
-                                <option value="vhs">vhs analog</option>
-                            </optgroup>
-                            <optgroup label="color grades">
-                                <option value="noir">monochrome noir</option>
-                                <option value="sepia">archival sepia</option>
-                                <option value="invert">negative invert</option>
-                            </optgroup>
-                        </select>
-                    </div>
-
-                    <div class="settings-group">
-                        <label>font</label>
-                        <select id="font-selector" class="ui-input" data-cselect-preview="font">
-                            <optgroup label="site fonts">
-                                <option value="default">default (noto + brass)</option>
-                                <option value="Brass Mono">brass mono</option>
-                                <option value="Brass Mono Code">brass mono code</option>
-                                <option value="Noto Serif SC">noto serif sc</option>
-                                <option value="OCR A Becker RUS-LAT">ocr a becker</option>
-                            </optgroup>
-                            <optgroup label="system presets">
-                                <option value="Consolas">consolas</option>
-                                <option value="Courier New">courier new</option>
-                                <option value="Fira Code">fira code</option>
-                                <option value="JetBrains Mono">jetbrains mono</option>
-                                <option value="Cascadia Code">cascadia code</option>
-                                <option value="Georgia">georgia</option>
-                                <option value="Times New Roman">times new roman</option>
-                                <option value="Verdana">verdana</option>
-                                <option value="Trebuchet MS">trebuchet ms</option>
-                                <option value="system-ui">system ui</option>
-                            </optgroup>
-                        </select>
-                    </div>
-
-                    <div class="settings-group preset-toggle-group">
-                        <label>preset toggle</label>
-                        <div class="preset-toggle-top">
-                            <label class="ui-checkbox-row" for="preset-toggle-enabled" style="margin-bottom:0;">
-                                <input type="checkbox" id="preset-toggle-enabled" checked>
-                                <span>enable preset toggle</span>
-                            </label>
-                            <button type="button" id="preset-keybind-btn" class="ui-btn ui-btn-sm preset-keybind-btn" title="click to change keybind">key: x</button>
-                        </div>
-                        <div class="preset-cards">
-                            <div class="preset-card" id="preset-card-1">
-                                <div class="preset-card-head">
-                                    <div class="preset-card-title-wrap">
-                                        <span class="preset-card-title">preset 1</span>
-                                        <span class="preset-card-badge" id="preset-badge-1" style="display:none;"></span>
-                                    </div>
-                                    <div class="preset-card-actions">
-                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(1, true)">apply</button>
-                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(1)">edit</button>
+                        <div id="settings-panel-presets" class="settings-panel">
+                            <div class="settings-group" style="margin-bottom:0;">
+                                <label>preset toggle</label>
+                                <div class="preset-toggle-top">
+                                    <label class="ui-checkbox-row" for="preset-toggle-enabled" style="margin-bottom:0;">
+                                        <input type="checkbox" id="preset-toggle-enabled" checked>
+                                        <span>enable preset toggle</span>
+                                    </label>
+                                    <div style="display:flex; gap:6px; align-items:center;">
+                                        <button type="button" id="preset-keybind-btn" class="ui-btn ui-btn-sm preset-keybind-btn" title="click to change keybind">key: x</button>
+                                        <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" title="reset keybind to x" onclick="resetPresetKeybind()">reset</button>
                                     </div>
                                 </div>
-                                <div class="preset-card-meta" id="preset-summary-1"></div>
-                            </div>
-                            <div class="preset-card" id="preset-card-2">
-                                <div class="preset-card-head">
-                                    <div class="preset-card-title-wrap">
-                                        <span class="preset-card-title">preset 2</span>
-                                        <span class="preset-card-badge" id="preset-badge-2" style="display:none;"></span>
+                                <div class="preset-cards">
+                                    <div class="preset-card" id="preset-card-1">
+                                        <div class="preset-card-head">
+                                            <div class="preset-card-title-wrap">
+                                                <span class="preset-card-title">preset 1</span>
+                                                <span class="preset-card-badge" id="preset-badge-1" style="display:none;"></span>
+                                            </div>
+                                            <div class="preset-card-actions">
+                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(1, true)">apply</button>
+                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(1)">edit</button>
+                                            </div>
+                                        </div>
+                                        <div class="preset-card-meta" id="preset-summary-1"></div>
                                     </div>
-                                    <div class="preset-card-actions">
-                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(2, true)">apply</button>
-                                        <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(2)">edit</button>
+                                    <div class="preset-card" id="preset-card-2">
+                                        <div class="preset-card-head">
+                                            <div class="preset-card-title-wrap">
+                                                <span class="preset-card-title">preset 2</span>
+                                                <span class="preset-card-badge" id="preset-badge-2" style="display:none;"></span>
+                                            </div>
+                                            <div class="preset-card-actions">
+                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(2, true)">apply</button>
+                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(2)">edit</button>
+                                            </div>
+                                        </div>
+                                        <div class="preset-card-meta" id="preset-summary-2"></div>
                                     </div>
                                 </div>
-                                <div class="preset-card-meta" id="preset-summary-2"></div>
                             </div>
                         </div>
-                    </div>
 
-                    <button class="modal-close" onclick="closeSettingsModal()">close</button>
+                        <div id="settings-panel-account" class="settings-panel">
+                            <div id="auth-content"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
