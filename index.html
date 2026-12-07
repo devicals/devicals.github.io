@@ -17,20 +17,20 @@
                     <div id="nav-tree" class="nav-tree"></div>
 
                     <div class="sidebar-bottom-actions">
-                        <div class="action-btn" id="settings-trigger" title="settings &amp; account">
+                        <button type="button" class="action-btn" id="settings-trigger" title="settings &amp; account" aria-label="settings and account">
                             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                        </div>
-                        <div class="action-btn" id="cmd-trigger" title="quick jump (ctrl+k / /)">
+                        </button>
+                        <button type="button" class="action-btn" id="cmd-trigger" title="quick jump (ctrl+k / /)" aria-label="quick jump">
                             <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
-                        </div>
+                        </button>
                         <div class="sidebar-actions-spacer"></div>
-                        <div class="action-btn owner-only-btn" id="inbox-trigger" title="inbox" onclick="window.location.hash='inbox'">
+                        <button type="button" class="action-btn owner-only-btn" id="inbox-trigger" title="inbox" aria-label="inbox" onclick="window.location.hash='inbox'">
                             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="5" width="18" height="14"></rect><polyline points="3 7 12 13 21 7"></polyline></svg>
                             <span class="inbox-badge" id="inbox-badge" aria-hidden="true"></span>
-                        </div>
-                        <div class="action-btn admin-only-btn" id="admin-trigger" title="admin dashboard" onclick="window.location.hash='admin'">
+                        </button>
+                        <button type="button" class="action-btn admin-only-btn" id="admin-trigger" title="admin dashboard" aria-label="admin dashboard" onclick="window.location.hash='admin'">
                             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"></path></svg>
-                        </div>
+                        </button>
                     </div>
                 </div>
 
@@ -271,7 +271,7 @@
                                                 <span class="preset-card-badge" id="preset-badge-1" style="display:none;"></span>
                                             </div>
                                             <div class="preset-card-actions">
-                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(1, true)">apply</button>
+                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(1)">apply</button>
                                                 <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(1)">edit</button>
                                             </div>
                                         </div>
@@ -284,7 +284,7 @@
                                                 <span class="preset-card-badge" id="preset-badge-2" style="display:none;"></span>
                                             </div>
                                             <div class="preset-card-actions">
-                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(2, true)">apply</button>
+                                                <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="applyPresetByNumber(2)">apply</button>
                                                 <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="openPresetEditor(2)">edit</button>
                                             </div>
                                         </div>
@@ -366,70 +366,49 @@
                 </div>
             </div>
 
-            <div id="gui-modal" class="modal">
+            <div id="gui-modal" class="modal" onclick="if(event.target===this) closeGuiModal()">
                 <div class="modal-box">
                     <div class="modal-title" id="gui-title">notification</div>
                     <div id="gui-msg" class="gui-msg-box"></div>
-                    <button class="ui-btn" onclick="closeGuiModal()">ok</button>
+                    <button type="button" class="ui-btn" onclick="closeGuiModal()">ok</button>
                 </div>
             </div>
 
-            <div id="gui-confirm-modal" class="modal">
+            <div id="gui-confirm-modal" class="modal" onclick="if(event.target===this) closeGuiConfirmModal()">
                 <div class="modal-box">
                     <div class="modal-title" id="gui-confirm-title">confirm action</div>
                     <div id="gui-confirm-msg" style="font-size:12px; margin-bottom:16px;"></div>
                     <div style="display:flex; gap:8px;">
-                        <button class="ui-btn" id="gui-confirm-yes">yes</button>
-                        <button class="ui-btn" id="gui-confirm-no" onclick="closeGuiConfirmModal()">cancel</button>
+                        <button type="button" class="ui-btn" id="gui-confirm-yes">yes</button>
+                        <button type="button" class="ui-btn" id="gui-confirm-no" onclick="closeGuiConfirmModal()">cancel</button>
                     </div>
                 </div>
             </div>
 
-            <div id="gui-prompt-modal" class="modal">
+            <div id="gui-prompt-modal" class="modal" onclick="if(event.target===this) closeGuiPromptModal()">
                 <div class="modal-box">
                     <div class="modal-title" id="gui-prompt-title">input required</div>
                     <div id="gui-prompt-msg" style="font-size:12px; margin-bottom:10px;"></div>
                     <input type="text" id="gui-prompt-input" class="ui-input">
                     <div style="display:flex; gap:8px;">
-                        <button class="ui-btn" id="gui-prompt-ok">ok</button>
-                        <button class="ui-btn" onclick="closeGuiPromptModal()">cancel</button>
+                        <button type="button" class="ui-btn" id="gui-prompt-ok">ok</button>
+                        <button type="button" class="ui-btn" onclick="closeGuiPromptModal()">cancel</button>
                     </div>
                 </div>
             </div>
 
-            <div id="gui-form-modal" class="modal">
+            <div id="gui-form-modal" class="modal" onclick="if(event.target===this) closeGuiFormModal()">
                 <div class="modal-box">
                     <div class="modal-title" id="gui-form-title">input required</div>
                     <div id="gui-form-fields"></div>
                     <div style="display:flex; gap:8px;">
-                        <button class="ui-btn" id="gui-form-ok">save</button>
-                        <button class="ui-btn" onclick="closeGuiFormModal()">cancel</button>
+                        <button type="button" class="ui-btn" id="gui-form-ok">save</button>
+                        <button type="button" class="ui-btn" onclick="closeGuiFormModal()">cancel</button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="fx-overlay" id="fx-overlay" aria-hidden="true"></div>
-        <svg width="0" height="0" style="position:fixed; pointer-events:none;" aria-hidden="true">
-            <defs>
-                <filter id="fx-pixelate" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-                    <feConvolveMatrix in="SourceGraphic" order="2" targetX="0" targetY="0" kernelMatrix="0.25 0.25 0.25 0.25" edgeMode="duplicate" result="avg"/>
-                    <feFlood x="0" y="0" width="1" height="1" flood-color="#ffffff" flood-opacity="1" result="dot"/>
-                    <feComposite in="dot" in2="dot" operator="over" x="0" y="0" width="2" height="2" result="cell"/>
-                    <feTile in="cell" result="grid"/>
-                    <feComposite in="avg" in2="grid" operator="in" result="p00"/>
-                    <feOffset in="p00" dx="1" dy="0" result="p10"/>
-                    <feOffset in="p00" dx="0" dy="1" result="p01"/>
-                    <feOffset in="p00" dx="1" dy="1" result="p11"/>
-                    <feMerge>
-                        <feMergeNode in="p00"/>
-                        <feMergeNode in="p10"/>
-                        <feMergeNode in="p01"/>
-                        <feMergeNode in="p11"/>
-                    </feMerge>
-                </filter>
-            </defs>
-        </svg>
         <div class="fx-overlay" id="fx-overlay" aria-hidden="true"></div>
         <a href="https://devicals-tarpit.3rr0r-d3v.workers.dev/archive/root" class="crawler-honeypot" aria-hidden="true" tabindex="-1" rel="nofollow noopener">directory archive index</a>
     </body>

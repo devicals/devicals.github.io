@@ -1,4 +1,5 @@
 bucket/
 .vscode/
 debug.py
+debug.json
 log.txt

@@ -16,15 +16,15 @@
     <body class="page-body">
         <div class="markdown-body page-shell">
             <h1 style="margin-bottom:40px;">code translator</h1>
-            
+
             <h2>custom ciphers - by me :&rpar;</h2>
-            
+
             <div style="margin-bottom: 40px;">
                 <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">pointa (doesnt support numbers, alphabet only and case insensitive dont even ask for anything else)</h3>
                 <textarea id="ptr-in" class="ui-input" rows="3" placeholder="text to encode or pointer sequence..."></textarea>
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execPointer('encode')">encode</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execPointer('decode')">decode</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execPointer('encode')">encode</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execPointer('decode')">decode</button>
                 </div>
                 <div style="color:var(--destructive); font-size:11px;" id="ptr-warn"></div>
                 <textarea id="ptr-out" class="ui-input" rows="3" readonly></textarea>
@@ -34,8 +34,8 @@
                 <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">bracket (alphabet only too cuz it just is)</h3>
                 <textarea id="brk-in" class="ui-input" rows="3" placeholder="Text or bracket pairs..."></textarea>
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execBracket('encode')">encode</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execBracket('decode')">decode</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execBracket('encode')">encode</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execBracket('decode')">decode</button>
                 </div>
                 <div style="color:var(--destructive); font-size:11px;" id="brk-warn"></div>
                 <textarea id="brk-out" class="ui-input" rows="3" readonly></textarea>
@@ -45,8 +45,8 @@
                 <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">river (this one can do a little numbers or math ig)</h3>
                 <textarea id="uni-in" class="ui-input" rows="3" placeholder="Words, numbers, and basic math..."></textarea>
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execUnified('encode')">encode Stream</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execUnified('decode')">decode Stream</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execUnified('encode')">encode Stream</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execUnified('decode')">decode Stream</button>
                 </div>
                 <div style="color:var(--destructive); font-size:11px;" id="uni-warn"></div>
                 <textarea id="uni-out" class="ui-input" rows="3" readonly></textarea>
@@ -60,7 +60,7 @@
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
                     <input type="number" id="base-from" class="ui-input" style="width:120px; margin:0;" value="10" min="2" max="62" placeholder="From Base">
                     <input type="number" id="base-to" class="ui-input" style="width:120px; margin:0;" value="16" min="2" max="62" placeholder="To Base">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execBaseConvert()">convert</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execBaseConvert()">convert</button>
                 </div>
                 <div style="color:var(--destructive); font-size:11px;" id="base-warn"></div>
                 <textarea id="base-out" class="ui-input" rows="2" readonly></textarea>
@@ -76,29 +76,29 @@
                         <option value="oct">oct</option>
                         <option value="base64">base64</option>
                     </select>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execAscii('encode')">encode</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="execAscii('decode')">decode</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execAscii('encode')">encode</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execAscii('decode')">decode</button>
                 </div>
                 <div style="color:var(--destructive); font-size:11px;" id="ascii-warn"></div>
                 <textarea id="ascii-out" class="ui-input" rows="2" readonly></textarea>
             </div>
-            
-            <h2>gen & identify</h2>
+
+            <h2>gen &amp; identify</h2>
 
             <div style="margin-bottom: 40px;">
                 <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">identifiers</h3>
-                <button class="ui-btn" style="width:auto; margin-bottom:10px;" onclick="genUUID()">gen uuid v4</button>
+                <button type="button" class="ui-btn" style="width:auto; margin-bottom:10px;" onclick="genUUID()">gen uuid v4</button>
                 <input type="text" id="gen-uuid" class="ui-input" readonly>
             </div>
-            
+
             <div style="margin-bottom: 40px;">
                 <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">secret maker</h3>
                 <div style="font-size:11px; margin-bottom:8px; color:var(--fg-muted);">length: <span id="len-disp">16</span></div>
-                <input type="range" id="gen-len" min="8" max="128" value="16" oninput="document.getElementById('len-disp').textContent=this.value" style="margin-bottom:16px; width:100%; accent-color:var(--accent);">
+                <input type="range" id="gen-len" min="8" max="128" value="16" style="margin-bottom:16px; width:100%; accent-color:var(--accent);">
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="genPassword()">gen password</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="genKey('hex')">gen hex key</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="genKey('base64')">gen b64 key</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="genPassword()">gen password</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="genKey('hex')">gen hex key</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="genKey('base64')">gen b64 key</button>
                 </div>
                 <input type="text" id="gen-out" class="ui-input" readonly>
             </div>
@@ -107,46 +107,66 @@
         <script>
             function setWarn(id, msg) { document.getElementById(id).textContent = msg; }
 
+            function updateGenLenSlider() {
+                const slider = document.getElementById('gen-len');
+                const disp = document.getElementById('len-disp');
+                if (!slider) return;
+                const min = Number(slider.min) || 8;
+                const max = Number(slider.max) || 128;
+                const val = Number(slider.value) || 16;
+                const pct = ((val - min) / (max - min)) * 100;
+                slider.style.setProperty('--range-pct', pct + '%');
+                if (disp) disp.textContent = String(val);
+            }
+
+            const genLenEl = document.getElementById('gen-len');
+            if (genLenEl) {
+                genLenEl.addEventListener('input', updateGenLenSlider);
+                updateGenLenSlider();
+            }
+
             function execPointer(dir) {
                 setWarn('ptr-warn', '');
                 const input = document.getElementById('ptr-in').value;
-                let out = "";
+                let out = '';
                 try {
                     if (dir === 'encode') {
-                        let text = input.toUpperCase().replace(/\.\s+|\./g, '\n\n').replace(/[ \t]+/g, '\n');
+                        const text = input.toUpperCase().replace(/\.\s+|\./g, '\n\n').replace(/[ \t]+/g, '\n');
                         let ptr = 0;
-                        for(let i=0; i<text.length; i++) {
-                            let c = text[i];
+                        for (let i = 0; i < text.length; i++) {
+                            const c = text[i];
                             if (c === '\n') { out += '\n'; ptr = 0; continue; }
-                            let target = c.charCodeAt(0) - 65;
-                            if (target < 0 || target > 25) continue; 
-                            if (out.length > 0 && out[out.length-1] !== '\n' && out[out.length-1] !== ' ') out += ' ';
-                            
+                            const target = c.charCodeAt(0) - 65;
+                            if (target < 0 || target > 25) continue;
+                            if (out.length > 0 && out[out.length - 1] !== '\n' && out[out.length - 1] !== ' ') out += ' ';
+
                             if (target === ptr) out += '><';
                             else {
-                                let right = (target - ptr + 26) % 26;
-                                let left = (ptr - target + 26) % 26;
+                                const right = (target - ptr + 26) % 26;
+                                const left = (ptr - target + 26) % 26;
                                 if (right <= left) out += '>'.repeat(right);
                                 else out += '<'.repeat(left);
                                 ptr = target;
                             }
                         }
                     } else {
-                        let sentences = input.split('\n\n');
+                        const sentences = input.split('\n\n');
                         let ptr = 0;
-                        for(let s=0; s<sentences.length; s++) {
-                            if(s > 0) { out += ". "; ptr = 0; }
-                            let words = sentences[s].split('\n');
-                            for(let w=0; w<words.length; w++) {
-                                if(w > 0) { out += " "; ptr = 0; }
-                                let letters = words[w].split(' ');
-                                for(let l of letters) {
-                                    l = l.trim(); if(!l) continue;
-                                    if(l === '><') out += String.fromCharCode(65 + ptr);
+                        for (let s = 0; s < sentences.length; s++) {
+                            if (s > 0) { out += '. '; ptr = 0; }
+                            const words = sentences[s].split('\n');
+                            for (let w = 0; w < words.length; w++) {
+                                if (w > 0) { out += ' '; ptr = 0; }
+                                const letters = words[w].split(' ');
+                                for (let l of letters) {
+                                    l = l.trim();
+                                    if (!l) continue;
+                                    if (l === '><') out += String.fromCharCode(65 + ptr);
                                     else {
-                                        let right = (l.match(/>/g) || []).length, left = (l.match(/</g) || []).length;
-                                        if(right > 0 && left === 0) ptr = (ptr + right) % 26;
-                                        else if(left > 0 && right === 0) ptr = (ptr - left + 260) % 26;
+                                        const right = (l.match(/>/g) || []).length;
+                                        const left = (l.match(/</g) || []).length;
+                                        if (right > 0 && left === 0) ptr = (ptr + right) % 26;
+                                        else if (left > 0 && right === 0) ptr = ((ptr - left) % 26 + 26) % 26;
                                         out += String.fromCharCode(65 + ptr);
                                     }
                                 }
@@ -154,7 +174,7 @@
                         }
                     }
                     document.getElementById('ptr-out').value = out;
-                } catch(e) { setWarn('ptr-warn', "Error: " + e); }
+                } catch (e) { setWarn('ptr-warn', 'Error: ' + (e.message || e)); }
             }
 
             const BRACKET_MAP = {
@@ -162,146 +182,201 @@
                 'K':'{(', 'L':'{)', 'M':'{[', 'N':'{]', 'O':'{}', 'P':')(', 'Q':'))', 'R':')[', 'S':')]', 'T':'){',
                 'U':')}', 'V':'](', 'W':'])', 'X':'][', 'Y':']{', 'Z':']}'
             };
-            const REV_BRACKET_MAP = Object.fromEntries(Object.entries(BRACKET_MAP).map(([k,v])=>[v,k]));
+            const REV_BRACKET_MAP = Object.fromEntries(Object.entries(BRACKET_MAP).map(([k, v]) => [v, k]));
 
             function execBracket(dir) {
                 setWarn('brk-warn', '');
                 const input = document.getElementById('brk-in').value;
                 try {
-                    document.getElementById('brk-out').value = dir === 'encode' 
+                    document.getElementById('brk-out').value = dir === 'encode'
                         ? input.toUpperCase().replace(/[A-Z]/g, c => BRACKET_MAP[c])
                         : input.replace(/\(\)|\(\[|\(\]|\(\{|\(\}|\[\(|\[\)|\[\]|\[\{|\[\}|\{\(|\{\)|\{\[|\{\]|\{\}|\)\(|\)\)|\)\[|\)\]|\)\{|\)\}|\]\(|\]\)|\]\[|\]\{|\]\}/g, match => REV_BRACKET_MAP[match]);
-                } catch(e) { setWarn('brk-warn', "Processing error."); }
+                } catch (e) { setWarn('brk-warn', 'Processing error.'); }
             }
 
             const UNI_OPS = {'+':'(^.)', '-':'(.^)', '/':'(^-)', '*':'(-^)', '^':'(&^)', '%':'(^&)'};
-            const UNI_REV_OPS = Object.fromEntries(Object.entries(UNI_OPS).map(([k,v])=>[v,k]));
-            
+            const UNI_REV_OPS = Object.fromEntries(Object.entries(UNI_OPS).map(([k, v]) => [v, k]));
+            const UNI_GROUPS = { '....': 0, '...': 1, '..': 2, '.': 3, "'": 4 };
+            const UNI_COLS = [',', ':', ';', '-', '=', '+'];
+
             function execUnified(dir) {
                 setWarn('uni-warn', '');
                 const input = document.getElementById('uni-in').value.trim();
-                let out = "";
+                let out = '';
                 try {
                     if (!input) return;
                     if (dir === 'encode') {
-                        let tokens = input.match(/\d+|[\+\-\/\*\^\%]|[A-Za-z]+/g) || [];
-                        for (let t of tokens) {
+                        const tokens = input.match(/\d+|[\+\-\/\*\^\%]|[A-Za-z]+/g) || [];
+                        for (const t of tokens) {
                             if (/^\d+$/.test(t)) {
-                                let numStr = "";
-                                for(let char of t) {
-                                    let d = parseInt(char);
-                                    if(d===0) numStr+='{}';
-                                    else if(d<=5) numStr+= '{' + '.'.repeat(d) + '}';
-                                    else numStr+= '{' + '.'.repeat(10-d) + ',}';
+                                let numStr = '';
+                                for (const char of t) {
+                                    const d = parseInt(char, 10);
+                                    if (d === 0) numStr += '{}';
+                                    else if (d <= 5) numStr += '{' + '.'.repeat(d) + '}';
+                                    else numStr += '{' + '.'.repeat(10 - d) + ',}';
                                 }
                                 out += `(${numStr})`;
                             } else if (/^[\+\-\/\*\^\%]$/.test(t)) {
                                 out += UNI_OPS[t];
                             } else {
-                                for(let char of t.toUpperCase()) {
-                                    let code = char.charCodeAt(0) - 65; 
-                                    let groupStr = ["....", "...", "..", ".", "'"][Math.floor(code / 6)];
-                                    let colStr = [",", ":", ";", "-", "=", "+"][code % 6];
+                                for (const char of t.toUpperCase()) {
+                                    const code = char.charCodeAt(0) - 65;
+                                    if (code < 0 || code > 25) continue;
+                                    const groupStr = ['....', '...', '..', '.', "'"][Math.floor(code / 6)];
+                                    const colStr = UNI_COLS[code % 6];
                                     out += groupStr + colStr;
                                 }
                             }
                         }
                         out = `[${out}]`;
                     } else {
-                        let str = input.slice(1, -1);
-                        let i = 0, lastType = null;
-                        while(i < str.length) {
-                            if(str[i] === '(') {
-                                let chunk6 = str.substr(i, 4); 
-                                if(UNI_REV_OPS[chunk6]) { out += " " + UNI_REV_OPS[chunk6] + " "; i += 4; lastType = 'op'; } 
-                                else {
-                                    let end = str.indexOf(')', i);
-                                    let numBody = str.substring(i+1, end);
-                                    let match, numStr = "";
-                                    let digitRegex = /\{([.,]*)\}/g;
-                                    while((match = digitRegex.exec(numBody)) !== null) {
-                                        let dots = match[1];
-                                        if(dots === "") numStr += "0";
-                                        else if(dots.endsWith(',')) numStr += (10 - (dots.length - 1)).toString();
+                        const str = (input.startsWith('[') && input.endsWith(']')) ? input.slice(1, -1) : input;
+                        let i = 0;
+                        let lastType = null;
+                        while (i < str.length) {
+                            if (/\s/.test(str[i])) {
+                                i++;
+                                continue;
+                            }
+                            if (str[i] === '(') {
+                                const chunk4 = str.substring(i, i + 4);
+                                if (UNI_REV_OPS[chunk4]) {
+                                    out += ' ' + UNI_REV_OPS[chunk4] + ' ';
+                                    i += 4;
+                                    lastType = 'op';
+                                } else {
+                                    const end = str.indexOf(')', i);
+                                    if (end === -1) throw new Error("Missing closing ')' in stream.");
+                                    const numBody = str.substring(i + 1, end);
+                                    let match;
+                                    let numStr = '';
+                                    const digitRegex = /\{([.,]*)\}/g;
+                                    while ((match = digitRegex.exec(numBody)) !== null) {
+                                        const dots = match[1];
+                                        if (dots === '') numStr += '0';
+                                        else if (dots.endsWith(',')) numStr += (10 - (dots.length - 1)).toString();
                                         else numStr += dots.length.toString();
                                     }
-                                    if (lastType === 'word' || lastType === 'num') out += " ";
-                                    out += numStr; lastType = 'num'; i = end + 1;
+                                    if (!numStr) throw new Error('Invalid number group in stream.');
+                                    if (lastType === 'word' || lastType === 'num') out += ' ';
+                                    out += numStr;
+                                    lastType = 'num';
+                                    i = end + 1;
                                 }
                             } else {
-                                let groupPrefix = "";
-                                while(i < str.length && (str[i] === '.' || str[i] === "'")) { groupPrefix += str[i]; i++; }
-                                let groupIdx = {"....":0, "...":1, "..":2, ".":3, "'":4}[groupPrefix];
-                                let colIdx = [",", ":", ";", "-", "=", "+"].indexOf(str[i]); i++;
-                                if (lastType !== 'word' && lastType !== null && lastType !== 'op') out += " ";
-                                out += String.fromCharCode(65 + groupIdx * 6 + colIdx).toLowerCase();
+                                let groupPrefix = '';
+                                while (i < str.length && (str[i] === '.' || str[i] === "'")) {
+                                    groupPrefix += str[i];
+                                    i++;
+                                }
+                                if (i >= str.length) throw new Error('Unexpected end of river stream.');
+                                const groupIdx = UNI_GROUPS[groupPrefix];
+                                const colIdx = UNI_COLS.indexOf(str[i]);
+                                if (groupIdx === undefined || colIdx === -1) {
+                                    throw new Error(`Invalid river token near position ${i}.`);
+                                }
+                                i++;
+                                const charCode = groupIdx * 6 + colIdx;
+                                if (charCode < 0 || charCode > 25) throw new Error('Character out of range in stream.');
+                                if (lastType !== 'word' && lastType !== null && lastType !== 'op') out += ' ';
+                                out += String.fromCharCode(65 + charCode).toLowerCase();
                                 lastType = 'word';
                             }
                         }
                     }
                     document.getElementById('uni-out').value = out.trim();
-                } catch(e) { setWarn('uni-warn', "Error: " + e); }
+                } catch (e) { setWarn('uni-warn', 'Error: ' + (e.message || e)); }
             }
 
-            const BASE_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            const BASE_CHARSET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
             function execBaseConvert() {
                 setWarn('base-warn', '');
                 let val = document.getElementById('base-in').value.trim();
-                let fromB = parseInt(document.getElementById('base-from').value);
-                let toB = parseInt(document.getElementById('base-to').value);
+                const fromB = parseInt(document.getElementById('base-from').value, 10);
+                const toB = parseInt(document.getElementById('base-to').value, 10);
                 try {
                     if (!val) return;
+                    if (isNaN(fromB) || isNaN(toB) || fromB < 2 || fromB > 62 || toB < 2 || toB > 62) {
+                        throw new Error('Bases must be between 2 and 62.');
+                    }
                     if (fromB <= 36) val = val.toUpperCase();
-                    let num = 0n, bFrom = BigInt(fromB), bTo = BigInt(toB);
-                    for(let i=0; i<val.length; i++) {
-                        let idx = BASE_CHARSET.indexOf(val[i]);
+                    let num = 0n;
+                    const bFrom = BigInt(fromB);
+                    const bTo = BigInt(toB);
+                    for (let i = 0; i < val.length; i++) {
+                        const idx = BASE_CHARSET.indexOf(val[i]);
+                        if (idx === -1 || idx >= fromB) {
+                            throw new Error(`Invalid character "${val[i]}" for base ${fromB}.`);
+                        }
                         num = num * bFrom + BigInt(idx);
                     }
                     if (num === 0n) { document.getElementById('base-out').value = BASE_CHARSET[0]; return; }
-                    let res = "";
-                    while(num > 0n) { res = BASE_CHARSET[Number(num % bTo)] + res; num /= bTo; }
+                    let res = '';
+                    while (num > 0n) { res = BASE_CHARSET[Number(num % bTo)] + res; num /= bTo; }
                     document.getElementById('base-out').value = res;
-                } catch (e) { setWarn('base-warn', e); }
+                } catch (e) { setWarn('base-warn', e.message || String(e)); }
+            }
+
+            function bytesToBase64(bytes) {
+                let bin = '';
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin);
+            }
+
+            function base64ToBytes(b64) {
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return bytes;
             }
 
             function execAscii(dir) {
                 setWarn('ascii-warn', '');
-                let inText = document.getElementById('ascii-in').value;
-                let format = document.getElementById('ascii-format').value;
+                const inText = document.getElementById('ascii-in').value;
+                const format = document.getElementById('ascii-format').value;
                 try {
                     if (!inText) return;
-                    let outText = "";
+                    let outText = '';
                     if (dir === 'encode') {
-                        if (format === 'base64') outText = btoa(unescape(encodeURIComponent(inText)));
-                        else outText = Array.from(new TextEncoder().encode(inText)).map(c => format === 'hex' ? c.toString(16).padStart(2,'0') : (format === 'oct' ? c.toString(8).padStart(3,'0') : c.toString(2).padStart(8,'0'))).join(' ');
+                        const bytes = new TextEncoder().encode(inText);
+                        if (format === 'base64') outText = bytesToBase64(bytes);
+                        else outText = Array.from(bytes).map(c => format === 'hex' ? c.toString(16).padStart(2, '0') : (format === 'oct' ? c.toString(8).padStart(3, '0') : c.toString(2).padStart(8, '0'))).join(' ');
                     } else {
-                        if (format === 'base64') outText = decodeURIComponent(escape(atob(inText)));
+                        if (format === 'base64') outText = new TextDecoder().decode(base64ToBytes(inText.trim()));
                         else {
-                            let parts = inText.trim().split(/\s+/);
-                            let bytes = new Uint8Array(parts.length);
-                            let base = format === 'hex' ? 16 : (format === 'oct' ? 8 : 2);
-                            for(let i=0; i<parts.length; i++) bytes[i] = parseInt(parts[i], base);
+                            const parts = inText.trim().split(/\s+/);
+                            const bytes = new Uint8Array(parts.length);
+                            const base = format === 'hex' ? 16 : (format === 'oct' ? 8 : 2);
+                            for (let i = 0; i < parts.length; i++) {
+                                const parsed = parseInt(parts[i], base);
+                                if (isNaN(parsed) || parsed < 0 || parsed > 255) throw new Error('Invalid byte value.');
+                                bytes[i] = parsed;
+                            }
                             outText = new TextDecoder().decode(bytes);
                         }
                     }
                     document.getElementById('ascii-out').value = outText;
-                } catch(e) { setWarn('ascii-warn', "Invalid input for format."); }
+                } catch (e) { setWarn('ascii-warn', 'Invalid input for format.'); }
             }
 
             function genUUID() { document.getElementById('gen-uuid').value = crypto.randomUUID(); }
             function genPassword() {
-                let len = parseInt(document.getElementById('gen-len').value);
-                let charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+~`|}{[]:;?><,./-=";
-                let arr = new Uint32Array(len), result = "";
+                const len = parseInt(document.getElementById('gen-len').value, 10);
+                const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+~`|}{[]:;?><,./-=';
+                const arr = new Uint32Array(len);
+                let result = '';
                 crypto.getRandomValues(arr);
                 for (let i = 0; i < len; i++) result += charset[arr[i] % charset.length];
                 document.getElementById('gen-out').value = result;
             }
             function genKey(format) {
-                let lenBytes = parseInt(document.getElementById('gen-len').value);
-                let arr = new Uint8Array(lenBytes);
+                const lenBytes = parseInt(document.getElementById('gen-len').value, 10);
+                const arr = new Uint8Array(lenBytes);
                 crypto.getRandomValues(arr);
-                document.getElementById('gen-out').value = format === 'hex' ? Array.from(arr).map(b => b.toString(16).padStart(2,'0')).join('') : btoa(String.fromCharCode.apply(null, arr));
+                document.getElementById('gen-out').value = format === 'hex'
+                    ? Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('')
+                    : bytesToBase64(arr);
             }
         </script>
     </body>

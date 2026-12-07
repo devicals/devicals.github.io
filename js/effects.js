@@ -46,6 +46,9 @@
     }
 
     function hexToRgba(hex, alpha) {
+        if (window.DevicalsTheme && window.DevicalsTheme.hexToRgba) {
+            return window.DevicalsTheme.hexToRgba(hex, alpha);
+        }
         var c = (hex || '#ffffff').replace('#', '');
         if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
         var r = parseInt(c.substring(0, 2), 16) || 255;

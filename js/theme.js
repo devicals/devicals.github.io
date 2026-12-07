@@ -14,6 +14,15 @@
         'obsidian', 'phosphor', 'redshift', 'cobalt', 'copper', 'sakura', 'monochrome', 'abyss', 'solar'
     ].concat(HOLIDAY_THEMES);
 
+    var VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
+    var VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
+    var VALID_EFFECTS = [
+        'none', 'auto',
+        'stardust', 'shooting-stars', 'embers', 'rain', 'sakura-petals',
+        'pride-sparkles', 'pride-confetti',
+        'snow', 'christmas', 'halloween', 'easter', 'newyears'
+    ];
+
     var THEME_SWATCHES = {
         'primary': 'linear-gradient(90deg, #16151c 0% 35%, #e2a94b 35% 75%, #cf6f5e 75% 100%)',
         'obsidian': 'linear-gradient(90deg, #13131d 0% 35%, #9277f5 35% 75%, #e07a9a 75% 100%)',
@@ -197,13 +206,6 @@
         'devicals-light': { bg: '#f2edf8', oxy: '#4b6fa8', oxyBright: '#7e22ce', rust: '#b53f74', amber: '#a855f7', hot: '#3b155e', dark: '#cec1e0', starWarm: '#c43b74', starCool: '#1d6fa3', starWhite: '#7e22ce', isLight: 1.0, spectrumMode: 0.0 }
     };
 
-    var VALID_EFFECTS = [
-        'none', 'auto',
-        'stardust', 'shooting-stars', 'embers', 'rain', 'sakura-petals',
-        'pride-sparkles', 'pride-confetti',
-        'snow', 'christmas', 'halloween', 'easter', 'newyears'
-    ];
-
     var EFFECT_SWATCHES = {
         'none': 'linear-gradient(135deg, #1a1a20 0% 50%, #353540 50% 100%)',
         'auto': 'linear-gradient(135deg, #25566b 0%, #e2a94b 50%, #c078ff 100%)',
@@ -242,6 +244,15 @@
     };
 
     var SEASONAL_MONTH_SHORT = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+    function hexToRgba(hex, alpha) {
+        var c = (hex || '#ffffff').replace('#', '');
+        if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+        var r = parseInt(c.substring(0, 2), 16);
+        var g = parseInt(c.substring(2, 4), 16);
+        var b = parseInt(c.substring(4, 6), 16);
+        return 'rgba(' + (isNaN(r) ? 255 : r) + ',' + (isNaN(g) ? 255 : g) + ',' + (isNaN(b) ? 255 : b) + ',' + alpha + ')';
+    }
 
     function isFlagTheme(themeName) {
         var clean = (themeName || '').replace(/-light$/, '');
@@ -575,18 +586,38 @@
         return PRIDE_FLAG_COLORS[clean] || PRIDE_FLAG_COLORS['pride'];
     }
 
+    function cacheEffectiveTheme(effective) {
+        try {
+            var d = new Date();
+            localStorage.setItem('devicals-cached-theme', JSON.stringify({
+                date: d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(),
+                theme: effective,
+                isFlag: isFlagTheme(effective)
+            }));
+        } catch (e) {}
+    }
+
     function sync() {
+        var effective = null;
+        var fontVal = null;
         if (window.self !== window.top) {
             try {
-                var parentTheme = window.parent && window.parent.document.documentElement.getAttribute('data-theme');
-                if (parentTheme) {
-                    applyDomAttributes(parentTheme);
-                    return parentTheme;
+                var pDoc = window.parent && window.parent.document.documentElement;
+                if (pDoc) {
+                    effective = pDoc.getAttribute('data-theme');
+                    fontVal = pDoc.getAttribute('data-font');
                 }
             } catch (e) {}
         }
-        var effective = getEffectiveDataTheme();
+        if (!effective) {
+            effective = getEffectiveDataTheme();
+            cacheEffectiveTheme(effective);
+        }
         applyDomAttributes(effective);
+        applyFont(fontVal || localStorage.getItem('site-font') || 'default');
+        if (window.self === window.top) {
+            applyFilter(localStorage.getItem('screen-filter') || 'none');
+        }
         return effective;
     }
 
@@ -709,33 +740,20 @@
         return EFFECT_SWATCHES[effectName] || EFFECT_SWATCHES['auto'];
     }
 
-    var origSync = sync;
-    sync = function () {
-        var res = origSync();
-        var fontVal = null;
-        if (window.self !== window.top) {
-            try {
-                fontVal = window.parent && window.parent.document.documentElement.getAttribute('data-font');
-            } catch (e) {}
-        }
-        applyFont(fontVal || localStorage.getItem('site-font') || 'default');
-        if (window.self === window.top) {
-            applyFilter(localStorage.getItem('screen-filter') || 'none');
-        }
-        return res;
-    };
-
     window.DevicalsTheme = {
         PRIDE_THEMES: PRIDE_THEMES,
         HOLIDAY_THEMES: HOLIDAY_THEMES,
         BASE_LIGHT_THEMES: BASE_LIGHT_THEMES,
+        VALID_BG_MODES: VALID_BG_MODES,
+        VALID_FILTERS: VALID_FILTERS,
+        VALID_EFFECTS: VALID_EFFECTS,
         BG_PALETTES: BG_PALETTES,
         THEME_SWATCHES: THEME_SWATCHES,
         BG_SWATCHES: BG_SWATCHES,
         FILTER_SWATCHES: FILTER_SWATCHES,
         EFFECT_SWATCHES: EFFECT_SWATCHES,
-        VALID_EFFECTS: VALID_EFFECTS,
         SITE_FONTS: SITE_FONTS,
+        hexToRgba: hexToRgba,
         isFlagTheme: isFlagTheme,
         getHolidayEventsForYear: getHolidayEventsForYear,
         getPrideEventsForYear: getPrideEventsForYear,

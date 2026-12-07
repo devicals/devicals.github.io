@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>fxtwitter</title>
-        <link rel="stylesheet" href="../css/style.css" />
+        <link rel="stylesheet" href="../css/style.css">
         <script src="../js/main.js" data-page="fxtwitter"></script>
         <style>
             :root {
@@ -518,16 +518,16 @@
             </div>
 
             <div class="search-panel">
-                <input 
-                    type="text" 
-                    id="urlInput" 
+                <input
+                    type="text"
+                    id="urlInput"
                     class="ui-input"
-                    placeholder="paste post link (x.com or twitter.com)..." 
-                    autocomplete="off" 
+                    placeholder="paste post link (x.com or twitter.com)..."
+                    autocomplete="off"
                     spellcheck="false"
-                />
+                >
                 <div class="view-actions" id="viewContainer">
-                    <button class="ui-btn btn-view" onclick="renderPost()">
+                    <button type="button" class="ui-btn btn-view" onclick="renderPost()">
                         <span>view</span>
                         <svg class="btn-dropdown-cue" viewBox="0 0 24 24">
                             <path d="M3.543 8.96l1.414-1.42L12 14.59l7.043-7.05 1.414 1.42L12 17.41 3.543 8.96z"/>
@@ -540,7 +540,7 @@
                             </div>
                             <div style="display:flex; gap:6px;">
                                 <a id="twitterOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
-                                <button class="ui-btn btn-mini-action" onclick="copyLink('twitterLink')">copy</button>
+                                <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('twitterLink')">copy</button>
                             </div>
                         </div>
                         <div class="link-row">
@@ -549,7 +549,7 @@
                             </div>
                             <div style="display:flex; gap:6px;">
                                 <a id="fixupxOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
-                                <button class="ui-btn btn-mini-action" onclick="copyLink('fixupxLink')">copy</button>
+                                <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('fixupxLink')">copy</button>
                             </div>
                         </div>
                         <div class="link-row">
@@ -558,7 +558,7 @@
                             </div>
                             <div style="display:flex; gap:6px;">
                                 <a id="fxtwitterOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
-                                <button class="ui-btn btn-mini-action" onclick="copyLink('fxtwitterLink')">copy</button>
+                                <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('fxtwitterLink')">copy</button>
                             </div>
                         </div>
                     </div>
@@ -569,7 +569,7 @@
 
             <article class="tweet-card" id="tweetCard">
                 <div class="author-section">
-                    <img id="userAvatar" class="user-avatar" src="" alt="" />
+                    <img id="userAvatar" class="user-avatar" src="" alt="">
                     <div class="author-info">
                         <div class="author-name-row">
                             <span class="display-name" id="userName"></span>
@@ -582,7 +582,7 @@
                 <div class="tweet-body" id="postText"></div>
 
                 <div class="media-toolbar" id="mediaToolbar" style="display: none;">
-                    <button class="ui-btn btn-mosaic-toggle" id="mosaicToggleBtn" onclick="toggleMosaicMode()">
+                    <button type="button" class="ui-btn btn-mosaic-toggle" id="mosaicToggleBtn" onclick="toggleMosaicMode()">
                         <svg viewBox="0 0 24 24">
                             <path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/>
                         </svg>
@@ -623,7 +623,7 @@
                         <span id="statViews">0</span>
                     </span>
 
-                    <button class="action-unit" onclick="copyTweetText()">
+                    <button type="button" class="action-unit" onclick="copyTweetText()">
                         <span>copy text</span>
                     </button>
                 </div>
@@ -631,67 +631,66 @@
         </div>
 
         <div class="lightbox-modal" id="lightboxModal">
-            <button class="lightbox-close-btn" id="lightboxCloseBtn">✕</button>
+            <button type="button" class="lightbox-close-btn" id="lightboxCloseBtn">✕</button>
             <div class="lightbox-img-wrapper" id="lightboxImgWrapper">
-                <img id="lightboxImg" src="" alt="" />
+                <img id="lightboxImg" src="" alt="">
             </div>
         </div>
-        
+
         <script>
             let isMosaicMode = false;
             let currentMediaCount = 0;
-            let rawTweetText = "";
+            let rawTweetText = '';
 
-            function syncTheme() {
-                if (window.DevicalsTheme) {
-                    window.DevicalsTheme.sync();
-                }
-            }
-
-            syncTheme();
-            window.onParentAuthChanged = syncTheme;
+            window.onParentAuthChanged = () => {
+                if (window.DevicalsTheme) window.DevicalsTheme.sync();
+            };
 
             function formatCount(num) {
-                if (num == null) return "0";
-                if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, "") + "m";
-                if (num >= 10000) return Math.floor(num / 1000) + "k";
-                if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+                if (num == null) return '0';
+                if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'm';
+                if (num >= 10000) return Math.floor(num / 1000) + 'k';
+                if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
                 return num.toLocaleString();
             }
 
             function formatText(text) {
-                if (!text) return "";
-                let s = text
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;");
-
-                s = s.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
-                s = s.replace(/#(\w+)/g, '<a href="https://x.com/hashtag/$1" target="_blank" rel="noopener">#$1</a>');
-                s = s.replace(/@(\w+)/g, '<a href="https://x.com/$1" target="_blank" rel="noopener">@$1</a>');
+                if (!text) return '';
+                let s = Devicals.escapeHTML(text);
+                s = s.replace(/(https?:\/\/[^\s<]+)/g, (match) => {
+                    let clean = match;
+                    let trailing = '';
+                    while (/[.,)!?;:]$/.test(clean)) {
+                        trailing = clean.slice(-1) + trailing;
+                        clean = clean.slice(0, -1);
+                    }
+                    return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>${trailing}`;
+                });
+                s = s.replace(/(^|\s)#(\w+)/g, '$1<a href="https://x.com/hashtag/$2" target="_blank" rel="noopener noreferrer">#$2</a>');
+                s = s.replace(/(^|\s)@(\w+)/g, '$1<a href="https://x.com/$2" target="_blank" rel="noopener noreferrer">@$2</a>');
                 return s;
             }
 
             function notify(msg, type) {
-                const el = document.getElementById("statusMessage");
-                el.className = "status-alert " + type;
+                const el = document.getElementById('statusMessage');
+                el.className = 'status-alert ' + type;
                 el.textContent = msg;
             }
 
             function clearNotify() {
-                const el = document.getElementById("statusMessage");
-                el.className = "status-alert";
-                el.textContent = "";
+                const el = document.getElementById('statusMessage');
+                el.className = 'status-alert';
+                el.textContent = '';
             }
 
             function copyLink(id) {
                 const href = document.getElementById(id).href;
-                navigator.clipboard.writeText(href).catch(() => {});
+                Devicals.copyText(href);
             }
 
             function copyTweetText() {
                 if (!rawTweetText) return;
-                navigator.clipboard.writeText(rawTweetText).catch(() => {});
+                Devicals.copyText(rawTweetText);
             }
 
             function parseUrl(str) {
@@ -700,7 +699,7 @@
                     const match = u.pathname.match(/(?:^|\/)([a-zA-Z0-9_]+)\/status(?:es)?\/(\d+)/i);
                     if (match) return { user: match[1], id: match[2] };
                     const idOnly = u.pathname.match(/\/(\d{5,})/);
-                    if (idOnly) return { user: "i", id: idOnly[1] };
+                    if (idOnly) return { user: 'i', id: idOnly[1] };
                 } catch (e) {
                     const match = str.match(/([a-zA-Z0-9_]+)\/status(?:es)?\/(\d+)/i);
                     if (match) return { user: match[1], id: match[2] };
@@ -710,195 +709,211 @@
 
             function toggleMosaicMode() {
                 isMosaicMode = !isMosaicMode;
-                const mediaBox = document.getElementById("mediaContainer");
-                const toggleBtn = document.getElementById("mosaicToggleBtn");
-                const label = document.getElementById("mosaicLabel");
+                const mediaBox = document.getElementById('mediaContainer');
+                const toggleBtn = document.getElementById('mosaicToggleBtn');
+                const label = document.getElementById('mosaicLabel');
 
                 if (isMosaicMode) {
-                    mediaBox.className = "media-stream mode-mosaic mosaic-count-" + Math.min(currentMediaCount, 4);
-                    toggleBtn.classList.add("active");
-                    label.textContent = "mosaic: on";
+                    mediaBox.className = 'media-stream mode-mosaic mosaic-count-' + Math.min(currentMediaCount, 4);
+                    toggleBtn.classList.add('active');
+                    label.textContent = 'mosaic: on';
                 } else {
-                    mediaBox.className = "media-stream mode-stacked";
-                    toggleBtn.classList.remove("active");
-                    label.textContent = "mosaic: off";
+                    mediaBox.className = 'media-stream mode-stacked';
+                    toggleBtn.classList.remove('active');
+                    label.textContent = 'mosaic: off';
                 }
             }
 
             function openLightbox(src) {
-                const modal = document.getElementById("lightboxModal");
-                const img = document.getElementById("lightboxImg");
+                const modal = document.getElementById('lightboxModal');
+                const img = document.getElementById('lightboxImg');
                 img.src = src;
-                modal.style.display = "flex";
-                document.body.style.overflow = "hidden";
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
             }
 
             function closeLightbox() {
-                const modal = document.getElementById("lightboxModal");
-                modal.style.display = "none";
-                document.getElementById("lightboxImg").src = "";
-                document.body.style.overflow = "";
+                const modal = document.getElementById('lightboxModal');
+                modal.style.display = 'none';
+                document.getElementById('lightboxImg').src = '';
+                document.body.style.overflow = '';
             }
 
-            document.getElementById("lightboxCloseBtn").addEventListener("click", closeLightbox);
+            document.getElementById('lightboxCloseBtn').addEventListener('click', closeLightbox);
 
-            document.getElementById("lightboxModal").addEventListener("click", (e) => {
-                if (e.target.id === "lightboxModal" || e.target.id === "lightboxImgWrapper") {
+            document.getElementById('lightboxModal').addEventListener('click', (e) => {
+                if (e.target.id === 'lightboxModal' || e.target.id === 'lightboxImgWrapper') {
                     closeLightbox();
                 }
             });
 
-            window.addEventListener("keydown", (e) => {
-                const modal = document.getElementById("lightboxModal");
-                if (modal.style.display === "flex") {
-                    if (e.key === "Escape" || e.key === "Backspace") {
+            window.addEventListener('keydown', (e) => {
+                const modal = document.getElementById('lightboxModal');
+                if (modal.style.display === 'flex') {
+                    if (e.key === 'Escape' || e.key === 'Backspace') {
                         e.preventDefault();
                         closeLightbox();
                     }
                 }
             });
 
-            window.loadPostByUrl = function(url) {
-                document.getElementById("urlInput").value = url;
+            window.loadPostByUrl = function (url) {
+                document.getElementById('urlInput').value = url;
                 renderPost();
-                window.scrollTo({ top: 0, behavior: "smooth" });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             };
 
+            function appendMediaToBox(box, photos, videos) {
+                (photos || []).forEach(photo => {
+                    const img = document.createElement('img');
+                    img.src = photo.url;
+                    img.loading = 'lazy';
+                    img.addEventListener('click', () => openLightbox(photo.url));
+                    box.appendChild(img);
+                });
+                (videos || []).forEach(video => {
+                    const vid = document.createElement('video');
+                    vid.src = video.url;
+                    vid.controls = true;
+                    if (video.thumbnail_url) vid.poster = video.thumbnail_url;
+                    box.appendChild(vid);
+                });
+            }
+
             async function renderPost() {
-                const input = document.getElementById("urlInput").value.trim();
-                const card = document.getElementById("tweetCard");
-                const viewContainer = document.getElementById("viewContainer");
+                const input = document.getElementById('urlInput').value.trim();
+                const card = document.getElementById('tweetCard');
+                const viewContainer = document.getElementById('viewContainer');
 
                 if (!input) {
-                    notify("please enter a post url", "error");
+                    notify('please enter a post url', 'error');
                     return;
                 }
 
                 const parsed = parseUrl(input);
                 if (!parsed) {
-                    notify("invalid post link format", "error");
+                    notify('invalid post link format', 'error');
                     return;
                 }
 
                 const { user, id } = parsed;
 
-                const twitterUrl = "https://x.com/" + user + "/status/" + id;
-                const fixupUrl = "https://fixupx.com/" + user + "/status/" + id;
-                const fxtwitUrl = "https://fxtwitter.com/" + user + "/status/" + id;
+                const twitterUrl = 'https://x.com/' + user + '/status/' + id;
+                const fixupUrl = 'https://fixupx.com/' + user + '/status/' + id;
+                const fxtwitUrl = 'https://fxtwitter.com/' + user + '/status/' + id;
 
-                document.getElementById("twitterLink").textContent = twitterUrl;
-                document.getElementById("twitterLink").href = twitterUrl;
-                document.getElementById("twitterOpenBtn").href = twitterUrl;
+                document.getElementById('twitterLink').textContent = twitterUrl;
+                document.getElementById('twitterLink').href = twitterUrl;
+                document.getElementById('twitterOpenBtn').href = twitterUrl;
 
-                document.getElementById("fixupxLink").textContent = fixupUrl;
-                document.getElementById("fixupxLink").href = fixupUrl;
-                document.getElementById("fixupxOpenBtn").href = fixupUrl;
+                document.getElementById('fixupxLink').textContent = fixupUrl;
+                document.getElementById('fixupxLink').href = fixupUrl;
+                document.getElementById('fixupxOpenBtn').href = fixupUrl;
 
-                document.getElementById("fxtwitterLink").textContent = fxtwitUrl;
-                document.getElementById("fxtwitterLink").href = fxtwitUrl;
-                document.getElementById("fxtwitterOpenBtn").href = fxtwitUrl;
+                document.getElementById('fxtwitterLink').textContent = fxtwitUrl;
+                document.getElementById('fxtwitterLink').href = fxtwitUrl;
+                document.getElementById('fxtwitterOpenBtn').href = fxtwitUrl;
 
-                notify("loading...", "loading");
-                card.style.display = "none";
+                notify('loading...', 'loading');
+                card.style.display = 'none';
 
                 try {
-                    const res = await fetch("https://api.fxtwitter.com/" + user + "/status/" + id);
+                    const res = await fetch('https://api.fxtwitter.com/' + user + '/status/' + id);
                     if (!res.ok) throw new Error(res.status);
 
                     const data = await res.json();
                     const tweet = data.tweet || data.status;
-                    if (!tweet) throw new Error("Not found");
+                    if (!tweet) throw new Error('Not found');
 
-                    viewContainer.classList.add("has-post");
+                    viewContainer.classList.add('has-post');
 
-                    const avatar = document.getElementById("userAvatar");
-                    avatar.src = tweet.author?.avatar_url || "";
-                    avatar.style.display = tweet.author?.avatar_url ? "block" : "none";
+                    const avatar = document.getElementById('userAvatar');
+                    avatar.src = tweet.author?.avatar_url || '';
+                    avatar.style.display = tweet.author?.avatar_url ? 'block' : 'none';
 
-                    document.getElementById("userName").textContent = tweet.author?.name || "";
-                    document.getElementById("userHandle").textContent = tweet.author?.screen_name ? "@" + tweet.author.screen_name : "";
+                    document.getElementById('userName').textContent = tweet.author?.name || '';
+                    document.getElementById('userHandle').textContent = tweet.author?.screen_name ? '@' + tweet.author.screen_name : '';
 
                     if (tweet.created_at) {
                         const d = new Date(tweet.created_at);
-                        document.getElementById("postTime").textContent = d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+                        document.getElementById('postTime').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
                     } else {
-                        document.getElementById("postTime").textContent = "";
+                        document.getElementById('postTime').textContent = '';
                     }
 
-                    rawTweetText = tweet.text || "";
-                    document.getElementById("postText").innerHTML = formatText(rawTweetText);
+                    rawTweetText = tweet.text || '';
+                    document.getElementById('postText').innerHTML = formatText(rawTweetText);
 
-                    document.getElementById("statReplies").textContent = formatCount(tweet.replies);
-                    document.getElementById("statRetweets").textContent = formatCount(tweet.retweets);
-                    document.getElementById("statLikes").textContent = formatCount(tweet.likes);
-                    document.getElementById("statViews").textContent = formatCount(tweet.views);
+                    document.getElementById('statReplies').textContent = formatCount(tweet.replies);
+                    document.getElementById('statRetweets').textContent = formatCount(tweet.retweets);
+                    document.getElementById('statLikes').textContent = formatCount(tweet.likes);
+                    document.getElementById('statViews').textContent = formatCount(tweet.views);
 
-                    const mediaBox = document.getElementById("mediaContainer");
-                    mediaBox.innerHTML = "";
+                    const mediaBox = document.getElementById('mediaContainer');
+                    mediaBox.innerHTML = '';
 
                     const photos = tweet.media?.photos || [];
                     const videos = tweet.media?.videos || [];
                     currentMediaCount = photos.length + videos.length;
 
-                    const mediaToolbar = document.getElementById("mediaToolbar");
-                    if (currentMediaCount > 1) {
-                        mediaToolbar.style.display = "flex";
-                    } else {
-                        mediaToolbar.style.display = "none";
-                    }
+                    const mediaToolbar = document.getElementById('mediaToolbar');
+                    mediaToolbar.style.display = currentMediaCount > 1 ? 'flex' : 'none';
 
                     isMosaicMode = false;
-                    mediaBox.className = "media-stream mode-stacked";
-                    const toggleBtn = document.getElementById("mosaicToggleBtn");
-                    toggleBtn.classList.remove("active");
-                    document.getElementById("mosaicLabel").textContent = "mosaic: off";
+                    mediaBox.className = 'media-stream mode-stacked';
+                    const toggleBtn = document.getElementById('mosaicToggleBtn');
+                    toggleBtn.classList.remove('active');
+                    document.getElementById('mosaicLabel').textContent = 'mosaic: off';
 
-                    photos.forEach(photo => {
-                        const img = document.createElement("img");
-                        img.src = photo.url;
-                        img.loading = "lazy";
-                        img.addEventListener("click", () => openLightbox(photo.url));
-                        mediaBox.appendChild(img);
-                    });
+                    appendMediaToBox(mediaBox, photos, videos);
 
-                    videos.forEach(video => {
-                        const vid = document.createElement("video");
-                        vid.src = video.url;
-                        vid.controls = true;
-                        if (video.thumbnail_url) vid.poster = video.thumbnail_url;
-                        mediaBox.appendChild(vid);
-                    });
-
-                    const quote = document.getElementById("quoteContainer");
+                    const quote = document.getElementById('quoteContainer');
                     if (tweet.quote) {
-                        const quoteUrl = tweet.quote.url || (tweet.quote.id && tweet.quote.author?.screen_name ? "https://x.com/" + tweet.quote.author.screen_name + "/status/" + tweet.quote.id : "");
-                        quote.style.display = "flex";
+                        const quoteUrl = tweet.quote.url || (tweet.quote.id && tweet.quote.author?.screen_name ? 'https://x.com/' + tweet.quote.author.screen_name + '/status/' + tweet.quote.id : '');
+                        const safeQuoteUrl = Devicals.escapeHTML(quoteUrl);
+                        quote.style.display = 'flex';
                         quote.innerHTML = `
                             <div class="quote-header">
                                 <div class="quote-author">
                                     <span class="quote-label">quoting</span>
-                                    <a href="${quoteUrl || '#'}" class="quote-author-link" onclick="if('${quoteUrl}'){ event.preventDefault(); loadPostByUrl('${quoteUrl}'); }">
-                                        <span class="quote-name">${tweet.quote.author?.name || ""}</span>
-                                        <span class="quote-handle">@${tweet.quote.author?.screen_name || ""}</span>
+                                    <a href="${safeQuoteUrl || '#'}" class="quote-author-link" ${quoteUrl ? `data-quote-url="${safeQuoteUrl}"` : ''}>
+                                        <span class="quote-name">${Devicals.escapeHTML(tweet.quote.author?.name || '')}</span>
+                                        <span class="quote-handle">@${Devicals.escapeHTML(tweet.quote.author?.screen_name || '')}</span>
                                     </a>
                                 </div>
-                                ${quoteUrl ? `<a href="${quoteUrl}" class="quote-view-link" onclick="event.preventDefault(); loadPostByUrl('${quoteUrl}');">view post ↗</a>` : ""}
+                                ${quoteUrl ? `<a href="${safeQuoteUrl}" class="quote-view-link" data-quote-url="${safeQuoteUrl}">view post ↗</a>` : ''}
                             </div>
-                            <div class="tweet-body">${formatText(tweet.quote.text || "")}</div>
+                            <div class="tweet-body">${formatText(tweet.quote.text || '')}</div>
                         `;
+                        const qPhotos = tweet.quote.media?.photos || [];
+                        const qVideos = tweet.quote.media?.videos || [];
+                        if (qPhotos.length || qVideos.length) {
+                            const qMedia = document.createElement('div');
+                            qMedia.className = 'media-stream mode-stacked';
+                            appendMediaToBox(qMedia, qPhotos, qVideos);
+                            quote.appendChild(qMedia);
+                        }
                     } else {
-                        quote.style.display = "none";
+                        quote.style.display = 'none';
+                        quote.innerHTML = '';
                     }
 
                     clearNotify();
-                    card.style.display = "flex";
+                    card.style.display = 'flex';
                 } catch (err) {
-                    notify("failed to load post data", "error");
+                    notify('failed to load post data', 'error');
                 }
             }
 
-            document.getElementById("urlInput").addEventListener("keydown", (e) => {
-                if (e.key === "Enter") renderPost();
+            document.getElementById('quoteContainer').addEventListener('click', (e) => {
+                const link = e.target.closest('[data-quote-url]');
+                if (!link) return;
+                e.preventDefault();
+                loadPostByUrl(link.dataset.quoteUrl);
+            });
+
+            document.getElementById('urlInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') renderPost();
             });
         </script>
     </body>

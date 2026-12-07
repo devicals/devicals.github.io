@@ -404,7 +404,7 @@
         <div class="markdown-body page-shell">
             <div class="about-header">
                 <h1 style="margin:0; border-bottom:none; padding-bottom:0;">about me</h1>
-                <button id="edit-bio-btn" class="ui-btn ui-btn-sm ui-icon-btn owner-edit-btn" title="edit bio" aria-label="edit bio" onclick="openEditSection('bio')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
+                <button type="button" id="edit-bio-btn" class="ui-btn ui-btn-sm ui-icon-btn owner-edit-btn" title="edit bio" aria-label="edit bio" onclick="openEditSection('bio')"></button>
             </div>
 
             <div class="about-top-row">
@@ -418,14 +418,14 @@
                     <div class="about-column">
                         <div class="win-titlebar">
                             <span>skills</span>
-                            <button id="edit-skills-btn" class="ui-btn ui-btn-xs ui-icon-btn owner-edit-btn" title="edit skills" aria-label="edit skills" onclick="openEditSection('skills')"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
+                            <button type="button" id="edit-skills-btn" class="ui-btn ui-btn-xs ui-icon-btn owner-edit-btn" title="edit skills" aria-label="edit skills" onclick="openEditSection('skills')"></button>
                         </div>
                         <div id="about-skills-container"></div>
                     </div>
                     <div class="about-column">
                         <div class="win-titlebar">
                             <span>socials</span>
-                            <button id="edit-socials-btn" class="ui-btn ui-btn-xs ui-icon-btn owner-edit-btn" title="edit socials" aria-label="edit socials" onclick="openEditSection('socials')"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
+                            <button type="button" id="edit-socials-btn" class="ui-btn ui-btn-xs ui-icon-btn owner-edit-btn" title="edit socials" aria-label="edit socials" onclick="openEditSection('socials')"></button>
                         </div>
                         <div id="about-socials-container"></div>
                     </div>
@@ -435,7 +435,7 @@
             <div id="about-pronouns-section" class="pronouns-container">
                 <div class="section-title-row">
                     <h2 style="margin:0;">pronouns</h2>
-                    <button id="edit-pronouns-btn" class="ui-btn ui-btn-sm ui-icon-btn owner-edit-btn" title="edit pronouns" aria-label="edit pronouns" onclick="openEditSection('pronouns')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
+                    <button type="button" id="edit-pronouns-btn" class="ui-btn ui-btn-sm ui-icon-btn owner-edit-btn" title="edit pronouns" aria-label="edit pronouns" onclick="openEditSection('pronouns')"></button>
                 </div>
                 <div id="about-pronouns-list" class="pronouns-list"></div>
                 <div id="about-pronouns-note" class="pronouns-note"></div>
@@ -523,20 +523,18 @@
             </div>
         </div>
 
-        <div id="edit-section-modal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:2000; align-items:center; justify-content:center;">
+        <div id="edit-section-modal" class="modal" onclick="if(event.target===this) closeEditSection()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:2000; align-items:center; justify-content:center;">
             <div class="modal-box" style="width:620px; max-width:92vw; max-height:88vh;">
                 <div class="modal-title" id="edit-section-title">edit section</div>
                 <div id="edit-section-fields"></div>
                 <div style="display:flex; gap:10px; margin-top:10px;">
-                    <button class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveAboutSection()">save changes</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="closeEditSection()">cancel</button>
+                    <button type="button" class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveAboutSection()">save changes</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="closeEditSection()">cancel</button>
                 </div>
             </div>
         </div>
 
         <script>
-            let supabaseClient = null;
-
             const DEFAULT_ABOUT = {
                 bio: "hai!\ni'm error dev and you can call me error.\n\ni live in australia and i play games and shit idk\ntop 3: minecraft, zato, ultrakill\n\ni sometimes draw or write but i mostly code stuff\n\n───────────────────────\n\ni am ISTP-A 8w9, AuDHD, Non-Binary and AroAce\n\n───────────────────────\n\ndiscord » [https://discord.gg/DBadxrQyby](https://discord.gg/DBadxrQyby)\ntwitter » [https://twitter.com/error_dev_xt](https://x.com/error_dev_xt)\nmodrinth » [https://modrinth.com/organization/infiniverse](https://modrinth.com/organization/infiniverse)",
                 pronouns: ["he/him"],
@@ -549,35 +547,8 @@
             let activeEditSection = null;
             let lastAutofilledUsername = '';
 
-            function escapeAttr(str) {
-                return (str || '').toString()
-                    .replace(/&/g, '&amp;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;');
-            }
-
-            function getLoggedInIdentity() {
-                if (window.parent && window.parent.getUserIdentity) {
-                    return window.parent.getUserIdentity();
-                }
-                try {
-                    const sessionStr = localStorage.getItem('custom_auth_session');
-                    if (sessionStr) {
-                        const user = JSON.parse(sessionStr);
-                        if (user && !user.is_banned) {
-                            const name = (user.username || '').trim().toLowerCase();
-                            const email = (user.email || '').trim().toLowerCase();
-                            const isOwner = user.is_owner === true || name === 'error dev' || email === '3rr0r.d3v@gmail.com';
-                            return { user, isOwner, username: user.username || null };
-                        }
-                    }
-                } catch (e) {}
-                return { user: null, isOwner: false, username: null };
-            }
-
             function checkIsOwner() {
-                return !!getLoggedInIdentity().isOwner;
+                return !!Devicals.getIdentity().isOwner;
             }
 
             function updateOwnerUI() {
@@ -590,7 +561,7 @@
             function syncAnonNameField() {
                 const nameInput = document.getElementById('anon-name-input');
                 if (!nameInput) return;
-                const ident = getLoggedInIdentity();
+                const ident = Devicals.getIdentity();
                 const username = ident.user && ident.username ? ident.username : '';
 
                 if (username) {
@@ -700,8 +671,11 @@
                 const activeHex = picker.value.toLowerCase();
                 wrap.innerHTML = anonRecentColors.map(hex => {
                     const isAct = hex.toLowerCase() === activeHex && anonTool !== 'eraser';
-                    return `<button type="button" class="anon-color-swatch ${isAct ? 'is-active' : ''}" style="background:${hex};" title="${hex}" onclick="selectAnonColor('${hex}')"></button>`;
+                    return `<button type="button" class="anon-color-swatch ${isAct ? 'is-active' : ''}" style="background:${hex};" title="${hex}" data-swatch-hex="${hex}"></button>`;
                 }).join('');
+                wrap.querySelectorAll('[data-swatch-hex]').forEach(btn => {
+                    btn.addEventListener('click', () => selectAnonColor(btn.dataset.swatchHex));
+                });
             }
 
             function recordRecentColor(hex) {
@@ -785,33 +759,23 @@
             }
 
             function clearAnonCanvas(skipHistory) {
-                anonCtx.fillStyle = ANON_BG_COLOR;
-                anonCtx.fillRect(0, 0, anonCanvas.width, anonCanvas.height);
+                anonCtx.save();
+                anonCtx.globalCompositeOperation = 'source-over';
+                anonCtx.clearRect(0, 0, anonCanvas.width, anonCanvas.height);
+                anonCtx.restore();
                 if (!skipHistory && anonCanvasInitialized) pushAnonHistory();
             }
 
-            function resizeAnonCanvas(preserve) {
+            function initAnonCanvasOnce() {
+                if (anonCanvasInitialized) return;
                 const rect = anonCanvas.getBoundingClientRect();
-                const targetW = Math.max(200, Math.round(rect.width));
+                const targetW = Math.max(480, Math.round(rect.width || 760));
                 const targetH = 260;
-                if (anonCanvas.width === targetW && anonCanvas.height === targetH && anonCanvasInitialized) return;
-
-                let snapshot = null;
-                if (preserve && anonCanvasInitialized && anonCanvas.width > 0 && anonCanvas.height > 0) {
-                    snapshot = document.createElement('canvas');
-                    snapshot.width = anonCanvas.width;
-                    snapshot.height = anonCanvas.height;
-                    snapshot.getContext('2d').drawImage(anonCanvas, 0, 0);
-                }
-
                 anonCanvas.width = targetW;
                 anonCanvas.height = targetH;
                 anonCtx.lineCap = 'round';
                 anonCtx.lineJoin = 'round';
                 clearAnonCanvas(true);
-                if (snapshot) {
-                    anonCtx.drawImage(snapshot, 0, 0);
-                }
                 anonCanvasInitialized = true;
                 anonUndoStack = [anonCtx.getImageData(0, 0, anonCanvas.width, anonCanvas.height)];
                 anonRedoStack = [];
@@ -852,6 +816,7 @@
                 }
 
                 anonCtx.save();
+                anonCtx.globalCompositeOperation = 'source-over';
                 anonCtx.strokeStyle = color;
                 anonCtx.fillStyle = color;
                 anonCtx.lineWidth = size;
@@ -910,13 +875,13 @@
                     return;
                 }
 
-                const strokeColor = anonTool === 'eraser' ? ANON_BG_COLOR : document.getElementById('anon-brush-color').value;
+                anonCtx.globalCompositeOperation = anonTool === 'eraser' ? 'destination-out' : 'source-over';
                 anonCtx.lineCap = 'round';
                 anonCtx.lineJoin = 'round';
                 anonCtx.beginPath();
                 anonCtx.moveTo(pt.x, pt.y);
                 anonCtx.lineTo(pt.x + 0.01, pt.y + 0.01);
-                anonCtx.strokeStyle = strokeColor;
+                anonCtx.strokeStyle = anonTool === 'eraser' ? 'rgba(0,0,0,1)' : document.getElementById('anon-brush-color').value;
                 anonCtx.lineWidth = Number(document.getElementById('anon-brush-size').value) || 4;
                 anonCtx.stroke();
             }
@@ -931,9 +896,9 @@
                     return;
                 }
 
-                const strokeColor = anonTool === 'eraser' ? ANON_BG_COLOR : document.getElementById('anon-brush-color').value;
+                anonCtx.globalCompositeOperation = anonTool === 'eraser' ? 'destination-out' : 'source-over';
                 anonCtx.lineTo(pt.x, pt.y);
-                anonCtx.strokeStyle = strokeColor;
+                anonCtx.strokeStyle = anonTool === 'eraser' ? 'rgba(0,0,0,1)' : document.getElementById('anon-brush-color').value;
                 anonCtx.lineWidth = Number(document.getElementById('anon-brush-size').value) || 4;
                 anonCtx.stroke();
             }
@@ -943,6 +908,7 @@
                 isAnonPointerDown = false;
                 anonStartPt = null;
                 anonStrokeSnapshot = null;
+                anonCtx.globalCompositeOperation = 'source-over';
                 pushAnonHistory();
             }
 
@@ -962,9 +928,6 @@
             }, { passive: false });
             window.addEventListener('touchend', endAnonStroke);
             window.addEventListener('touchcancel', endAnonStroke);
-            window.addEventListener('resize', () => {
-                if (anonDrawingActive) resizeAnonCanvas(true);
-            });
 
             renderAnonRecentColors();
             updateAnonSizeUI();
@@ -978,7 +941,7 @@
                     btn.textContent = 'hide drawing';
                     renderAnonRecentColors();
                     updateAnonSizeUI();
-                    requestAnimationFrame(() => resizeAnonCanvas(anonCanvasInitialized));
+                    requestAnimationFrame(() => initAnonCanvasOnce());
                 } else {
                     container.style.display = 'none';
                     anonDrawingActive = false;
@@ -991,20 +954,14 @@
                 const ctx = sourceCanvas.getContext('2d');
                 const w = sourceCanvas.width;
                 const h = sourceCanvas.height;
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const data = imgData.data;
+                const data = ctx.getImageData(0, 0, w, h).data;
 
                 let minX = w, minY = h, maxX = 0, maxY = 0;
                 let hasDrawing = false;
 
                 for (let y = 0; y < h; y++) {
                     for (let x = 0; x < w; x++) {
-                        const idx = (y * w + x) * 4;
-                        const r = data[idx];
-                        const g = data[idx + 1];
-                        const b = data[idx + 2];
-
-                        if (Math.abs(r - 28) > 10 || Math.abs(g - 27) > 10 || Math.abs(b - 24) > 10) {
+                        if (data[(y * w + x) * 4 + 3] > 8) {
                             hasDrawing = true;
                             if (x < minX) minX = x;
                             if (x > maxX) maxX = x;
@@ -1062,9 +1019,12 @@
                 wrap.innerHTML = anonPastedImages.map((src, idx) => `
                     <div class="anon-image-thumb">
                         <img src="${src}" alt="pasted image">
-                        <button type="button" class="anon-image-remove" title="remove image" onclick="removeAnonPastedImage(${idx})">✕</button>
+                        <button type="button" class="anon-image-remove" title="remove image" data-rem-img="${idx}">✕</button>
                     </div>
                 `).join('');
+                wrap.querySelectorAll('[data-rem-img]').forEach(btn => {
+                    btn.addEventListener('click', () => removeAnonPastedImage(Number(btn.dataset.remImg)));
+                });
             }
 
             window.removeAnonPastedImage = function (idx) {
@@ -1176,14 +1136,6 @@
                 const nameInput = document.getElementById('anon-name-input');
                 const submitBtn = document.getElementById('anon-submit-btn');
 
-                if (!supabaseClient && window.Devicals) {
-                    supabaseClient = Devicals.getSupabase();
-                }
-                if (!supabaseClient) {
-                    setAnonStatus('still connecting, please try again.', true);
-                    return;
-                }
-
                 submitBtn.disabled = true;
                 await anonImageQueue;
 
@@ -1199,15 +1151,12 @@
 
                 const includeName = !!(includeCheck && includeCheck.checked);
                 const chosenName = includeName ? nameInput.value.trim() : '';
-                const ident = getLoggedInIdentity();
 
                 const payload = {
                     message: messageText,
                     drawing: drawingData || null,
                     images: imagesData,
-                    author_name: chosenName || null,
-                    is_logged_in: !!(includeName && chosenName && ident.user),
-                    created_at: new Date().toISOString()
+                    author_name: chosenName || null
                 };
 
                 if (JSON.stringify(payload).length > MAX_ANON_PAYLOAD_BYTES) {
@@ -1216,13 +1165,10 @@
                     return;
                 }
 
-                const key = 'anon_msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
-
                 setAnonStatus('sending...', false);
 
                 try {
-                    const { error } = await supabaseClient.from('site_content').insert({ key, data: payload });
-                    if (error) throw error;
+                    await Devicals.api('/inbox', { method: 'POST', body: payload });
 
                     textEl.value = '';
                     anonPastedImages = [];
@@ -1248,12 +1194,13 @@
                     submitBtn.disabled = false;
                 }
             };
-            
+
             async function loadAboutData() {
                 try {
-                    const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'about').single();
-                    if (data && data.data) {
-                        aboutData = { ...DEFAULT_ABOUT, ...data.data };
+                    const data = await Devicals.getContent('about');
+                    if (data && typeof data === 'object') {
+                        aboutData = { ...DEFAULT_ABOUT, ...data };
+                        try { localStorage.setItem('site_about_data', JSON.stringify(aboutData)); } catch (e) {}
                     } else {
                         const cached = localStorage.getItem('site_about_data');
                         if (cached) aboutData = { ...DEFAULT_ABOUT, ...JSON.parse(cached) };
@@ -1272,7 +1219,7 @@
                 let list = Array.isArray(aboutData.pronouns) ? aboutData.pronouns : (aboutData.pronouns || '').split(',').map(s => s.trim()).filter(Boolean);
                 if (!list.length) list = ['he/him'];
 
-                pListEl.innerHTML = list.map(p => `<span class="pronoun-badge">${escapeAttr(p)}</span>`).join('');
+                pListEl.innerHTML = list.map(p => `<span class="pronoun-badge">${Devicals.escapeHTML(p)}</span>`).join('');
 
                 const noteEl = document.getElementById('about-pronouns-note');
                 if (aboutData.pronouns_note && aboutData.pronouns_note.trim()) {
@@ -1291,11 +1238,6 @@
                     if (href.startsWith('http') || href.startsWith('mailto:')) {
                         a.setAttribute('target', '_blank');
                         a.setAttribute('rel', 'noopener noreferrer');
-                    } else if (href.startsWith('#')) {
-                        a.onclick = (e) => {
-                            e.preventDefault();
-                            window.parent.location.hash = href.substring(1);
-                        };
                     }
                 });
             }
@@ -1311,7 +1253,7 @@
                     fieldsEl.innerHTML = `
                         <div class="settings-group">
                             <label>bio (markdown supported)</label>
-                            <textarea id="edit-sec-bio" class="ui-input" rows="8" placeholder="write your bio here...">${escapeAttr(aboutData.bio || '')}</textarea>
+                            <textarea id="edit-sec-bio" class="ui-input" rows="8" placeholder="write your bio here...">${Devicals.escapeHTML(aboutData.bio || '')}</textarea>
                         </div>
                     `;
                 } else if (section === 'pronouns') {
@@ -1320,11 +1262,11 @@
                     fieldsEl.innerHTML = `
                         <div class="settings-group">
                             <label>pronouns list (comma-separated)</label>
-                            <input type="text" id="edit-sec-pronouns" class="ui-input" placeholder="e.g. he/him, they/them" value="${escapeAttr(list)}">
+                            <input type="text" id="edit-sec-pronouns" class="ui-input" placeholder="e.g. he/him, they/them" value="${Devicals.escapeHTML(list)}">
                         </div>
                         <div class="settings-group">
                             <label>pronouns note / details</label>
-                            <textarea id="edit-sec-pronouns-note" class="ui-input" rows="3" placeholder="optional small note or extra details...">${escapeAttr(aboutData.pronouns_note || '')}</textarea>
+                            <textarea id="edit-sec-pronouns-note" class="ui-input" rows="3" placeholder="optional small note or extra details...">${Devicals.escapeHTML(aboutData.pronouns_note || '')}</textarea>
                         </div>
                     `;
                 } else if (section === 'skills') {
@@ -1332,7 +1274,7 @@
                     fieldsEl.innerHTML = `
                         <div class="settings-group">
                             <label>skills (markdown list)</label>
-                            <textarea id="edit-sec-skills" class="ui-input" rows="10" placeholder="- [Skill Name](URL)">${escapeAttr(aboutData.skills || '')}</textarea>
+                            <textarea id="edit-sec-skills" class="ui-input" rows="10" placeholder="- [Skill Name](URL)">${Devicals.escapeHTML(aboutData.skills || '')}</textarea>
                         </div>
                     `;
                 } else if (section === 'socials') {
@@ -1340,7 +1282,7 @@
                     fieldsEl.innerHTML = `
                         <div class="settings-group">
                             <label>socials (markdown list)</label>
-                            <textarea id="edit-sec-socials" class="ui-input" rows="10" placeholder="- [Social Platform](URL)">${escapeAttr(aboutData.socials || '')}</textarea>
+                            <textarea id="edit-sec-socials" class="ui-input" rows="10" placeholder="- [Social Platform](URL)">${Devicals.escapeHTML(aboutData.socials || '')}</textarea>
                         </div>
                     `;
                 }
@@ -1355,7 +1297,7 @@
 
             window.saveAboutSection = async function () {
                 if (!checkIsOwner() || !activeEditSection) {
-                    alert("Permission denied. Only Error Dev can edit the about me page.");
+                    Devicals.alertAction('permission denied. only error dev can edit the about me page.', 'restricted');
                     return;
                 }
 
@@ -1371,42 +1313,39 @@
                     aboutData.socials = document.getElementById('edit-sec-socials').value.trim();
                 }
 
-                localStorage.setItem('site_about_data', JSON.stringify(aboutData));
+                try { localStorage.setItem('site_about_data', JSON.stringify(aboutData)); } catch (e) {}
 
                 try {
-                    const { data: existing } = await supabaseClient.from('site_content').select('key').eq('key', 'about').maybeSingle();
-                    let error = null;
-                    if (existing) {
-                        const res = await supabaseClient.from('site_content').update({ data: aboutData }).eq('key', 'about');
-                        error = res.error;
-                    } else {
-                        const res = await supabaseClient.from('site_content').insert({ key: 'about', data: aboutData });
-                        error = res.error;
-                    }
-                    if (error) throw error;
+                    await Devicals.saveContent('about', aboutData);
                 } catch (err) {
-                    if (window.parent && window.parent.guiAlert) {
-                        window.parent.guiAlert("Saved locally, but Supabase table update encountered an error: " + err.message, "Sync Notice");
-                    }
+                    Devicals.alertAction('saved locally, but server sync failed: ' + Devicals.escapeHTML(err.message), 'sync notice');
                 }
 
                 renderAbout();
                 closeEditSection();
             };
 
+            function parseBlogDateMs(dateStr) {
+                const m = String(dateStr || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (!m) return 0;
+                const ts = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+                return Number.isFinite(ts) ? ts : 0;
+            }
+
             async function loadHomeBlog() {
                 try {
-                    const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'blogs').single();
-                    if (data && data.data && data.data.length > 0) {
-                        const sorted = data.data.sort((a, b) => {
-                            const pa = a.date.split('/'); const pb = b.date.split('/');
-                            return new Date(pb[2], pb[1] - 1, pb[0]) - new Date(pa[2], pa[1] - 1, pa[0]);
+                    const res = await Devicals.api('/blogs', { token: null });
+                    const blogs = res?.blogs || [];
+                    if (blogs.length > 0) {
+                        const sorted = [...blogs].sort((a, b) => {
+                            const diff = parseBlogDateMs(b.date) - parseBlogDateMs(a.date);
+                            return diff !== 0 ? diff : (Number(b.id) || 0) - (Number(a.id) || 0);
                         });
                         const latest = sorted[0];
                         const container = document.getElementById('latest-blog-container');
                         container.innerHTML = `
-                            <div style="font-family:var(--font-ui); font-size:11px; color:var(--fg-muted); margin-bottom:10px; border-bottom:1px dashed var(--border); padding-bottom:6px;">${escapeAttr(latest.date)}</div>
-                            <div style="font-family:var(--font-ui); font-size:20px; font-weight:bold; color:var(--accent); margin-bottom:16px;">${escapeAttr(latest.title)}</div>
+                            <div style="font-family:var(--font-ui); font-size:11px; color:var(--fg-muted); margin-bottom:10px; border-bottom:1px dashed var(--border); padding-bottom:6px;">${Devicals.escapeHTML(latest.date)}</div>
+                            <div style="font-family:var(--font-ui); font-size:20px; font-weight:bold; color:var(--accent); margin-bottom:16px;">${Devicals.escapeHTML(latest.title)}</div>
                             <div class="markdown-body" style="font-size:15px; line-height:1.8;">${Devicals.renderMarkdown(latest.content || '')}</div>
                         `;
                         container.querySelectorAll('a').forEach(a => {
@@ -1414,25 +1353,37 @@
                             if (href.startsWith('http') || href.startsWith('mailto:')) {
                                 a.setAttribute('target', '_blank');
                                 a.setAttribute('rel', 'noopener noreferrer');
-                            } else if (href.startsWith('#')) {
-                                a.onclick = (e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    window.parent.location.hash = href.substring(1);
-                                };
                             }
                         });
                         document.getElementById('latest-blog-card').onclick = (e) => {
                             if (e.target.closest('a')) return;
-                            window.parent.location.hash = `#Index/Blogs?id=${latest.id}`;
+                            if (window.parent && window.parent !== window) {
+                                window.parent.location.hash = `#Index/Blogs?id=${latest.id}`;
+                            } else {
+                                window.location.href = `../index.html#Index/Blogs?id=${latest.id}`;
+                            }
                         };
+                    } else {
+                        document.getElementById('latest-blog-container').innerHTML = '<span style="color:var(--fg-muted);">no blog posts available.</span>';
                     }
                 } catch (e) {}
             }
 
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('edit-section-modal');
+                    if (modal && modal.style.display === 'flex') {
+                        e.preventDefault();
+                        closeEditSection();
+                    }
+                }
+            });
+
             Devicals.ready(() => {
-                supabaseClient = Devicals.getSupabase();
-                marked.use({ breaks: true, gfm: true });
+                document.getElementById('edit-bio-btn').innerHTML = Devicals.icons.edit(13);
+                document.getElementById('edit-skills-btn').innerHTML = Devicals.icons.edit(11);
+                document.getElementById('edit-socials-btn').innerHTML = Devicals.icons.edit(11);
+                document.getElementById('edit-pronouns-btn').innerHTML = Devicals.icons.edit(13);
                 updateOwnerUI();
                 syncAnonNameField();
                 loadAboutData();

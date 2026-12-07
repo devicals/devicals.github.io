@@ -1,5 +1,5 @@
 (function () {
-    var VALID_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
+    var VALID_MODES = (window.DevicalsTheme && window.DevicalsTheme.VALID_BG_MODES) || ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
     var CANVAS_2D_ANIM_MODES = ['starfield', 'matrix', 'constellation', 'aurora'];
 
     var isTouchDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
@@ -103,6 +103,9 @@
     }
 
     function hexToRgba(hex, alpha) {
+        if (window.DevicalsTheme && window.DevicalsTheme.hexToRgba) {
+            return window.DevicalsTheme.hexToRgba(hex, alpha);
+        }
         var clean = hex.replace('#', '');
         var r = parseInt(clean.substring(0, 2), 16);
         var g = parseInt(clean.substring(2, 4), 16);
@@ -185,9 +188,9 @@
         document.body.appendChild(cursorEl);
     }
 
-    var gl = canvas.getContext('webgl', {
-        alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'
-    });
+    var gl = null;
+    var glInitAttempted = false;
+    var glReady = false;
     var nebProgram = null, compProgram = null, starProgram = null;
     var nebUniforms = {}, compUniforms = {}, starUniforms = {};
     var nebFBO = null, nebTex = null, noiseTex = null, triBuf = null, starBuf = null;
@@ -516,7 +519,6 @@
         return true;
     }
 
-        var glReady = initWebGL();
     var width = 0, height = 0, invMinDim = 1;
     var mouseX = 0, mouseY = 0, targetMouseX = 0, targetMouseY = 0;
     var hasPointer = false;
@@ -538,6 +540,64 @@
     var matrixFontSize = 14;
     var matrixLastTick = 0;
     var constellationNodes = [];
+
+    function syncWebGLSize() {
+        if (!glReady || !gl || !nebTex || !nebFBO || width < 1 || height < 1) return;
+        var minDim = Math.max(1, Math.min(width, height));
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, nebTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, nebW, nebH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, nebFBO);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, nebTex, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        var nebInvMin = 1 / Math.max(1, Math.min(nebW, nebH));
+        gl.useProgram(nebProgram);
+        gl.uniform3f(nebUniforms.u_uvTransform, 0.5 * nebW * nebInvMin, 0.5 * nebH * nebInvMin, nebInvMin);
+        gl.useProgram(compProgram);
+        gl.uniform2f(compUniforms.u_invRes, 1 / width, 1 / height);
+        gl.useProgram(starProgram);
+        gl.uniform2f(starUniforms.u_invRes, 1 / width, 1 / height);
+        gl.uniform3f(starUniforms.u_uvTransform, 0.5 * width * invMinDim, 0.5 * height * invMinDim, invMinDim);
+        gl.uniform2f(starUniforms.u_ndcScale, (2 * minDim) / width, (2 * minDim) / height);
+        nebDirty = true;
+    }
+
+    function syncWebGLTint() {
+        if (!glReady || !gl || !nebProgram || !starProgram) return;
+        gl.useProgram(nebProgram);
+        gl.uniform1f(nebUniforms.u_isLight, currentPalette.isLight);
+        gl.uniform1f(nebUniforms.u_spectrumMode, currentPalette.spectrumMode);
+        gl.uniform3fv(nebUniforms.u_bg, hexToVec3(currentPalette.bg));
+        gl.uniform3fv(nebUniforms.u_oxy, hexToVec3(currentPalette.oxy));
+        gl.uniform3fv(nebUniforms.u_oxyBright, hexToVec3(currentPalette.oxyBright));
+        gl.uniform3fv(nebUniforms.u_rust, hexToVec3(currentPalette.rust));
+        gl.uniform3fv(nebUniforms.u_amber, hexToVec3(currentPalette.amber));
+        gl.uniform3fv(nebUniforms.u_hot, hexToVec3(currentPalette.hot));
+        gl.uniform3fv(nebUniforms.u_dark, hexToVec3(currentPalette.dark));
+
+        gl.useProgram(starProgram);
+        gl.uniform1f(starUniforms.u_isLight, currentPalette.isLight);
+        gl.uniform1f(starUniforms.u_spectrumMode, currentPalette.spectrumMode);
+        gl.uniform3fv(starUniforms.u_starWarm, hexToVec3(currentPalette.starWarm));
+        gl.uniform3fv(starUniforms.u_starCool, hexToVec3(currentPalette.starCool));
+        gl.uniform3fv(starUniforms.u_starWhite, hexToVec3(currentPalette.starWhite));
+        nebDirty = true;
+    }
+
+    function ensureWebGL() {
+        if (glInitAttempted) return glReady;
+        glInitAttempted = true;
+        gl = canvas.getContext('webgl', {
+            alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'
+        });
+        glReady = initWebGL();
+        if (glReady) {
+            syncWebGLSize();
+            syncWebGLTint();
+        }
+        return glReady;
+    }
 
     function init2DSceneData() {
         starfieldItems = [];
@@ -844,7 +904,7 @@
     function renderStaticSnapshotNow() {
         staticRafId = 0;
         if (mode !== 'static' || width < 1 || height < 1) return;
-        if (glReady && gl && nebProgram && compProgram && starProgram && staticCtx) {
+        if (ensureWebGL() && gl && nebProgram && compProgram && starProgram && staticCtx) {
             renderWebGLFrame(0, 0, 4.0, true);
             staticCanvas.width = width;
             staticCanvas.height = height;
@@ -908,26 +968,7 @@
         currentPalette = getThemePalettes();
         solidLayer.style.background = currentPalette.bg;
         isLightMode = currentPalette.isLight > 0.5;
-        if (glReady && gl && nebProgram && starProgram) {
-            gl.useProgram(nebProgram);
-            gl.uniform1f(nebUniforms.u_isLight, currentPalette.isLight);
-            gl.uniform1f(nebUniforms.u_spectrumMode, currentPalette.spectrumMode);
-            gl.uniform3fv(nebUniforms.u_bg, hexToVec3(currentPalette.bg));
-            gl.uniform3fv(nebUniforms.u_oxy, hexToVec3(currentPalette.oxy));
-            gl.uniform3fv(nebUniforms.u_oxyBright, hexToVec3(currentPalette.oxyBright));
-            gl.uniform3fv(nebUniforms.u_rust, hexToVec3(currentPalette.rust));
-            gl.uniform3fv(nebUniforms.u_amber, hexToVec3(currentPalette.amber));
-            gl.uniform3fv(nebUniforms.u_hot, hexToVec3(currentPalette.hot));
-            gl.uniform3fv(nebUniforms.u_dark, hexToVec3(currentPalette.dark));
-
-            gl.useProgram(starProgram);
-            gl.uniform1f(starUniforms.u_isLight, currentPalette.isLight);
-            gl.uniform1f(starUniforms.u_spectrumMode, currentPalette.spectrumMode);
-            gl.uniform3fv(starUniforms.u_starWarm, hexToVec3(currentPalette.starWarm));
-            gl.uniform3fv(starUniforms.u_starCool, hexToVec3(currentPalette.starCool));
-            gl.uniform3fv(starUniforms.u_starWhite, hexToVec3(currentPalette.starWhite));
-            nebDirty = true;
-        }
+        syncWebGLTint();
         if (mode === 'static') scheduleStaticSnapshot();
         if (mode === 'matrix' && staticCtx) {
             staticCtx.fillStyle = currentPalette.bg;
@@ -936,6 +977,9 @@
     }
 
     function applyMode() {
+        var needsWebGL = mode === 'particles' || mode === 'static';
+        if (needsWebGL) ensureWebGL();
+
         var isWebGLAnim = mode === 'particles' && glReady;
         var is2DAnim = CANVAS_2D_ANIM_MODES.indexOf(mode) !== -1;
         var isStatic = mode === 'static';
@@ -978,26 +1022,7 @@
         invMinDim = 1 / minDim;
 
         init2DSceneData();
-
-        if (glReady && gl && nebTex && nebFBO) {
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, nebTex);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, nebW, nebH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-            gl.bindFramebuffer(gl.FRAMEBUFFER, nebFBO);
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, nebTex, 0);
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-            var nebInvMin = 1 / Math.max(1, Math.min(nebW, nebH));
-            gl.useProgram(nebProgram);
-            gl.uniform3f(nebUniforms.u_uvTransform, 0.5 * nebW * nebInvMin, 0.5 * nebH * nebInvMin, nebInvMin);
-            gl.useProgram(compProgram);
-            gl.uniform2f(compUniforms.u_invRes, 1 / width, 1 / height);
-            gl.useProgram(starProgram);
-            gl.uniform2f(starUniforms.u_invRes, 1 / width, 1 / height);
-            gl.uniform3f(starUniforms.u_uvTransform, 0.5 * width * invMinDim, 0.5 * height * invMinDim, invMinDim);
-            gl.uniform2f(starUniforms.u_ndcScale, (2 * minDim) / width, (2 * minDim) / height);
-            nebDirty = true;
-        }
+        syncWebGLSize();
 
         if (mode === 'static') {
             if (staticResizeTimer) clearTimeout(staticResizeTimer);

@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>events & timezones</title>
+        <title>events &amp; timezones</title>
         <link rel="stylesheet" href="../css/style.css">
         <script src="../js/main.js" data-page="events"></script>
         <style>
@@ -366,7 +366,6 @@
                 color: var(--fg-main);
                 font-size: 10px;
                 padding: 1px 6px;
-                border-radius: 2px;
                 white-space: nowrap;
                 max-width: 120px;
                 overflow: hidden;
@@ -460,7 +459,6 @@
             .tz-popover-avatar {
                 width: 16px;
                 height: 16px;
-                border-radius: 2px;
                 background: var(--accent);
                 color: var(--bg-hover);
                 font-size: 10px;
@@ -591,7 +589,6 @@
                 font-size: 11px;
                 color: var(--fg-main);
                 cursor: pointer;
-                user-select: none;
             }
 
             .modal-error {
@@ -647,21 +644,21 @@
     </head>
     <body class="page-body">
         <div class="top-header-bar">
-            <h1 style="margin:0; font-size:32px;">events & timezones</h1>
+            <h1 style="margin:0; font-size:32px;">events &amp; timezones</h1>
             <div class="desktop-sidebar-toggle-wrap">
-                <button id="sidebar-toggle-btn" class="ui-btn" style="width:auto; margin:0; padding:6px 14px;" onclick="toggleDesktopSidebar()">hide world clocks ›</button>
+                <button type="button" id="sidebar-toggle-btn" class="ui-btn" style="width:auto; margin:0; padding:6px 14px;" onclick="toggleDesktopSidebar()">hide world clocks ›</button>
             </div>
         </div>
 
         <div style="max-width: 1350px; margin: 0 auto;">
             <div id="anon-sync-warning" class="cloud-sync-note" style="display:none;">
                 <span>saved locally only. remember to log in to sync your data to the cloud.</span>
-                <button class="ui-btn" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="triggerParentLogin()">log in</button>
+                <button type="button" class="ui-btn" style="width:auto; margin:0; padding:4px 10px; font-size:11px;" onclick="triggerParentLogin()">log in</button>
             </div>
 
             <div id="notif-bar" class="notif-bar" style="display:none;">
                 <span id="notif-status-text">enable system notifications for events and birthdays</span>
-                <button id="notif-btn" class="ui-btn" style="width:auto; margin:0; padding:4px 10px;" onclick="requestNotifPermission()">enable</button>
+                <button type="button" id="notif-btn" class="ui-btn" style="width:auto; margin:0; padding:4px 10px;" onclick="requestNotifPermission()">enable</button>
             </div>
 
             <div id="edit-event-box" style="display:none; background:var(--bg-hover); border:1px solid var(--border); padding:20px; margin-bottom:28px;">
@@ -673,8 +670,8 @@
                 </div>
                 <textarea id="bulk-edit-event-input" class="ui-input" rows="6"></textarea>
                 <div style="display:flex; gap:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="handleBulkEditEventsSave()">save changes</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditEventBox()">cancel</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="handleBulkEditEventsSave()">save changes</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditEventBox()">cancel</button>
                 </div>
             </div>
 
@@ -687,8 +684,8 @@
                 </div>
                 <textarea id="bulk-edit-input" class="ui-input" rows="6"></textarea>
                 <div style="display:flex; gap:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="handleBulkEditSave()">save changes</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditBox()">cancel</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="handleBulkEditSave()">save changes</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditBox()">cancel</button>
                 </div>
             </div>
 
@@ -701,8 +698,8 @@
                 </div>
                 <textarea id="bulk-edit-people-input" class="ui-input" rows="6"></textarea>
                 <div style="display:flex; gap:10px;">
-                    <button class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="handleBulkEditPeopleSave()">save changes</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditPeopleBox()">cancel</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="handleBulkEditPeopleSave()">save changes</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditPeopleBox()">cancel</button>
                 </div>
             </div>
         </div>
@@ -712,8 +709,8 @@
                 <div class="section-header">
                     <div class="panel-section-title">upcoming events (<span id="events-count">0</span>)</div>
                     <div style="display:flex; gap:8px;">
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="openEventModal()">+ add event</button>
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditEventBox()">bulk edit</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="openEventModal()">+ add event</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditEventBox()">bulk edit</button>
                     </div>
                 </div>
                 <div id="upcoming-events-grid" class="bday-grid"></div>
@@ -721,8 +718,8 @@
                 <div class="section-header">
                     <div class="panel-section-title">upcoming birthdays (<span id="total-count">0</span>)</div>
                     <div style="display:flex; gap:8px;">
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="openBirthdayModal()">+ add birthday</button>
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditBox()">bulk edit</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="openBirthdayModal()">+ add birthday</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditBox()">bulk edit</button>
                     </div>
                 </div>
                 <div id="upcoming-grid" class="bday-grid"></div>
@@ -730,8 +727,8 @@
                 <div class="section-header">
                     <div class="panel-section-title">tracked timezones (<span id="people-groups-count">0</span>)</div>
                     <div style="display:flex; gap:8px;">
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="openPersonModal()">+ add person</button>
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditPeopleBox()">bulk edit</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="openPersonModal()">+ add person</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="toggleEditPeopleBox()">bulk edit</button>
                     </div>
                 </div>
                 <div id="people-grid" class="tz-people-grid"></div>
@@ -741,7 +738,7 @@
                 <div>
                     <div class="section-header">
                         <div class="panel-section-title">world clocks (<span id="clocks-count">0</span>)</div>
-                        <button class="ui-btn" style="width:auto; margin:0;" onclick="openClockModal()">+ add</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="openClockModal()">+ add</button>
                     </div>
                     <div id="clocks-grid" class="tz-clocks-sidebar"></div>
                 </div>
@@ -750,9 +747,9 @@
 
         <div id="event-modal" class="modal" onclick="if(event.target===this) closeEventModal()">
             <div class="modal-box">
-                <div class="modal-title">
+                <div class="modal-title" style="display:flex; justify-content:space-between; align-items:center;">
                     <span id="event-modal-title">add event</span>
-                    <button class="icon-btn" onclick="closeEventModal()">&#10005;</button>
+                    <button type="button" class="icon-btn" onclick="closeEventModal()">&#10005;</button>
                 </div>
                 <input type="hidden" id="event-modal-id">
                 <div id="event-modal-error" class="modal-error"></div>
@@ -781,17 +778,17 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:18px;">
-                    <button class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveEventModal()">save event</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="closeEventModal()">cancel</button>
+                    <button type="button" class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveEventModal()">save event</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="closeEventModal()">cancel</button>
                 </div>
             </div>
         </div>
 
         <div id="edit-birthday-modal" class="modal" onclick="if(event.target===this) closeEditBirthdayModal()">
             <div class="modal-box">
-                <div class="modal-title">
+                <div class="modal-title" style="display:flex; justify-content:space-between; align-items:center;">
                     <span id="bday-modal-title">edit birthday &amp; timezone</span>
-                    <button class="icon-btn" onclick="closeEditBirthdayModal()">&#10005;</button>
+                    <button type="button" class="icon-btn" onclick="closeEditBirthdayModal()">&#10005;</button>
                 </div>
                 <input type="hidden" id="edit-bday-id">
                 <div id="bday-modal-error" class="modal-error"></div>
@@ -818,17 +815,17 @@
                     <input type="text" id="edit-bday-loc" class="ui-input" style="margin-bottom:0;" placeholder="e.g. Melbourne, New York, Japan">
                 </div>
                 <div style="display:flex; gap:10px;">
-                    <button class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveEditedBirthdayModal()">save birthday</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="closeEditBirthdayModal()">cancel</button>
+                    <button type="button" class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveEditedBirthdayModal()">save birthday</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="closeEditBirthdayModal()">cancel</button>
                 </div>
             </div>
         </div>
 
         <div id="clock-modal" class="modal" onclick="if(event.target===this) closeClockModal()">
             <div class="modal-box">
-                <div class="modal-title">
+                <div class="modal-title" style="display:flex; justify-content:space-between; align-items:center;">
                     <span id="clock-modal-title">add world clock</span>
-                    <button class="icon-btn" onclick="closeClockModal()">&#10005;</button>
+                    <button type="button" class="icon-btn" onclick="closeClockModal()">&#10005;</button>
                 </div>
                 <input type="hidden" id="clock-modal-idx" value="-1">
                 <div id="clock-modal-error" class="modal-error"></div>
@@ -848,17 +845,17 @@
                     <div id="clock-tz-suggestions" class="chip-row" style="display:none;"></div>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:18px;">
-                    <button class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveClockModal()">save clock</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="closeClockModal()">cancel</button>
+                    <button type="button" class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="saveClockModal()">save clock</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="closeClockModal()">cancel</button>
                 </div>
             </div>
         </div>
 
         <div id="person-modal" class="modal" onclick="if(event.target===this) closePersonModal()">
             <div class="modal-box">
-                <div class="modal-title">
+                <div class="modal-title" style="display:flex; justify-content:space-between; align-items:center;">
                     <span id="person-modal-title">add person</span>
-                    <button class="icon-btn" onclick="closePersonModal()">&#10005;</button>
+                    <button type="button" class="icon-btn" onclick="closePersonModal()">&#10005;</button>
                 </div>
                 <input type="hidden" id="person-modal-id">
                 <div id="person-modal-error" class="modal-error"></div>
@@ -877,8 +874,8 @@
                     <input type="text" id="person-modal-loc" class="ui-input" style="margin-bottom:0;" placeholder="e.g. Melbourne, New York, Tokyo">
                 </div>
                 <div style="display:flex; gap:10px;">
-                    <button class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="savePersonModal()">save person</button>
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="closePersonModal()">cancel</button>
+                    <button type="button" class="ui-btn" style="flex:1; margin:0; border-color:var(--accent); color:var(--accent);" onclick="savePersonModal()">save person</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="closePersonModal()">cancel</button>
                 </div>
             </div>
         </div>
@@ -886,11 +883,10 @@
         <div id="custom-tooltip" class="custom-tooltip"></div>
         <script>
             let DateTime = null;
-            let supabaseClient = null;
 
             const MONTH_NAMES = [
-                "January", "February", "March", "April", "May", "June",
-                "July", "August", "September", "October", "November", "December"
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
             ];
 
             const STORAGE_KEY = 'user_birthdays';
@@ -1049,15 +1045,21 @@
 
             const resolvedCache = JSON.parse(localStorage.getItem('tz_resolved_cache') || '{}');
             const suggestionsCache = {};
+            const lastSuggestionsSig = {};
             const pendingFetches = new Set();
             const failedResolutions = new Set();
+
+            function daysInMonth(month, year) {
+                const y = year || 2024;
+                return new Date(y, month, 0).getDate();
+            }
 
             function saveCache() {
                 try { localStorage.setItem('tz_resolved_cache', JSON.stringify(resolvedCache)); } catch (e) {}
             }
 
             function getIanaTimezones() {
-                try { return Intl.supportedValuesOf('timeZone'); } catch(e) { return []; }
+                try { return Intl.supportedValuesOf('timeZone'); } catch (e) { return []; }
             }
 
             function parseDirectOffsetMinutes(str) {
@@ -1287,7 +1289,7 @@
                     failedResolutions.add(lower);
                 }
                 renderAll();
-                refreshActiveModalPreviews();
+                refreshActiveModalPreviews(false);
             }
 
             function normalizePeople(list) {
@@ -1310,9 +1312,9 @@
 
                     return {
                         id: String(p.id || ('p_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substring(2, 6))),
-                        name: name,
-                        timezone: timezone,
-                        location: location,
+                        name,
+                        timezone,
+                        location,
                         rawLocation: location ? `${timezone}/${location}` : timezone
                     };
                 });
@@ -1339,10 +1341,10 @@
 
             function getOrdinalSuffix(day) {
                 const j = day % 10, k = day % 100;
-                if (j === 1 && k !== 11) return day + "st";
-                if (j === 2 && k !== 12) return day + "nd";
-                if (j === 3 && k !== 13) return day + "rd";
-                return day + "th";
+                if (j === 1 && k !== 11) return day + 'st';
+                if (j === 2 && k !== 12) return day + 'nd';
+                if (j === 3 && k !== 13) return day + 'rd';
+                return day + 'th';
             }
 
             function formatSingleDateFull(day, month, year) {
@@ -1363,16 +1365,6 @@
                 return startStr;
             }
 
-            function syncTheme() {
-                if (window.DevicalsTheme) {
-                    window.DevicalsTheme.sync();
-                }
-            }
-
-            function escapeHTML(str) {
-                return (str || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            }
-
             function triggerParentLogin() {
                 try {
                     if (window.parent && typeof window.parent.openSettingsModal === 'function') {
@@ -1383,23 +1375,6 @@
                         window.parent.document.getElementById('settings-trigger').click();
                     }
                 } catch (e) {}
-            }
-
-            function getActiveUser() {
-                try {
-                    if (window.parent && window.parent.getUserIdentity) {
-                        const ident = window.parent.getUserIdentity();
-                        if (ident && ident.user) return ident.user;
-                    }
-                } catch (e) {}
-                try {
-                    const sessionStr = localStorage.getItem('custom_auth_session');
-                    if (sessionStr) {
-                        const parsed = JSON.parse(sessionStr);
-                        if (!parsed.is_banned) return parsed.user || parsed;
-                    }
-                } catch (e) {}
-                return null;
             }
 
             function toggleDesktopSidebar() {
@@ -1431,12 +1406,12 @@
 
             async function initAllData() {
                 if (isSaving) return;
-                syncTheme();
+                if (window.DevicalsTheme) window.DevicalsTheme.sync();
                 isSidebarCollapsed = localStorage.getItem('events_tz_sidebar_collapsed') === 'true';
                 updateSidebarCollapseUI();
 
-                const user = getActiveUser();
-                currentUserId = user ? (user.id || user.uid || null) : null;
+                const ident = Devicals.getIdentity();
+                currentUserId = ident.user ? ident.user.id : null;
 
                 const warningEl = document.getElementById('anon-sync-warning');
 
@@ -1458,26 +1433,24 @@
                     trackedPeople = localPeople;
                 } else {
                     warningEl.style.display = 'none';
-                    try {
-                        const { data, error } = await supabaseClient.from('profiles').select('settings').eq('id', currentUserId).single();
-                        if (!error && data && data.settings) {
-                            const s = data.settings;
-                            birthdays = Array.isArray(s.birthdays) ? s.birthdays : localBirthdays;
-                            events = Array.isArray(s.events) ? s.events : localEvents;
-                            standaloneClocks = Array.isArray(s.worldclocks) ? s.worldclocks : localClocks;
-                            trackedPeople = Array.isArray(s.timezones) ? normalizePeople(s.timezones) : localPeople;
+                    let s = ident.profile && ident.profile.settings ? ident.profile.settings : null;
+                    if (!s && window.self === window.top) {
+                        try {
+                            const res = await Devicals.api('/auth/me');
+                            if (res && res.user && res.user.settings) s = res.user.settings;
+                        } catch (e) {}
+                    }
+                    if (s) {
+                        birthdays = Array.isArray(s.birthdays) ? s.birthdays : localBirthdays;
+                        events = Array.isArray(s.events) ? s.events : localEvents;
+                        standaloneClocks = Array.isArray(s.worldclocks) ? s.worldclocks : localClocks;
+                        trackedPeople = Array.isArray(s.timezones) ? normalizePeople(s.timezones) : localPeople;
 
-                            localStorage.setItem(STORAGE_KEY, JSON.stringify(birthdays));
-                            localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
-                            localStorage.setItem(CLOCKS_STORAGE_KEY, JSON.stringify(standaloneClocks));
-                            localStorage.setItem(PEOPLE_STORAGE_KEY, JSON.stringify(trackedPeople));
-                        } else {
-                            birthdays = localBirthdays;
-                            events = localEvents;
-                            standaloneClocks = localClocks;
-                            trackedPeople = localPeople;
-                        }
-                    } catch (e) {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(birthdays));
+                        localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
+                        localStorage.setItem(CLOCKS_STORAGE_KEY, JSON.stringify(standaloneClocks));
+                        localStorage.setItem(PEOPLE_STORAGE_KEY, JSON.stringify(trackedPeople));
+                    } else {
                         birthdays = localBirthdays;
                         events = localEvents;
                         standaloneClocks = localClocks;
@@ -1499,24 +1472,8 @@
                     localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
                     localStorage.setItem(CLOCKS_STORAGE_KEY, JSON.stringify(standaloneClocks));
                     localStorage.setItem(PEOPLE_STORAGE_KEY, JSON.stringify(trackedPeople));
+                    await Devicals.syncSettings();
                 } catch (e) {}
-
-                const uid = currentUserId || (getActiveUser() ? (getActiveUser().id || getActiveUser().uid) : null);
-                if (uid) {
-                    try {
-                        if (window.parent && typeof window.parent.syncSettingsToServer === 'function') {
-                            await window.parent.syncSettingsToServer();
-                        } else if (supabaseClient) {
-                            const { data } = await supabaseClient.from('profiles').select('settings').eq('id', uid).single();
-                            const settings = (data && data.settings) ? data.settings : {};
-                            settings.birthdays = birthdays;
-                            settings.events = events;
-                            settings.worldclocks = standaloneClocks;
-                            settings.timezones = trackedPeople;
-                            await supabaseClient.from('profiles').update({ settings }).eq('id', uid);
-                        }
-                    } catch (e) {}
-                }
                 setTimeout(() => { isSaving = false; }, 300);
             }
 
@@ -1580,7 +1537,7 @@
                 const day = parseInt(match[2], 10);
                 const month = parseInt(match[3], 10);
                 const year = match[4] ? parseInt(match[4], 10) : null;
-                if (!name || isNaN(day) || isNaN(month) || month < 1 || month > 12 || day < 1 || day > 31) return null;
+                if (!name || isNaN(day) || isNaN(month) || month < 1 || month > 12 || day < 1 || day > daysInMonth(month, year)) return null;
                 return {
                     id: 'bday_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
                     name, day, month, year
@@ -1597,9 +1554,9 @@
                 const startMonth = parseInt(match[3], 10);
                 const endDay = match[4] ? parseInt(match[4], 10) : null;
                 const endMonth = match[5] ? parseInt(match[5], 10) : null;
-                if (!name || isNaN(startDay) || isNaN(startMonth) || startMonth < 1 || startMonth > 12 || startDay < 1 || startDay > 31) return null;
+                if (!name || isNaN(startDay) || isNaN(startMonth) || startMonth < 1 || startMonth > 12 || startDay < 1 || startDay > daysInMonth(startMonth)) return null;
                 if (endDay !== null && endMonth !== null) {
-                    if (isNaN(endDay) || isNaN(endMonth) || endMonth < 1 || endMonth > 12 || endDay < 1 || endDay > 31) return null;
+                    if (isNaN(endDay) || isNaN(endMonth) || endMonth < 1 || endMonth > 12 || endDay < 1 || endDay > daysInMonth(endMonth)) return null;
                 }
                 return {
                     id: 'event_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
@@ -1719,8 +1676,6 @@
                 }
 
                 let label = '';
-                let totalHours = 0;
-                let totalMins = 0;
                 let daysUntil = 0;
 
                 if (isToday) {
@@ -1728,8 +1683,8 @@
                     daysUntil = 0;
                 } else {
                     const diffMs = nextStart.toMillis() - pNow.toMillis();
-                    totalHours = diffMs / (1000 * 60 * 60);
-                    totalMins = diffMs / (1000 * 60);
+                    const totalHours = diffMs / (1000 * 60 * 60);
+                    const totalMins = diffMs / (1000 * 60);
 
                     if (totalHours <= 1) {
                         const mins = Math.max(1, Math.ceil(totalMins));
@@ -1743,11 +1698,7 @@
                         const midToday = pNow.set({ hour: 0, minute: 0, second: 0, millisecond: 0 });
                         const dayDiff = Math.round((nextStart.set({ hour: 0, minute: 0, second: 0, millisecond: 0 }).toMillis() - midToday.toMillis()) / (1000 * 60 * 60 * 24));
                         daysUntil = dayDiff;
-                        if (dayDiff === 1) {
-                            label = 'tomorrow';
-                        } else {
-                            label = `in ${dayDiff} days`;
-                        }
+                        label = dayDiff === 1 ? 'tomorrow' : `in ${dayDiff} days`;
                     }
                 }
 
@@ -1884,12 +1835,12 @@
                 if (!input) return;
                 input.value = value;
                 input.focus();
-                updateTzPreview(mode);
+                updateTzPreview(mode, false);
             }
 
             function scheduleTzPreview(mode) {
                 clearTimeout(previewTimers[mode]);
-                previewTimers[mode] = setTimeout(() => updateTzPreview(mode), 180);
+                previewTimers[mode] = setTimeout(() => updateTzPreview(mode, false), 180);
             }
 
             function getModalPreviewIds(mode) {
@@ -1906,10 +1857,10 @@
                 resolvedCache[key] = zone;
                 saveCache();
                 input.value = label;
-                updateTzPreview(mode);
+                updateTzPreview(mode, false);
             }
 
-            function updateTzPreview(mode) {
+            function updateTzPreview(mode, timeOnly = false) {
                 const ids = getModalPreviewIds(mode);
                 const inputEl = document.getElementById(ids.input);
                 const previewEl = document.getElementById(ids.preview);
@@ -1918,47 +1869,65 @@
 
                 const raw = inputEl.value.trim();
                 if (!raw) {
-                    previewEl.classList.remove('is-valid');
-                    previewEl.textContent = mode === 'bday'
-                        ? 'optional: link a timezone to track their birthday in their local time'
-                        : 'enter a timezone code, utc/gmt offset, city, state, or country';
-                    sugEl.style.display = 'none';
-                    sugEl.innerHTML = '';
+                    if (!timeOnly) {
+                        previewEl.classList.remove('is-valid');
+                        previewEl.textContent = mode === 'bday'
+                            ? 'optional: link a timezone to track their birthday in their local time'
+                            : 'enter a timezone code, utc/gmt offset, city, state, or country';
+                        sugEl.style.display = 'none';
+                        sugEl.innerHTML = '';
+                        lastSuggestionsSig[mode] = '';
+                    }
                     return;
                 }
 
                 const metrics = getClockMetricsForZone(raw);
                 if (metrics.isValid) {
-                    previewEl.classList.add('is-valid');
-                    previewEl.innerHTML = `
-                        <div><strong>${escapeHTML(metrics.resolvedName)}</strong> &middot; ${escapeHTML(metrics.offsetLabel)} (${escapeHTML(metrics.relLabel)})</div>
-                        <div class="tz-preview-time">${escapeHTML(metrics.timeStr)} &middot; ${escapeHTML(metrics.dateStr)} (${escapeHTML(metrics.phase)})</div>
-                    `;
-                } else if (metrics.isResolving) {
-                    previewEl.classList.remove('is-valid');
-                    previewEl.textContent = `searching "${raw}"...`;
-                } else {
-                    previewEl.classList.remove('is-valid');
-                    previewEl.textContent = `could not resolve "${raw}" - try adding country or state (e.g. Victoria, Australia)`;
+                    const timeEl = timeOnly ? previewEl.querySelector('.tz-preview-time') : null;
+                    if (timeEl && previewEl.classList.contains('is-valid')) {
+                        timeEl.textContent = `${metrics.timeStr} · ${metrics.dateStr} (${metrics.phase})`;
+                    } else {
+                        previewEl.classList.add('is-valid');
+                        previewEl.innerHTML = `
+                            <div><strong>${Devicals.escapeHTML(metrics.resolvedName)}</strong> &middot; ${Devicals.escapeHTML(metrics.offsetLabel)} (${Devicals.escapeHTML(metrics.relLabel)})</div>
+                            <div class="tz-preview-time">${Devicals.escapeHTML(metrics.timeStr)} &middot; ${Devicals.escapeHTML(metrics.dateStr)} (${Devicals.escapeHTML(metrics.phase)})</div>
+                        `;
+                    }
+                } else if (!timeOnly) {
+                    if (metrics.isResolving) {
+                        previewEl.classList.remove('is-valid');
+                        previewEl.textContent = `searching "${raw}"...`;
+                    } else {
+                        previewEl.classList.remove('is-valid');
+                        previewEl.textContent = `could not resolve "${raw}" - try adding country or state (e.g. Victoria, Australia)`;
+                    }
                 }
 
-                const key = normalizeQueryKey(raw);
-                const sugs = suggestionsCache[key];
-                if (Array.isArray(sugs) && sugs.length > 1) {
-                    sugEl.style.display = 'flex';
-                    sugEl.innerHTML = sugs.map(s =>
-                        `<button type="button" class="quick-chip" onclick="selectSuggestion('${mode}', '${escapeHTML(s.label).replace(/'/g, "\\'")}', '${escapeHTML(s.timezone).replace(/'/g, "\\'")}')">${escapeHTML(s.label)}</button>`
-                    ).join('');
-                } else {
-                    sugEl.style.display = 'none';
-                    sugEl.innerHTML = '';
+                if (!timeOnly) {
+                    const key = normalizeQueryKey(raw);
+                    const sugs = suggestionsCache[key];
+                    const nextSig = Array.isArray(sugs) && sugs.length > 1
+                        ? sugs.map(s => s.label + '|' + s.timezone).join(';;')
+                        : '';
+                    if (nextSig !== lastSuggestionsSig[mode]) {
+                        lastSuggestionsSig[mode] = nextSig;
+                        if (nextSig) {
+                            sugEl.style.display = 'flex';
+                            sugEl.innerHTML = sugs.map(s =>
+                                `<button type="button" class="quick-chip" data-sug-mode="${mode}" data-sug-label="${Devicals.escapeHTML(s.label)}" data-sug-zone="${Devicals.escapeHTML(s.timezone)}">${Devicals.escapeHTML(s.label)}</button>`
+                            ).join('');
+                        } else {
+                            sugEl.style.display = 'none';
+                            sugEl.innerHTML = '';
+                        }
+                    }
                 }
             }
 
-            function refreshActiveModalPreviews() {
-                if (document.getElementById('clock-modal').style.display === 'flex') updateTzPreview('clock');
-                if (document.getElementById('person-modal').style.display === 'flex') updateTzPreview('person');
-                if (document.getElementById('edit-birthday-modal').style.display === 'flex') updateTzPreview('bday');
+            function refreshActiveModalPreviews(timeOnly = true) {
+                if (document.getElementById('clock-modal').style.display === 'flex') updateTzPreview('clock', timeOnly);
+                if (document.getElementById('person-modal').style.display === 'flex') updateTzPreview('person', timeOnly);
+                if (document.getElementById('edit-birthday-modal').style.display === 'flex') updateTzPreview('bday', timeOnly);
             }
 
             function toggleEventRangeFields() {
@@ -2019,15 +1988,19 @@
                     errEl.style.display = 'block';
                     return;
                 }
-                if (isNaN(startMonth) || isNaN(startDay) || startDay < 1 || startDay > 31) {
-                    errEl.textContent = 'enter a valid start day (1-31).';
+                const maxStart = daysInMonth(startMonth);
+                if (isNaN(startMonth) || isNaN(startDay) || startDay < 1 || startDay > maxStart) {
+                    errEl.textContent = `enter a valid start day (1-${maxStart}).`;
                     errEl.style.display = 'block';
                     return;
                 }
-                if (isRange && (isNaN(endMonth) || isNaN(endDay) || endDay < 1 || endDay > 31)) {
-                    errEl.textContent = 'enter a valid end day (1-31).';
-                    errEl.style.display = 'block';
-                    return;
+                if (isRange) {
+                    const maxEnd = daysInMonth(endMonth);
+                    if (isNaN(endMonth) || isNaN(endDay) || endDay < 1 || endDay > maxEnd) {
+                        errEl.textContent = `enter a valid end day (1-${maxEnd}).`;
+                        errEl.style.display = 'block';
+                        return;
+                    }
                 }
 
                 if (id) {
@@ -2113,7 +2086,8 @@
                     document.getElementById('edit-bday-loc').value = '';
                 }
 
-                updateTzPreview('bday');
+                lastSuggestionsSig.bday = '';
+                updateTzPreview('bday', false);
                 document.getElementById('edit-birthday-modal').style.display = 'flex';
                 document.getElementById('edit-bday-name').focus();
             }
@@ -2142,13 +2116,14 @@
                     errEl.style.display = 'block';
                     return;
                 }
-                if (isNaN(month) || isNaN(day) || day < 1 || day > 31) {
-                    errEl.textContent = 'enter a valid day (1-31).';
+                if (year !== null && (isNaN(year) || year < 1900 || year > 2100)) {
+                    errEl.textContent = 'enter a valid 4-digit year or leave blank.';
                     errEl.style.display = 'block';
                     return;
                 }
-                if (year !== null && (isNaN(year) || year < 1900 || year > 2100)) {
-                    errEl.textContent = 'enter a valid 4-digit year or leave blank.';
+                const maxDay = daysInMonth(month, year);
+                if (isNaN(month) || isNaN(day) || day < 1 || day > maxDay) {
+                    errEl.textContent = `enter a valid day (1-${maxDay}).`;
                     errEl.style.display = 'block';
                     return;
                 }
@@ -2186,7 +2161,7 @@
                     } else {
                         trackedPeople.push({
                             id: 'p_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-                            name: name,
+                            name,
                             timezone: tz,
                             location: loc,
                             rawLocation: loc ? `${tz}/${loc}` : tz
@@ -2238,7 +2213,8 @@
                     document.getElementById('clock-modal-input').value = '';
                 }
 
-                updateTzPreview('clock');
+                lastSuggestionsSig.clock = '';
+                updateTzPreview('clock', false);
                 document.getElementById('clock-modal').style.display = 'flex';
                 document.getElementById('clock-modal-input').focus();
             }
@@ -2274,8 +2250,7 @@
             }
 
             async function deleteStandaloneClock(idx) {
-                const confirmFn = (window.parent && window.parent.guiConfirm) ? window.parent.guiConfirm : confirm;
-                if (!await confirmFn("remove this world clock?")) return;
+                if (!await Devicals.confirmAction('remove this world clock?')) return;
                 standaloneClocks.splice(idx, 1);
                 renderClocks();
                 await syncAllToServer();
@@ -2301,7 +2276,8 @@
                     document.getElementById('person-modal-loc').value = '';
                 }
 
-                updateTzPreview('person');
+                lastSuggestionsSig.person = '';
+                updateTzPreview('person', false);
                 document.getElementById('person-modal').style.display = 'flex';
                 document.getElementById('person-modal-name').focus();
             }
@@ -2369,8 +2345,7 @@
             async function deletePerson(targetId) {
                 const item = trackedPeople.find(p => p.id === targetId || p.name === targetId);
                 if (!item) return;
-                const confirmFn = (window.parent && window.parent.guiConfirm) ? window.parent.guiConfirm : confirm;
-                if (!await confirmFn(`remove ${item.name}?`)) return;
+                if (!await Devicals.confirmAction(`remove ${item.name}?`)) return;
                 trackedPeople = trackedPeople.filter(p => p.id !== item.id && p !== item);
                 renderTrackedPeople();
                 renderBirthdays();
@@ -2378,8 +2353,7 @@
             }
 
             async function deleteOffsetGroup(offset) {
-                const confirmFn = (window.parent && window.parent.guiConfirm) ? window.parent.guiConfirm : confirm;
-                if (!await confirmFn("remove all people in this timezone?")) return;
+                if (!await Devicals.confirmAction('remove all people in this timezone?')) return;
                 trackedPeople = trackedPeople.filter(p => getPersonOffsetMinutes(p) !== offset);
                 renderTrackedPeople();
                 renderBirthdays();
@@ -2391,16 +2365,14 @@
             }
 
             async function deleteBirthday(id) {
-                const confirmFn = (window.parent && window.parent.guiConfirm) ? window.parent.guiConfirm : confirm;
-                if (!await confirmFn("remove this birthday?")) return;
+                if (!await Devicals.confirmAction('remove this birthday?')) return;
                 birthdays = birthdays.filter(b => b.id !== id);
                 await syncAllToServer();
                 renderBirthdays();
             }
 
             async function deleteEvent(id) {
-                const confirmFn = (window.parent && window.parent.guiConfirm) ? window.parent.guiConfirm : confirm;
-                if (!await confirmFn("remove this event?")) return;
+                if (!await Devicals.confirmAction('remove this event?')) return;
                 events = events.filter(e => e.id !== id);
                 await syncAllToServer();
                 renderEvents();
@@ -2436,29 +2408,22 @@
                     const closeness = Math.max(0, (365 - e.daysUntil) / 365);
                     const progressPct = isToday ? 100 : Math.max(3, Math.min(100, Math.round(closeness * 100)));
                     const gradientMix = (closeness * 18).toFixed(1);
+                    const safeId = Devicals.escapeHTML(e.id);
 
                     return `
                         <div class="bday-card ${isToday ? 'is-today' : ''}" style="background: linear-gradient(90deg, color-mix(in srgb, var(--accent) ${gradientMix}%, var(--bg-hover)), var(--bg-hover));">
                             <div class="bday-card-info">
                                 <div class="bday-card-row1">
-                                    <span class="bday-name" title="${escapeHTML(e.name)}">${escapeHTML(e.name)}</span>
+                                    <span class="bday-name" title="${Devicals.escapeHTML(e.name)}">${Devicals.escapeHTML(e.name)}</span>
                                     <span class="bday-tag">${daysLabel}</span>
                                 </div>
                                 <div class="bday-card-row2">
-                                    <span class="bday-date-label" data-tooltip="${escapeHTML(getEventTooltip(e))}">${formatEventDisplayDate(e)}</span>
+                                    <span class="bday-date-label" data-tooltip="${Devicals.escapeHTML(getEventTooltip(e))}">${formatEventDisplayDate(e)}</span>
                                 </div>
                             </div>
                             <div class="bday-actions">
-                                <button class="icon-btn" title="edit" onclick="editEvent('${e.id}')">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                    </svg>
-                                </button>
-                                <button class="icon-btn btn-del" title="delete" onclick="deleteEvent('${e.id}')">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                                    </svg>
-                                </button>
+                                <button type="button" class="icon-btn" title="edit" data-edit-event="${safeId}">${Devicals.icons.edit(12)}</button>
+                                <button type="button" class="icon-btn btn-del" title="delete" data-del-event="${safeId}">&#10005;</button>
                             </div>
                             <div class="bday-card-progress" style="width: ${progressPct}%;"></div>
                         </div>
@@ -2491,30 +2456,23 @@
                     const closeness = Math.max(0, (365 - t.daysUntil) / 365);
                     const progressPct = isToday ? 100 : Math.max(3, Math.min(100, Math.round(closeness * 100)));
                     const gradientMix = (closeness * 18).toFixed(1);
+                    const safeId = Devicals.escapeHTML(b.id);
 
                     return `
                         <div class="bday-card ${isToday ? 'is-today' : ''}" style="background: linear-gradient(90deg, color-mix(in srgb, var(--accent) ${gradientMix}%, var(--bg-hover)), var(--bg-hover));">
                             <div class="bday-card-info">
                                 <div class="bday-card-row1">
-                                    <span class="bday-name ${b.hasTz ? 'has-tz' : ''}" data-bday-name="${escapeHTML(b.name)}">${escapeHTML(b.name)}</span>
+                                    <span class="bday-name ${b.hasTz ? 'has-tz' : ''}" data-bday-name="${Devicals.escapeHTML(b.name)}">${Devicals.escapeHTML(b.name)}</span>
                                     <span class="bday-tag">${t.label}</span>
                                 </div>
                                 <div class="bday-card-row2">
-                                    <span class="bday-date-label" data-tooltip="${escapeHTML(getBirthdayTooltip(b))}">${formatDisplayDate(b.day, b.month, b.year)}</span>
-                                    ${ageLabel ? `<span class="bday-age-tag">&middot; ${escapeHTML(ageLabel)}</span>` : ''}
+                                    <span class="bday-date-label" data-tooltip="${Devicals.escapeHTML(getBirthdayTooltip(b))}">${formatDisplayDate(b.day, b.month, b.year)}</span>
+                                    ${ageLabel ? `<span class="bday-age-tag">&middot; ${Devicals.escapeHTML(ageLabel)}</span>` : ''}
                                 </div>
                             </div>
                             <div class="bday-actions">
-                                <button class="icon-btn" title="edit" onclick="editBirthday('${b.id}')">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                    </svg>
-                                </button>
-                                <button class="icon-btn btn-del" title="delete" onclick="deleteBirthday('${b.id}')">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                                    </svg>
-                                </button>
+                                <button type="button" class="icon-btn" title="edit" data-edit-bday="${safeId}">${Devicals.icons.edit(12)}</button>
+                                <button type="button" class="icon-btn btn-del" title="delete" data-del-bday="${safeId}">&#10005;</button>
                             </div>
                             <div class="bday-card-progress" style="width: ${progressPct}%;"></div>
                         </div>
@@ -2533,22 +2491,18 @@
                 container.innerHTML = standaloneClocks.map((loc, idx) => {
                     const metrics = getClockMetricsForZone(loc);
                     return `
-                        <div class="tz-card ${metrics.isLocal ? 'is-local' : ''}" data-zone="${escapeHTML(loc)}">
+                        <div class="tz-card ${metrics.isLocal ? 'is-local' : ''}" data-zone="${Devicals.escapeHTML(loc)}">
                             <div>
                                 <div class="tz-card-header">
-                                    <span class="tz-card-title" title="${escapeHTML(loc)}">${escapeHTML(loc)}</span>
+                                    <span class="tz-card-title" title="${Devicals.escapeHTML(loc)}">${Devicals.escapeHTML(loc)}</span>
                                     <div class="tz-actions-row">
-                                        <button class="icon-btn" title="edit" onclick="openClockModal(${idx})">
-                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                            </svg>
-                                        </button>
-                                        <button class="icon-btn btn-del" title="remove" onclick="deleteStandaloneClock(${idx})">&#10005;</button>
+                                        <button type="button" class="icon-btn" title="edit" data-edit-clock="${idx}">${Devicals.icons.edit(11)}</button>
+                                        <button type="button" class="icon-btn btn-del" title="remove" data-del-clock="${idx}">&#10005;</button>
                                     </div>
                                 </div>
                                 <div class="tz-meta-row">
-                                    <span class="tz-badge js-offset">${escapeHTML(metrics.offsetLabel)}</span>
-                                    <span class="tz-rel-text js-rel">${escapeHTML(metrics.relLabel)}</span>
+                                    <span class="tz-badge js-offset">${Devicals.escapeHTML(metrics.offsetLabel)}</span>
+                                    <span class="tz-rel-text js-rel">${Devicals.escapeHTML(metrics.relLabel)}</span>
                                 </div>
                             </div>
                             <div>
@@ -2587,23 +2541,19 @@
 
                     const pillsHtml = people.map(p => {
                         const tooltip = p.location ? `${p.name} (${p.location})` : p.name;
-                        return `<span class="tz-person-pill" title="${escapeHTML(tooltip)}" onclick="openPersonModal('${escapeHTML(p.id)}')">${escapeHTML(p.name)}</span>`;
+                        return `<span class="tz-person-pill" title="${Devicals.escapeHTML(tooltip)}" data-edit-person="${Devicals.escapeHTML(p.id)}">${Devicals.escapeHTML(p.name)}</span>`;
                     }).join('');
 
                     const popoverRows = people.map(p => `
                         <div class="tz-popover-row">
                             <div class="tz-popover-user">
-                                <span class="tz-popover-avatar">${escapeHTML(((p.name || '').trim().charAt(0) || '?'))}</span>
-                                <span class="tz-popover-name">${escapeHTML(p.name)}</span>
-                                ${p.location ? `<span class="tz-popover-loc">&middot; ${escapeHTML(p.location)}</span>` : ''}
+                                <span class="tz-popover-avatar">${Devicals.escapeHTML(((p.name || '').trim().charAt(0) || '?'))}</span>
+                                <span class="tz-popover-name">${Devicals.escapeHTML(p.name)}</span>
+                                ${p.location ? `<span class="tz-popover-loc">&middot; ${Devicals.escapeHTML(p.location)}</span>` : ''}
                             </div>
                             <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
-                                <button class="icon-btn" title="edit" onclick="event.stopPropagation(); openPersonModal('${escapeHTML(p.id)}')">
-                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                    </svg>
-                                </button>
-                                <button class="icon-btn btn-del" title="remove" onclick="event.stopPropagation(); deletePerson('${escapeHTML(p.id)}')">&#10005;</button>
+                                <button type="button" class="icon-btn" title="edit" data-edit-person="${Devicals.escapeHTML(p.id)}">${Devicals.icons.edit(10)}</button>
+                                <button type="button" class="icon-btn btn-del" title="remove" data-del-person="${Devicals.escapeHTML(p.id)}">&#10005;</button>
                             </div>
                         </div>
                     `).join('');
@@ -2612,19 +2562,19 @@
                         <div class="tz-card ${metrics.isLocal ? 'is-local' : ''}" data-offset="${offset}">
                             <div class="tz-popover">
                                 <div class="tz-popover-header">
-                                    <span>${escapeHTML(metrics.offsetLabel)} &middot; ${escapeHTML(metrics.relLabel)}</span>
-                                    <span class="tz-phase-label">${escapeHTML(metrics.phase)}</span>
+                                    <span>${Devicals.escapeHTML(metrics.offsetLabel)} &middot; ${Devicals.escapeHTML(metrics.relLabel)}</span>
+                                    <span class="tz-phase-label">${Devicals.escapeHTML(metrics.phase)}</span>
                                 </div>
                                 <div class="tz-popover-list">${popoverRows}</div>
                             </div>
                             <div class="tz-card-header">
                                 <div class="tz-card-title-wrap">
-                                    <span class="tz-card-title">${escapeHTML(metrics.offsetLabel)}</span>
-                                    <span class="tz-rel-text js-rel">${escapeHTML(metrics.relLabel)}</span>
+                                    <span class="tz-card-title">${Devicals.escapeHTML(metrics.offsetLabel)}</span>
+                                    <span class="tz-rel-text js-rel">${Devicals.escapeHTML(metrics.relLabel)}</span>
                                 </div>
                                 <div class="tz-actions-row">
-                                    <button class="icon-btn" title="add person" onclick="addPersonToOffset(${offset}, '${escapeHTML(metrics.offsetLabel)}')">+</button>
-                                    <button class="icon-btn btn-del" title="remove timezone" onclick="deleteOffsetGroup(${offset})">&#10005;</button>
+                                    <button type="button" class="icon-btn" title="add person" data-add-offset="${offset}" data-add-offset-label="${Devicals.escapeHTML(metrics.offsetLabel)}">+</button>
+                                    <button type="button" class="icon-btn btn-del" title="remove timezone" data-del-offset="${offset}">&#10005;</button>
                                 </div>
                             </div>
                             <div>
@@ -2680,7 +2630,7 @@
 
             function updateTicks() {
                 updateHoveredTooltip();
-                refreshActiveModalPreviews();
+                refreshActiveModalPreviews(true);
 
                 document.querySelectorAll('.tz-card[data-zone]').forEach(card => {
                     const zone = card.getAttribute('data-zone');
@@ -2720,7 +2670,7 @@
 
             function updateNotifBar() {
                 const bar = document.getElementById('notif-bar');
-                if (!("Notification" in window)) { bar.style.display = 'none'; return; }
+                if (!('Notification' in window)) { bar.style.display = 'none'; return; }
                 if (Notification.permission === 'granted') {
                     bar.style.display = 'none';
                     checkAndSendNotifications();
@@ -2736,17 +2686,33 @@
             }
 
             async function requestNotifPermission() {
-                if (!("Notification" in window)) return;
+                if (!('Notification' in window)) return;
                 const res = await Notification.requestPermission();
                 updateNotifBar();
                 if (res === 'granted') checkAndSendNotifications();
             }
 
+            function pruneOldNotificationKeys(todayKey) {
+                try {
+                    const stale = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('bday_notified_') && k !== todayKey) {
+                            stale.push(k);
+                        }
+                    }
+                    stale.forEach(k => localStorage.removeItem(k));
+                } catch (e) {}
+            }
+
             function checkAndSendNotifications() {
-                if (!("Notification" in window) || Notification.permission !== 'granted') return;
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
                 const now = new Date();
-                const todayStr = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-                const notifiedToday = JSON.parse(localStorage.getItem('bday_notified_' + todayStr) || '[]');
+                const todayKey = `bday_notified_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+                pruneOldNotificationKeys(todayKey);
+
+                let notifiedToday = [];
+                try { notifiedToday = JSON.parse(localStorage.getItem(todayKey) || '[]'); } catch (e) {}
 
                 birthdays.forEach(b => {
                     const matched = findMatchedPerson(b.name);
@@ -2756,7 +2722,7 @@
                         if (timing.turningAge !== null) {
                             body = `${b.name} turns ${timing.turningAge} today!`;
                         }
-                        new Notification("birthday reminder", { body, icon: '../assets/favicon.ico' });
+                        new Notification('birthday reminder', { body, icon: '../assets/favicon.ico' });
                         notifiedToday.push(b.id);
                     }
                 });
@@ -2764,12 +2730,12 @@
                 events.forEach(e => {
                     const timing = getEventTiming(e.startDay, e.startMonth, e.endDay, e.endMonth);
                     if (timing.daysUntil === 0 && !notifiedToday.includes(e.id)) {
-                        new Notification("event reminder", { body: `today is ${e.name}!`, icon: '../assets/favicon.ico' });
+                        new Notification('event reminder', { body: `today is ${e.name}!`, icon: '../assets/favicon.ico' });
                         notifiedToday.push(e.id);
                     }
                 });
 
-                localStorage.setItem('bday_notified_' + todayStr, JSON.stringify(notifiedToday));
+                localStorage.setItem(todayKey, JSON.stringify(notifiedToday));
             }
 
             function setupTooltip() {
@@ -2823,6 +2789,34 @@
                 });
             }
 
+            document.addEventListener('click', (e) => {
+                const sugBtn = e.target.closest('[data-sug-mode]');
+                if (sugBtn) {
+                    selectSuggestion(sugBtn.dataset.sugMode, sugBtn.dataset.sugLabel, sugBtn.dataset.sugZone);
+                    return;
+                }
+                const editEv = e.target.closest('[data-edit-event]');
+                if (editEv) { editEvent(editEv.dataset.editEvent); return; }
+                const delEv = e.target.closest('[data-del-event]');
+                if (delEv) { deleteEvent(delEv.dataset.delEvent); return; }
+                const editBd = e.target.closest('[data-edit-bday]');
+                if (editBd) { editBirthday(editBd.dataset.editBday); return; }
+                const delBd = e.target.closest('[data-del-bday]');
+                if (delBd) { deleteBirthday(delBd.dataset.delBday); return; }
+                const editClk = e.target.closest('[data-edit-clock]');
+                if (editClk) { openClockModal(Number(editClk.dataset.editClock)); return; }
+                const delClk = e.target.closest('[data-del-clock]');
+                if (delClk) { deleteStandaloneClock(Number(delClk.dataset.delClock)); return; }
+                const editPer = e.target.closest('[data-edit-person]');
+                if (editPer) { e.stopPropagation(); openPersonModal(editPer.dataset.editPerson); return; }
+                const delPer = e.target.closest('[data-del-person]');
+                if (delPer) { e.stopPropagation(); deletePerson(delPer.dataset.delPerson); return; }
+                const addOff = e.target.closest('[data-add-offset]');
+                if (addOff) { addPersonToOffset(Number(addOff.dataset.addOffset), addOff.dataset.addOffsetLabel); return; }
+                const delOff = e.target.closest('[data-del-offset]');
+                if (delOff) { deleteOffsetGroup(Number(delOff.dataset.delOffset)); }
+            });
+
             document.addEventListener('keydown', e => {
                 if (e.key === 'Escape') {
                     closeEventModal();
@@ -2848,7 +2842,6 @@
 
             Devicals.ready(() => {
                 DateTime = luxon.DateTime;
-                supabaseClient = Devicals.getSupabase();
                 populateMonthSelects();
                 initAllData();
                 setupTooltip();

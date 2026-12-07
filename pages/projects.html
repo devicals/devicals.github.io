@@ -12,31 +12,30 @@
             <div class="page-header">
                 <h1>projects</h1>
                 <div id="admin-add-project-btn" class="page-header-actions" style="display:none;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="manageTabsModal()">manage tabs</button>
-                    <button class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="addProject()">+ add project</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="manageTabsModal()">manage tabs</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="addProject()">+ add project</button>
                 </div>
             </div>
             <div id="project-tabs" style="display:flex; gap:20px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:40px;"></div>
             <div id="projects-grid" class="flat-list-container"></div>
         </div>
 
-        <div id="tabs-modal" class="modal">
+        <div id="tabs-modal" class="modal" onclick="if(event.target===this) closeTabsModal()">
             <div class="modal-box">
                 <div class="modal-title">manage project tabs</div>
                 <div id="tabs-manage-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;"></div>
                 <div style="border-top:1px dashed var(--border); padding-top:16px; margin-top:16px;">
                     <label style="font-size:11px; color:var(--fg-muted); display:block; margin-bottom:6px;">+ create new tab</label>
                     <div style="display:flex; gap:8px;">
-                        <input type="text" id="new-tab-name-input" class="ui-input" placeholder="tab name..." style="margin:0; flex:1;">
-                        <button class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="addNewTabFromModal()">add tab</button>
+                        <input type="text" id="new-tab-name-input" class="ui-input" placeholder="tab name..." style="margin:0; flex:1;" onkeydown="if(event.key==='Enter') addNewTabFromModal()">
+                        <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="addNewTabFromModal()">add tab</button>
                     </div>
                 </div>
-                <button class="modal-close" onclick="closeTabsModal()">close</button>
+                <button type="button" class="modal-close" onclick="closeTabsModal()">close</button>
             </div>
         </div>
 
         <script>
-            let supabaseClient = null;
             let projectsData = { tabs: {} };
             let currentTabKey = null;
             let isOwnerLocal = false;
@@ -48,69 +47,72 @@
                 const btnContainer = document.getElementById('admin-add-project-btn');
                 btnContainer.style.display = isOwnerLocal ? 'flex' : 'none';
 
-                const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'projects').single();
-                if (data && data.data) {
-                    projectsData = data.data;
+                try {
+                    const data = await Devicals.getContent('projects');
+                    if (data && typeof data === 'object') {
+                        projectsData = data;
 
-                    let needsUpdate = false;
-                    let maxId = 0;
-                    Object.values(projectsData.tabs || {}).forEach(t => {
-                        (t.projects || []).forEach(p => {
-                            if (p.id && p.id < 1000000000000 && p.id > maxId) maxId = p.id;
+                        let needsUpdate = false;
+                        let maxId = 0;
+                        Object.values(projectsData.tabs || {}).forEach(t => {
+                            (t.projects || []).forEach(p => {
+                                if (p.id && p.id < 1000000000000 && p.id > maxId) maxId = p.id;
+                            });
                         });
-                    });
 
-                    Object.keys(projectsData.tabs || {}).forEach(k => {
-                        (projectsData.tabs[k].projects || []).forEach(p => {
-                            if (!p.id || p.id > 1000000000000) {
-                                p.id = ++maxId;
-                                needsUpdate = true;
-                            }
+                        Object.keys(projectsData.tabs || {}).forEach(k => {
+                            (projectsData.tabs[k].projects || []).forEach(p => {
+                                if (!p.id || p.id > 1000000000000) {
+                                    p.id = ++maxId;
+                                    needsUpdate = true;
+                                }
+                            });
                         });
-                    });
 
-                    if (needsUpdate && isOwnerLocal) {
-                        await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects');
-                    }
+                        if (needsUpdate && isOwnerLocal) {
+                            try { await Devicals.saveContent('projects', projectsData); } catch (e) {}
+                        }
 
-                    const params = new URLSearchParams(window.location.search);
-                    const targetId = params.get('id');
-                    let targetFoundInTab = null;
+                        const params = new URLSearchParams(window.location.search);
+                        const targetId = params.get('id');
+                        let targetFoundInTab = null;
 
-                    if (targetId) {
-                        for (const k of Object.keys(projectsData.tabs || {})) {
-                            if ((projectsData.tabs[k].projects || []).some(p => String(p.id) === targetId)) {
-                                targetFoundInTab = k;
-                                break;
+                        if (targetId) {
+                            for (const k of Object.keys(projectsData.tabs || {})) {
+                                if ((projectsData.tabs[k].projects || []).some(p => String(p.id) === targetId)) {
+                                    targetFoundInTab = k;
+                                    break;
+                                }
                             }
                         }
-                    }
 
-                    if (targetFoundInTab) {
-                        currentTabKey = targetFoundInTab;
-                    } else {
-                        const urlTab = params.get('tab');
-                        if (urlTab && projectsData.tabs && projectsData.tabs[urlTab]) {
-                            currentTabKey = urlTab;
+                        if (targetFoundInTab) {
+                            currentTabKey = targetFoundInTab;
+                        } else {
+                            const urlTab = params.get('tab');
+                            if (urlTab && projectsData.tabs && projectsData.tabs[urlTab]) {
+                                currentTabKey = urlTab;
+                            }
+                        }
+
+                        renderTabs();
+
+                        if (targetId) {
+                            setTimeout(() => {
+                                const el = document.getElementById(`project-${targetId}`);
+                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }, 300);
                         }
                     }
-
-                    renderTabs();
-
-                    if (targetId) {
-                        setTimeout(() => {
-                            const el = document.getElementById(`project-${targetId}`);
-                            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        }, 300);
-                    }
-                }
+                } catch (e) {}
             }
 
             window.onParentAuthChanged = () => Devicals.ready(initProjectsPage);
 
             function updateTabUrl() {
-                if (!window.parent) return;
+                if (window.self === window.top || !window.parent) return;
                 const baseHash = window.parent.location.hash.split('?')[0].substring(1);
+                if (!baseHash) return;
                 window.parent.history.replaceState(null, null, `#${baseHash}?tab=${encodeURIComponent(currentTabKey)}`);
             }
 
@@ -124,6 +126,7 @@
 
                 keys.forEach(k => {
                     const btn = document.createElement('button');
+                    btn.type = 'button';
                     btn.className = 'ui-btn';
                     btn.style.cssText = `width:auto; margin:0; border:none; border-bottom:2px solid transparent; background:transparent; font-size:16px; padding:0 0 4px 0; ${k === currentTabKey ? 'border-color:var(--accent); color:var(--accent);' : ''}`;
                     btn.textContent = projectsData.tabs[k].display;
@@ -141,14 +144,14 @@
                 const list = projectsData.tabs[currentTabKey].projects || [];
 
                 grid.innerHTML = list.map((p, idx) => `
-                    <div class="flat-list-item" id="project-${p.id || idx}" style="padding-bottom:30px;">
+                    <div class="flat-list-item" id="project-${Devicals.escapeHTML(String(p.id || idx))}" style="padding-bottom:30px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                             <a href="${Devicals.escapeHTML(p.link)}" target="_blank" class="flat-title" style="font-size:24px;">${Devicals.escapeHTML(p.name)} ↗</a>
                             <div style="display:flex; gap:8px; align-items:center;">
-                                ${p.id ? `<button class="post-id-btn" onclick="copyProjectLink('${p.id}')">id: #${p.id}</button>` : ''}
+                                ${p.id ? `<button type="button" class="post-id-btn" data-copy-proj="${Devicals.escapeHTML(String(p.id))}">id: #${Devicals.escapeHTML(String(p.id))}</button>` : ''}
                                 ${isOwnerLocal ? `<div style="display:flex; gap:6px;">
-                                    <button class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editProject(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
-                                    <button class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteProject(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+                                    <button type="button" class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-proj="${idx}">${Devicals.icons.edit(14)}</button>
+                                    <button type="button" class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-proj="${idx}">${Devicals.icons.del(14)}</button>
                                 </div>` : ''}
                             </div>
                         </div>
@@ -158,17 +161,19 @@
             }
 
             window.copyProjectLink = function (id) {
-                const url = `${window.parent.location.origin}${window.parent.location.pathname}#Content/Projects?id=${id}`;
-                navigator.clipboard.writeText(url).catch(() => {});
+                const origin = window.parent ? window.parent.location.origin : window.location.origin;
+                const pathname = window.parent ? window.parent.location.pathname : '/index.html';
+                Devicals.copyText(`${origin}${pathname}#Content/Projects?id=${id}`);
             };
 
             async function saveProjectsToDb() {
-                const { data, error } = await supabaseClient.from('site_content').update({ data: projectsData }).eq('key', 'projects').select();
-                if (error || !data || !data.length) {
-                    Devicals.alertAction('save failed! please check database permissions.', 'error');
+                try {
+                    await Devicals.saveContent('projects', projectsData);
+                    return true;
+                } catch (e) {
+                    Devicals.alertAction(Devicals.escapeHTML(e.message || 'save failed.'), 'error');
                     return false;
                 }
-                return true;
             }
 
             window.addProject = async () => {
@@ -199,6 +204,7 @@
             window.editProject = async (idx) => {
                 if (!isOwnerLocal || !currentTabKey) return;
                 const proj = projectsData.tabs[currentTabKey].projects[idx];
+                if (!proj) return;
                 const result = await Devicals.formPrompt([
                     { key: 'name', label: 'project name', value: proj.name },
                     { key: 'description', label: 'description', type: 'textarea', rows: 4, value: proj.description },
@@ -256,14 +262,15 @@
 
                 container.innerHTML = keys.map((k, idx) => {
                     const tab = projectsData.tabs[k];
+                    const safeKey = Devicals.escapeHTML(k);
                     return `
                         <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-main); border:1px solid var(--border); padding:10px 12px; gap:8px;">
                             <span style="font-weight:bold; color:var(--fg-main); flex:1;">${Devicals.escapeHTML(tab.display)}</span>
                             <div style="display:flex; gap:6px;">
-                                ${idx > 0 ? `<button class="ui-btn" style="width:auto; margin:0; padding:2px 6px; font-size:11px;" onclick="moveTab('${k}', -1)">▲</button>` : ''}
-                                ${idx < keys.length - 1 ? `<button class="ui-btn" style="width:auto; margin:0; padding:2px 6px; font-size:11px;" onclick="moveTab('${k}', 1)">▼</button>` : ''}
-                                <button class="ui-btn ui-btn-xs ui-icon-btn" style="width:auto; margin:0;" title="rename" aria-label="rename" onclick="renameTabModal('${k}')"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
-                                <button class="ui-btn ui-btn-xs ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteTabModal('${k}')"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+                                ${idx > 0 ? `<button type="button" class="ui-btn" style="width:auto; margin:0; padding:2px 6px; font-size:11px;" data-move-tab="${safeKey}" data-dir="-1">▲</button>` : ''}
+                                ${idx < keys.length - 1 ? `<button type="button" class="ui-btn" style="width:auto; margin:0; padding:2px 6px; font-size:11px;" data-move-tab="${safeKey}" data-dir="1">▼</button>` : ''}
+                                <button type="button" class="ui-btn ui-btn-xs ui-icon-btn" style="width:auto; margin:0;" title="rename" aria-label="rename" data-rename-tab="${safeKey}">${Devicals.icons.edit(11)}</button>
+                                <button type="button" class="ui-btn ui-btn-xs ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-tab="${safeKey}">${Devicals.icons.del(11)}</button>
                             </div>
                         </div>
                     `;
@@ -296,6 +303,7 @@
 
             window.renameTabModal = async function (key) {
                 const tab = projectsData.tabs[key];
+                if (!tab) return;
                 const newName = await Devicals.formPrompt([{ key: 'name', label: 'new tab name', value: tab.display }], 'rename tab');
                 if (!newName || !newName.name || !newName.name.trim()) return;
                 const backup = JSON.parse(JSON.stringify(projectsData));
@@ -309,6 +317,7 @@
             };
 
             window.deleteTabModal = async function (key) {
+                if (!projectsData.tabs[key]) return;
                 if (!await Devicals.confirmAction(`delete tab '${projectsData.tabs[key].display}' and all its projects?`)) return;
                 const backup = JSON.parse(JSON.stringify(projectsData));
                 const prevTab = currentTabKey;
@@ -352,10 +361,35 @@
                 renderTabs();
             };
 
-            Devicals.ready(() => {
-                supabaseClient = Devicals.getSupabase();
-                initProjectsPage();
+            document.getElementById('projects-grid').addEventListener('click', (e) => {
+                const copyBtn = e.target.closest('[data-copy-proj]');
+                if (copyBtn) { copyProjectLink(copyBtn.dataset.copyProj); return; }
+                const editBtn = e.target.closest('[data-edit-proj]');
+                if (editBtn) { editProject(Number(editBtn.dataset.editProj)); return; }
+                const delBtn = e.target.closest('[data-del-proj]');
+                if (delBtn) { deleteProject(Number(delBtn.dataset.delProj)); }
             });
+
+            document.getElementById('tabs-manage-list').addEventListener('click', (e) => {
+                const moveBtn = e.target.closest('[data-move-tab]');
+                if (moveBtn) { moveTab(moveBtn.dataset.moveTab, Number(moveBtn.dataset.dir)); return; }
+                const renBtn = e.target.closest('[data-rename-tab]');
+                if (renBtn) { renameTabModal(renBtn.dataset.renameTab); return; }
+                const delBtn = e.target.closest('[data-del-tab]');
+                if (delBtn) { deleteTabModal(delBtn.dataset.delTab); }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('tabs-modal');
+                    if (modal && modal.style.display === 'flex') {
+                        e.preventDefault();
+                        closeTabsModal();
+                    }
+                }
+            });
+
+            Devicals.ready(initProjectsPage);
         </script>
     </body>
 </html>

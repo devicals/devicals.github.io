@@ -12,14 +12,13 @@
             <div class="page-header">
                 <h1>downloads</h1>
                 <div id="admin-add-download-btn" class="page-header-actions" style="display:none;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="addDownload()">+ add download</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="addDownload()">+ add download</button>
                 </div>
             </div>
             <div id="downloads-list" class="flat-list-container" style="gap:40px;"></div>
         </div>
 
         <script>
-            let supabaseClient = null;
             let dlList = [];
             let isOwnerLocal = false;
 
@@ -30,8 +29,10 @@
                 const addBtn = document.getElementById('admin-add-download-btn');
                 if (addBtn) addBtn.style.display = isOwnerLocal ? 'flex' : 'none';
 
-                const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'downloads').single();
-                if (data && data.data) dlList = data.data;
+                try {
+                    const data = await Devicals.getContent('downloads');
+                    if (Array.isArray(data)) dlList = data;
+                } catch (e) {}
                 renderDownloads();
 
                 const targetId = new URLSearchParams(window.location.search).get('id');
@@ -47,19 +48,19 @@
 
             function renderDownloads() {
                 document.getElementById('downloads-list').innerHTML = dlList.map((d, idx) => `
-                    <div class="flat-list-item" id="download-${d.id}" style="flex-direction: row; justify-content: space-between; align-items: center; padding-bottom:30px;">
+                    <div class="flat-list-item" id="download-${Devicals.escapeHTML(String(d.id))}" style="flex-direction: row; justify-content: space-between; align-items: center; padding-bottom:30px;">
                         <div style="flex:1;">
                             <div class="flat-title" style="font-size:22px; margin-bottom:8px;">${Devicals.escapeHTML(d.name)}</div>
                             <div class="flat-meta" style="font-size:14px; color:var(--fg-main); margin-bottom:6px;">${Devicals.escapeHTML(d.description)}</div>
                             <div style="display:flex; align-items:center; gap:8px;">
-                                <button class="post-id-btn" onclick="copyDownloadLink('${d.id}')">id: #${d.id}</button>
+                                <button type="button" class="post-id-btn" data-copy-dl="${Devicals.escapeHTML(String(d.id))}">id: #${Devicals.escapeHTML(String(d.id))}</button>
                             </div>
                         </div>
                         <div style="display:flex; gap:10px; align-items:center;">
                             <a href="${Devicals.escapeHTML(d.url)}" target="_blank" class="ui-btn" style="width:auto; margin:0; padding:8px 16px;">download</a>
                             ${isOwnerLocal ? `
-                                <button class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editDownload(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
-                                <button class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteDownload(${idx})"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+                                <button type="button" class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-dl="${idx}">${Devicals.icons.edit(14)}</button>
+                                <button type="button" class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-dl="${idx}">${Devicals.icons.del(14)}</button>
                             ` : ''}
                         </div>
                     </div>
@@ -67,17 +68,19 @@
             }
 
             window.copyDownloadLink = function (id) {
-                const url = `${window.parent.location.origin}${window.parent.location.pathname}#Content/Downloads?id=${id}`;
-                navigator.clipboard.writeText(url).catch(() => {});
+                const origin = window.parent ? window.parent.location.origin : window.location.origin;
+                const pathname = window.parent ? window.parent.location.pathname : '/index.html';
+                Devicals.copyText(`${origin}${pathname}#Content/Downloads?id=${id}`);
             };
 
             async function saveDownloadsToDb() {
-                const { data, error } = await supabaseClient.from('site_content').update({ data: dlList }).eq('key', 'downloads').select();
-                if (error || !data || !data.length) {
-                    Devicals.alertAction('save failed! please check database permissions.', 'error');
+                try {
+                    await Devicals.saveContent('downloads', dlList);
+                    return true;
+                } catch (e) {
+                    Devicals.alertAction(Devicals.escapeHTML(e.message || 'save failed.'), 'error');
                     return false;
                 }
-                return true;
             }
 
             window.addDownload = async () => {
@@ -102,6 +105,7 @@
             window.editDownload = async (idx) => {
                 if (!isOwnerLocal) return;
                 const d = dlList[idx];
+                if (!d) return;
                 const result = await Devicals.formPrompt([
                     { key: 'name', label: 'download name', value: d.name },
                     { key: 'description', label: 'description', type: 'textarea', rows: 4, value: d.description },
@@ -132,10 +136,16 @@
                 }
             };
 
-            Devicals.ready(() => {
-                supabaseClient = Devicals.getSupabase();
-                initDownloadsPage();
+            document.getElementById('downloads-list').addEventListener('click', (e) => {
+                const copyBtn = e.target.closest('[data-copy-dl]');
+                if (copyBtn) { copyDownloadLink(copyBtn.dataset.copyDl); return; }
+                const editBtn = e.target.closest('[data-edit-dl]');
+                if (editBtn) { editDownload(Number(editBtn.dataset.editDl)); return; }
+                const delBtn = e.target.closest('[data-del-dl]');
+                if (delBtn) { deleteDownload(Number(delBtn.dataset.delDl)); }
             });
+
+            Devicals.ready(initDownloadsPage);
         </script>
     </body>
 </html>

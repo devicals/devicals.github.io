@@ -1,18 +1,8 @@
-const supabaseClient = window.Devicals.getSupabase();
-
 const DEFAULT_EXPANDED_FOLDERS = ['Index', 'Content', 'Other_Stuff', 'System'];
-const COMMITS_API_URL = "https://devicals-commits.3rr0r-d3v.workers.dev";
+const COMMITS_API_URL = 'https://devicals-commits.3rr0r-d3v.workers.dev';
 const COMMITS_CACHE_TTL = 5 * 60 * 1000;
-const VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
-const VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
-const VALID_EFFECTS = [
-    'none', 'auto',
-    'stardust', 'shooting-stars', 'embers', 'rain', 'sakura-petals',
-    'pride-sparkles', 'pride-confetti',
-    'snow', 'christmas', 'halloween', 'easter', 'newyears'
-];
 const PRESET_TOGGLE_STORAGE_KEY = 'preset-toggle-config';
-const SESSION_STORAGE_KEY = 'custom_auth_session';
+const SESSION_STORAGE_KEY = window.Devicals.SESSION_KEY;
 
 const SITE_DEFAULT_PRESET = {
     theme: 'primary',
@@ -24,9 +14,9 @@ const SITE_DEFAULT_PRESET = {
 
 let currentUser = null;
 let currentProfile = null;
+let currentToken = null;
 let navData = { children: [] };
 let flatNodes = [];
-let commitPage = 1;
 let commitsLoadedPage = 0;
 let expandedFolders = (() => {
     try {
@@ -60,17 +50,32 @@ let cmdPaletteItems = [];
 let isRecordingPresetKeybind = false;
 let editingPresetNumber = 1;
 let presetSelectorsInitialized = false;
+let activeConfirmResolve = null;
+let activePromptResolve = null;
+let activeFormResolve = null;
+
+function getValidBgModes() {
+    return (window.DevicalsTheme && window.DevicalsTheme.VALID_BG_MODES) || ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
+}
+
+function getValidFilters() {
+    return (window.DevicalsTheme && window.DevicalsTheme.VALID_FILTERS) || ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
+}
+
+function getValidEffects() {
+    return (window.DevicalsTheme && window.DevicalsTheme.VALID_EFFECTS) || ['none', 'auto'];
+}
 
 function normalizeBgEffect(val) {
-    return VALID_BG_MODES.indexOf(val) !== -1 ? val : 'particles';
+    return getValidBgModes().indexOf(val) !== -1 ? val : 'particles';
 }
 
 function normalizeFilter(val) {
-    return VALID_FILTERS.indexOf(val) !== -1 ? val : 'none';
+    return getValidFilters().indexOf(val) !== -1 ? val : 'none';
 }
 
 function normalizeSiteEffect(val) {
-    return VALID_EFFECTS.indexOf(val) !== -1 ? val : 'none';
+    return getValidEffects().indexOf(val) !== -1 ? val : 'none';
 }
 
 function getCurrentAppearanceState() {
@@ -248,7 +253,7 @@ function updatePresetToggleUI() {
             }
         }
         if (summary) {
-            const summaryText = window.escapeAttr(formatPresetSummary(cfg.presets[num]));
+            const summaryText = Devicals.escapeHTML(formatPresetSummary(cfg.presets[num]));
             if (num === 1 && cfg.presets[1].follow_last_used) {
                 summary.innerHTML = `<span class="preset-card-mode">last used theme</span> · ${summaryText}`;
             } else {
@@ -589,9 +594,9 @@ function setIframeUrlNoHistory(iframe, relUrl) {
 }
 
 window.isOwner = false;
-window.OWNER_EMAIL = '3rr0r.d3v@gmail.com';
-
-marked.use({ breaks: true, gfm: true });
+window.OWNER_EMAIL = window.Devicals.OWNER_EMAIL;
+window.escapeAttr = window.Devicals.escapeHTML;
+window.getDeviceId = window.Devicals.getDeviceId;
 
 function updateReadingProgressBar(el) {
     const fill = document.getElementById('reading-progress-fill');
@@ -613,7 +618,7 @@ function triggerRouteEnterAnimation(el) {
 }
 
 function renderNotFoundView(container, routeStr) {
-    const safeRoute = window.escapeAttr(routeStr || 'unknown');
+    const safeRoute = Devicals.escapeHTML(routeStr || 'unknown');
     container.style.display = 'flex';
     container.innerHTML = `
         <div class="not-found-wrap">
@@ -704,39 +709,6 @@ function updateNavIndicator() {
     }
 }
 
-async function hashPassword(plainText) {
-    if (!plainText) return '';
-    const msgUint8 = new TextEncoder().encode(plainText + "_devicals_salt_2026");
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function encryptEmail(email) {
-    if (!email) return null;
-    const text = email.trim().toLowerCase();
-    let result = '';
-    for (let i = 0; i < text.length; i++) {
-        result += String.fromCharCode(text.charCodeAt(i) ^ 42);
-    }
-    return 'enc_' + btoa(result);
-}
-
-async function decryptEmail(enc) {
-    if (!enc) return null;
-    if (!enc.startsWith('enc_')) return enc;
-    try {
-        const raw = atob(enc.replace('enc_', ''));
-        let result = '';
-        for (let i = 0; i < raw.length; i++) {
-            result += String.fromCharCode(raw.charCodeAt(i) ^ 42);
-        }
-        return result;
-    } catch (e) {
-        return enc;
-    }
-}
-
 function mergeArrayByNameOrId(serverArr, localArr) {
     const result = Array.isArray(serverArr) ? [...serverArr] : [];
     if (!Array.isArray(localArr)) return result;
@@ -785,7 +757,7 @@ function safeParseJsonArray(key) {
 function getLocalSettingsSnapshot() {
     return {
         theme: localStorage.getItem('theme') || 'primary',
-        dark_mode: localStorage.getItem('dark-mode') || 'true',
+        dark_mode: localStorage.getItem('dark-mode') !== 'false',
         bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
         site_effect: normalizeSiteEffect(localStorage.getItem('site-effect')),
         holiday_themes: localStorage.getItem('seasonal-holiday-themes') !== 'false',
@@ -813,7 +785,7 @@ function mergeSettingsWithLocal(serverSettings) {
     );
 
     const rawBg = s.bg_effect || local.bg_effect || 'particles';
-    const resolvedDark = s.dark_mode !== undefined && s.dark_mode !== null ? s.dark_mode : local.dark_mode;
+    const resolvedDark = s.dark_mode !== undefined && s.dark_mode !== null ? (s.dark_mode !== false && s.dark_mode !== 'false') : local.dark_mode;
     const resolvedTheme = s.theme || local.theme || 'primary';
     const resolvedBg = normalizeBgEffect(rawBg);
     const resolvedEffect = normalizeSiteEffect(s.site_effect || local.site_effect);
@@ -885,7 +857,7 @@ function applySettingsToLocalStorage(settings) {
     } catch (e) {}
 }
 
-function sanitizeSessionForStorage(userObj, includeSettings = true) {
+function sanitizeUserForStorage(userObj, includeSettings = true) {
     const clean = {
         id: userObj.id,
         username: userObj.username || '',
@@ -903,62 +875,58 @@ function sanitizeSessionForStorage(userObj, includeSettings = true) {
 function initSynchronousUser() {
     try {
         const sessionStr = localStorage.getItem(SESSION_STORAGE_KEY);
-        if (sessionStr) {
-            const parsed = JSON.parse(sessionStr);
-            if (!parsed || typeof parsed !== 'object' || !parsed.id) {
-                localStorage.removeItem(SESSION_STORAGE_KEY);
-                return;
-            }
-            if (parsed.is_banned === true) {
-                localStorage.removeItem(SESSION_STORAGE_KEY);
-                return;
-            }
-            const name = (parsed.username || '').trim().toLowerCase();
-            const email = (parsed.email || '').trim().toLowerCase();
-            if (name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase()) {
-                parsed.is_owner = true;
-                parsed.is_admin = true;
-            }
-            currentUser = parsed;
-            currentProfile = parsed;
-            authSyncStatus = 'cached';
-            window.isOwner = parsed.is_owner === true;
-            if (window.isOwner) document.body.classList.add('is-owner');
-            if (parsed.is_admin || window.isOwner) document.body.classList.add('is-admin');
+        if (!sessionStr) return;
+        const parsed = JSON.parse(sessionStr);
+        if (!parsed || typeof parsed !== 'object' || !parsed.token || !parsed.user || !parsed.user.id) {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+            return;
         }
+        const u = parsed.user;
+        if (u.is_banned === true) {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+            return;
+        }
+        const name = (u.username || '').trim().toLowerCase();
+        const email = (u.email || '').trim().toLowerCase();
+        if (name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase()) {
+            u.is_owner = true;
+            u.is_admin = true;
+        }
+        currentToken = parsed.token;
+        currentUser = u;
+        currentProfile = u;
+        authSyncStatus = 'cached';
+        window.isOwner = u.is_owner === true;
+        if (window.isOwner) document.body.classList.add('is-owner');
+        if (u.is_admin || window.isOwner) document.body.classList.add('is-admin');
     } catch (e) {}
 }
 initSynchronousUser();
 
+window.getAuthToken = function () {
+    return currentToken;
+};
+
 window.getUserIdentity = function () {
-    let user = currentUser;
-    if (!user) {
-        try {
-            const sessionStr = localStorage.getItem(SESSION_STORAGE_KEY);
-            if (sessionStr) {
-                const parsed = JSON.parse(sessionStr);
-                if (parsed && parsed.id && parsed.is_banned !== true) user = parsed;
-            }
-        } catch (e) {}
+    if (!currentUser || !currentToken || currentUser.is_banned === true) {
+        return { user: null, profile: null, token: null, isOwner: false, isAdmin: false, username: null };
     }
-    if (user && user.is_banned === true) {
-        return { user: null, profile: null, isOwner: false, isAdmin: false, username: null };
-    }
-    const name = (user?.username || '').trim().toLowerCase();
-    const email = (user?.email || '').trim().toLowerCase();
-    const isOwner = user ? (user.is_owner === true || name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase()) : false;
-    const isAdmin = user ? (user.is_admin === true || isOwner) : false;
+    const name = (currentUser.username || '').trim().toLowerCase();
+    const email = (currentUser.email || '').trim().toLowerCase();
+    const isOwner = currentUser.is_owner === true || name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase();
+    const isAdmin = currentUser.is_admin === true || isOwner;
     return {
-        user: user,
-        profile: user,
-        isOwner: isOwner,
-        isAdmin: isAdmin,
-        username: user ? user.username : null
+        user: currentUser,
+        profile: currentUser,
+        token: currentToken,
+        isOwner,
+        isAdmin,
+        username: currentUser.username || null
     };
 };
 
 function updateAuthStatusIndicators() {
-    const signedIn = !!currentUser;
+    const signedIn = !!(currentUser && currentToken);
     const trigger = document.getElementById('settings-trigger');
     const chip = document.getElementById('settings-user-chip');
 
@@ -984,24 +952,7 @@ function notifyIframeAuth() {
     }
 }
 
-window.getDeviceId = function () {
-    let devId = localStorage.getItem('device_id');
-    if (!devId) {
-        devId = 'dev_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now();
-        localStorage.setItem('device_id', devId);
-    }
-    return devId;
-};
-
-window.escapeAttr = function (str) {
-    return (str || '').toString()
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-};
-
-window.guiAlert = function (msg, title = "notification") {
+window.guiAlert = function (msg, title = 'notification') {
     document.getElementById('gui-title').textContent = title;
     document.getElementById('gui-msg').innerHTML = `<div class="markdown-body" style="white-space:normal;">${msg}</div>`;
     document.getElementById('gui-modal').style.display = 'flex';
@@ -1011,48 +962,108 @@ window.closeGuiModal = function () {
     document.getElementById('gui-modal').style.display = 'none';
 };
 
-window.guiConfirm = function (msg, title = "confirm action") {
+window.closeGuiConfirmModal = function () {
+    const modal = document.getElementById('gui-confirm-modal');
+    if (modal) modal.style.display = 'none';
+    const yesBtn = document.getElementById('gui-confirm-yes');
+    if (yesBtn) yesBtn.onclick = null;
+    if (activeConfirmResolve) {
+        const res = activeConfirmResolve;
+        activeConfirmResolve = null;
+        res(false);
+    }
+};
+
+window.guiConfirm = function (msg, title = 'confirm action') {
+    if (activeConfirmResolve) window.closeGuiConfirmModal();
     return new Promise((resolve) => {
+        activeConfirmResolve = resolve;
         document.getElementById('gui-confirm-title').textContent = title;
         document.getElementById('gui-confirm-msg').textContent = msg;
         const modal = document.getElementById('gui-confirm-modal');
         modal.style.display = 'flex';
 
         const yesBtn = document.getElementById('gui-confirm-yes');
-        const cleanup = () => { modal.style.display = 'none'; yesBtn.onclick = null; };
-
-        yesBtn.onclick = () => { cleanup(); resolve(true); };
-        window.closeGuiConfirmModal = () => { cleanup(); resolve(false); };
+        yesBtn.onclick = () => {
+            modal.style.display = 'none';
+            yesBtn.onclick = null;
+            const res = activeConfirmResolve;
+            activeConfirmResolve = null;
+            if (res) res(true);
+        };
     });
 };
 
-window.guiPrompt = function (msg, defaultValue = "", title = "input required") {
+window.closeGuiPromptModal = function () {
+    const modal = document.getElementById('gui-prompt-modal');
+    if (modal) modal.style.display = 'none';
+    const okBtn = document.getElementById('gui-prompt-ok');
+    if (okBtn) okBtn.onclick = null;
+    const input = document.getElementById('gui-prompt-input');
+    if (input) input.onkeydown = null;
+    if (activePromptResolve) {
+        const res = activePromptResolve;
+        activePromptResolve = null;
+        res(null);
+    }
+};
+
+window.guiPrompt = function (msg, defaultValue = '', title = 'input required') {
+    if (activePromptResolve) window.closeGuiPromptModal();
     return new Promise((resolve) => {
+        activePromptResolve = resolve;
         document.getElementById('gui-prompt-title').textContent = title;
         document.getElementById('gui-prompt-msg').textContent = msg;
         const input = document.getElementById('gui-prompt-input');
         input.value = defaultValue;
         const modal = document.getElementById('gui-prompt-modal');
         modal.style.display = 'flex';
+        setTimeout(() => input.focus(), 10);
 
         const okBtn = document.getElementById('gui-prompt-ok');
-        const cleanup = () => { modal.style.display = 'none'; okBtn.onclick = null; };
-
-        okBtn.onclick = () => { const val = input.value; cleanup(); resolve(val); };
-        window.closeGuiPromptModal = () => { cleanup(); resolve(null); };
+        const submit = () => {
+            const val = input.value;
+            modal.style.display = 'none';
+            okBtn.onclick = null;
+            input.onkeydown = null;
+            const res = activePromptResolve;
+            activePromptResolve = null;
+            if (res) res(val);
+        };
+        okBtn.onclick = submit;
+        input.onkeydown = (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submit();
+            }
+        };
     });
 };
 
-window.guiForm = function (fields, title = "input required") {
+window.closeGuiFormModal = function () {
+    const modal = document.getElementById('gui-form-modal');
+    if (modal) modal.style.display = 'none';
+    const okBtn = document.getElementById('gui-form-ok');
+    if (okBtn) okBtn.onclick = null;
+    if (activeFormResolve) {
+        const res = activeFormResolve;
+        activeFormResolve = null;
+        res(null);
+    }
+};
+
+window.guiForm = function (fields, title = 'input required') {
+    if (activeFormResolve) window.closeGuiFormModal();
     return new Promise((resolve) => {
+        activeFormResolve = resolve;
         document.getElementById('gui-form-title').textContent = title;
         const container = document.getElementById('gui-form-fields');
         container.innerHTML = fields.map(f => `
             <div class="settings-group">
-                <label>${window.escapeAttr(f.label || f.key)}</label>
+                <label>${Devicals.escapeHTML(f.label || f.key)}</label>
                 ${f.type === 'textarea'
-                    ? `<textarea id="gf-${f.key}" class="ui-input" rows="${f.rows || 6}" placeholder="${window.escapeAttr(f.placeholder || '')}">${window.escapeAttr(f.value || '')}</textarea>`
-                    : `<input type="${f.type === 'password' ? 'password' : 'text'}" id="gf-${f.key}" class="ui-input" placeholder="${window.escapeAttr(f.placeholder || '')}" value="${window.escapeAttr(f.value || '')}">`
+                    ? `<textarea id="gf-${f.key}" class="ui-input" rows="${f.rows || 6}" placeholder="${Devicals.escapeHTML(f.placeholder || '')}">${Devicals.escapeHTML(f.value || '')}</textarea>`
+                    : `<input type="${f.type === 'password' ? 'password' : 'text'}" id="gf-${f.key}" class="ui-input" placeholder="${Devicals.escapeHTML(f.placeholder || '')}" value="${Devicals.escapeHTML(f.value || '')}">`
                 }
             </div>
         `).join('');
@@ -1061,39 +1072,19 @@ window.guiForm = function (fields, title = "input required") {
         modal.style.display = 'flex';
 
         const okBtn = document.getElementById('gui-form-ok');
-        const cleanup = () => { modal.style.display = 'none'; okBtn.onclick = null; };
-
         okBtn.onclick = () => {
             const result = {};
             fields.forEach(f => { result[f.key] = document.getElementById(`gf-${f.key}`).value; });
-            cleanup();
-            resolve(result);
+            modal.style.display = 'none';
+            okBtn.onclick = null;
+            const res = activeFormResolve;
+            activeFormResolve = null;
+            if (res) res(result);
         };
-        window.closeGuiFormModal = () => { cleanup(); resolve(null); };
     });
 };
 
-window.resolveAuthorsMap = async function (ids) {
-    const uniqueIds = [...new Set((ids || []).filter(Boolean))];
-    if (!uniqueIds.length) return {};
-    try {
-        const { data, error } = await supabaseClient.from('profiles').select('id, username, is_owner, is_admin').in('id', uniqueIds);
-        if (error) throw error;
-        const map = {};
-        (data || []).forEach(p => { map[p.id] = p; });
-        return map;
-    } catch (e) {
-        return {};
-    }
-};
-
-window.authorTagHTML = function (authorProfile) {
-    if (!authorProfile) return '';
-    const isOwnerAuthor = authorProfile.is_owner === true || authorProfile.username?.toLowerCase() === 'error dev';
-    const label = isOwnerAuthor ? 'error dev' : (authorProfile.username || 'unnamed admin');
-    const color = isOwnerAuthor ? 'var(--accent)' : 'var(--fg-muted)';
-    return `<span style="font-size:10px; color:${color}; border:1px solid var(--border); padding:2px 6px; margin-left:6px; white-space:nowrap;">${window.escapeAttr(label)}</span>`;
-};
+window.authorTagHTML = window.Devicals.authorTag;
 
 function isHolidayThemesEnabled() {
     if (window.DevicalsTheme && window.DevicalsTheme.isHolidayThemesEnabled) {
@@ -1204,8 +1195,8 @@ window.cancelFontPreview = function () {
 window.onBgLagDetected = async function () {
     if (!window.guiConfirm) return;
     const ok = await window.guiConfirm(
-        "the animated space background appears to be lagging on this device. switch to the static space background to save resources?",
-        "performance notice"
+        'the animated space background appears to be lagging on this device. switch to the static space background to save resources?',
+        'performance notice'
     );
     if (ok) {
         localStorage.setItem('bg-effect', 'static');
@@ -1231,20 +1222,20 @@ function updateSeasonalThemeStatus() {
     const lines = [];
 
     const describeActive = (ev, enabled) => {
-        const label = `${window.escapeAttr(ev.name)} (${window.escapeAttr(ev.dateLabel)})`;
+        const label = `${Devicals.escapeHTML(ev.name)} (${Devicals.escapeHTML(ev.dateLabel)})`;
         const overridden = window.DevicalsTheme.isSeasonalOverridden(ev);
         if (!enabled) {
             return `<div>happening now: <strong>${label}</strong> - auto-apply is off.</div>`;
         }
         if (overridden) {
             return `<div>paused for <strong>${label}</strong> (your theme is active).` +
-                `<button type="button" class="settings-inline-link" onclick="reapplySeasonalTheme('${window.escapeAttr(ev.category)}')">re-apply</button></div>`;
+                `<button type="button" class="settings-inline-link" onclick="reapplySeasonalTheme('${Devicals.escapeHTML(ev.category)}')">re-apply</button></div>`;
         }
         if (savedTheme === ev.theme) {
             return `<div>active now: <strong>${label}</strong> (already your saved theme).</div>`;
         }
-        return `<div>active now: <strong>${label}</strong> - reverts to <strong>${window.escapeAttr(getOptionLabel('theme-selector', savedTheme))}</strong> afterwards.` +
-            `<button type="button" class="settings-inline-link" onclick="makeSeasonalThemePermanent('${window.escapeAttr(ev.theme)}', '${window.escapeAttr(ev.category)}')">set permanent</button></div>`;
+        return `<div>active now: <strong>${label}</strong> - reverts to <strong>${Devicals.escapeHTML(getOptionLabel('theme-selector', savedTheme))}</strong> afterwards.` +
+            `<button type="button" class="settings-inline-link" onclick="makeSeasonalThemePermanent('${Devicals.escapeHTML(ev.theme)}', '${Devicals.escapeHTML(ev.category)}')">set permanent</button></div>`;
     };
 
     if (hEv) lines.push(describeActive(hEv, hEnabled));
@@ -1253,13 +1244,13 @@ function updateSeasonalThemeStatus() {
     if (!hEv) {
         const nextH = window.DevicalsTheme.getNextHolidayEvent();
         if (nextH) {
-            lines.push(`<div class="seasonal-hover-sub">next holiday: <strong>${window.escapeAttr(nextH.name)}</strong> (${window.escapeAttr(nextH.dateLabel)}) - in ${nextH.daysUntil} ${nextH.daysUntil === 1 ? 'day' : 'days'}.</div>`);
+            lines.push(`<div class="seasonal-hover-sub">next holiday: <strong>${Devicals.escapeHTML(nextH.name)}</strong> (${Devicals.escapeHTML(nextH.dateLabel)}) - in ${nextH.daysUntil} ${nextH.daysUntil === 1 ? 'day' : 'days'}.</div>`);
         }
     }
     if (!pEv) {
         const nextP = window.DevicalsTheme.getNextPrideEvent();
         if (nextP) {
-            lines.push(`<div class="seasonal-hover-sub">next pride: <strong>${window.escapeAttr(nextP.name)}</strong> (${window.escapeAttr(nextP.dateLabel)}) - in ${nextP.daysUntil} ${nextP.daysUntil === 1 ? 'day' : 'days'}.</div>`);
+            lines.push(`<div class="seasonal-hover-sub">next pride: <strong>${Devicals.escapeHTML(nextP.name)}</strong> (${Devicals.escapeHTML(nextP.dateLabel)}) - in ${nextP.daysUntil} ${nextP.daysUntil === 1 ? 'day' : 'days'}.</div>`);
         }
     }
 
@@ -1456,7 +1447,7 @@ let settingsSyncInFlight = false;
 let settingsSyncPending = false;
 
 window.syncSettingsToServer = async function () {
-    if (!currentUser || !currentProfile || currentUser.is_banned === true || !supabaseClient) return;
+    if (!currentUser || !currentProfile || !currentToken || currentUser.is_banned === true) return;
     if (settingsSyncInFlight) {
         settingsSyncPending = true;
         return;
@@ -1485,14 +1476,21 @@ window.syncSettingsToServer = async function () {
             events: safeParseJsonArray('user_events'),
             timezones: safeParseJsonArray('user_timezones')
         };
-        const { error } = await supabaseClient.from('profiles').update({ settings: newSettings }).eq('id', currentUser.id);
-        if (!error) {
-            currentProfile.settings = newSettings;
-            currentUser.settings = newSettings;
+        const res = await Devicals.api('/auth/profile', {
+            method: 'PATCH',
+            body: { settings: newSettings }
+        });
+        if (res && res.user) {
+            currentProfile.settings = res.user.settings || newSettings;
+            currentUser.settings = currentProfile.settings;
             authSyncStatus = 'synced';
-            saveCustomSession(currentUser, false);
+            saveCustomSession(currentUser, currentToken, false);
         }
     } catch (e) {
+        if (e && e.status === 403 && e.data && e.data.banned) {
+            clearCustomSession();
+            guiAlert('your account has been suspended.', 'access denied');
+        }
     } finally {
         settingsSyncInFlight = false;
         if (settingsSyncPending) {
@@ -1502,8 +1500,8 @@ window.syncSettingsToServer = async function () {
     }
 };
 
-function saveCustomSession(userObj, shouldNotify = true) {
-    if (!userObj || typeof userObj !== 'object') return;
+function saveCustomSession(userObj, token, shouldNotify = true) {
+    if (!userObj || typeof userObj !== 'object' || !token) return;
     if (userObj.is_banned === true) {
         clearCustomSession();
         return;
@@ -1515,12 +1513,19 @@ function saveCustomSession(userObj, shouldNotify = true) {
         userObj.is_admin = true;
     }
     try {
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sanitizeSessionForStorage(userObj, true)));
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+            token,
+            user: sanitizeUserForStorage(userObj, true)
+        }));
     } catch (e) {
         try {
-            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sanitizeSessionForStorage(userObj, false)));
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                token,
+                user: sanitizeUserForStorage(userObj, false)
+            }));
         } catch (err) {}
     }
+    currentToken = token;
     currentUser = userObj;
     currentProfile = userObj;
     updateAuthStatusIndicators();
@@ -1528,11 +1533,8 @@ function saveCustomSession(userObj, shouldNotify = true) {
 }
 
 function clearCustomSession() {
-    if (window._profileBanSub) {
-        try { supabaseClient.removeChannel(window._profileBanSub); } catch (e) {}
-        window._profileBanSub = null;
-    }
     try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+    currentToken = null;
     currentUser = null;
     currentProfile = null;
     window.isOwner = false;
@@ -1545,7 +1547,7 @@ function clearCustomSession() {
     if (window.stopInboxMonitor) window.stopInboxMonitor();
     const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
     if (rawHash === 'admin' || rawHash === 'inbox') {
-        window.location.hash = "Index/Home";
+        window.location.hash = 'Index/Home';
     }
     updateAuthStatusIndicators();
     renderAuthModal();
@@ -1575,108 +1577,71 @@ async function initAuth() {
             return;
         }
 
-        if (!parsed || typeof parsed !== 'object' || !parsed.id) {
+        if (!parsed || typeof parsed !== 'object' || !parsed.token || !parsed.user || !parsed.user.id) {
             clearCustomSession();
             return;
         }
 
-        if (parsed.is_banned === true) {
+        if (parsed.user.is_banned === true) {
             clearCustomSession();
-            guiAlert("your account has been suspended.", "access denied");
+            guiAlert('your account has been suspended.', 'access denied');
             return;
         }
 
-        if (!currentUser) {
-            currentUser = parsed;
-            currentProfile = parsed;
-        }
+        currentToken = parsed.token;
+        currentUser = parsed.user;
+        currentProfile = parsed.user;
 
-        if (!supabaseClient) {
-            authSyncStatus = 'cached';
-            await handleSession(true);
-            return;
-        }
-
-        let res = null;
         try {
-            res = await supabaseClient.from('profiles').select('*').eq('id', parsed.id).maybeSingle();
-        } catch (netErr) {
-            authSyncStatus = 'cached';
-            await handleSession(true);
-            return;
-        }
-
-        const { data, error, status } = res || {};
-        const isHttpOk = typeof status === 'number' ? (status >= 200 && status < 300) : !error;
-
-        if (error || !isHttpOk) {
-            authSyncStatus = 'cached';
-            await handleSession(true);
-            return;
-        }
-
-        if (!data) {
-            if (navigator.onLine !== false) {
+            const res = await Devicals.api('/auth/me', { token: currentToken });
+            if (!res || !res.user) {
                 clearCustomSession();
-            } else {
-                authSyncStatus = 'cached';
-                await handleSession(true);
+                return;
             }
-            return;
-        }
-
-        if (data.is_banned === true) {
-            clearCustomSession();
-            guiAlert("your account has been suspended.", "access denied");
-            return;
-        }
-
-        if (data.email) {
-            try { data.email = await decryptEmail(data.email); } catch (e) {}
-        }
-
-        authVerifiedWithServer = true;
-        authSyncStatus = 'synced';
-        saveCustomSession(data, true);
-        try {
+            authVerifiedWithServer = true;
+            authSyncStatus = 'synced';
+            saveCustomSession(res.user, res.token || currentToken, true);
             await handleSession(false);
-        } catch (e) {}
+        } catch (err) {
+            if (err && err.status === 403 && err.data && err.data.banned) {
+                clearCustomSession();
+                guiAlert('your account has been suspended.', 'access denied');
+                return;
+            }
+            if (err && err.status === 401) {
+                clearCustomSession();
+                return;
+            }
+            authSyncStatus = 'cached';
+            await handleSession(true);
+        }
     } finally {
         authCheckInFlight = false;
     }
 }
 
 async function handleSession(isOfflineFallback = false) {
-    if (currentUser) {
+    if (currentUser && currentToken) {
         if (currentUser.is_banned === true) {
             clearCustomSession();
-            guiAlert("your account has been suspended.", "access denied");
+            guiAlert('your account has been suspended.', 'access denied');
             return;
-        }
-
-        if (!isOfflineFallback && supabaseClient && !window._profileBanSub) {
-            try {
-                window._profileBanSub = supabaseClient.channel('ban-sync-' + currentUser.id)
-                    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${currentUser.id}` }, (payload) => {
-                        if (payload.new && payload.new.is_banned === true) {
-                            clearCustomSession();
-                            guiAlert("your account has been suspended.", "access denied");
-                        }
-                    }).subscribe();
-            } catch (e) {}
         }
 
         const mergedSettings = mergeSettingsWithLocal(currentUser.settings);
         applySettingsToLocalStorage(mergedSettings);
         loadSettingsLocally();
 
-        if (!isOfflineFallback && supabaseClient && JSON.stringify(mergedSettings) !== JSON.stringify(currentUser.settings || {})) {
+        if (!isOfflineFallback && JSON.stringify(mergedSettings) !== JSON.stringify(currentUser.settings || {})) {
             try {
-                const { error } = await supabaseClient.from('profiles').update({ settings: mergedSettings }).eq('id', currentUser.id);
-                if (!error) {
-                    currentUser.settings = mergedSettings;
-                    currentProfile.settings = mergedSettings;
-                    saveCustomSession(currentUser, false);
+                const res = await Devicals.api('/auth/profile', {
+                    method: 'PATCH',
+                    body: { settings: mergedSettings }
+                });
+                if (res && res.user) {
+                    currentUser = res.user;
+                    currentProfile = res.user;
+                    saveCustomSession(currentUser, currentToken, false);
                 }
             } catch (e) {}
         }
@@ -1706,12 +1671,12 @@ async function handleSession(isOfflineFallback = false) {
         } else {
             document.body.classList.remove('is-admin');
             if (rawHash === 'admin') {
-                window.location.hash = "Index/Home";
+                window.location.hash = 'Index/Home';
             }
         }
 
         if (!window.isOwner && rawHash === 'inbox') {
-            window.location.hash = "Index/Home";
+            window.location.hash = 'Index/Home';
         }
 
         if (!isOfflineFallback) {
@@ -1723,7 +1688,7 @@ async function handleSession(isOfflineFallback = false) {
         if (window.stopInboxMonitor) window.stopInboxMonitor();
         const rawHash = (window.location.hash || '').substring(1).split('?')[0].replace(/\s+/g, '_');
         if (rawHash === 'admin' || rawHash === 'inbox') {
-            window.location.hash = "Index/Home";
+            window.location.hash = 'Index/Home';
         }
     }
 
@@ -1739,31 +1704,30 @@ window.setAuthModalState = function (state) {
 
 window.copyUserId = function () {
     if (!currentUser || !currentUser.id) return;
-    navigator.clipboard.writeText(currentUser.id).catch(() => {});
+    Devicals.copyText(currentUser.id);
 };
 
 window.manualCloudSync = async function () {
-    if (!currentUser || !supabaseClient) return;
+    if (!currentUser || !currentToken) return;
     authSyncStatus = 'syncing';
     renderAuthModal();
     try {
         await window.syncSettingsToServer();
-        const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
-        if (!error && data) {
-            if (data.is_banned === true) {
-                clearCustomSession();
-                guiAlert("your account has been suspended.", "access denied");
-                return;
-            }
-            if (data.email) data.email = await decryptEmail(data.email);
+        const res = await Devicals.api('/auth/me');
+        if (res && res.user) {
             authVerifiedWithServer = true;
             authSyncStatus = 'synced';
-            saveCustomSession(data, true);
+            saveCustomSession(res.user, res.token || currentToken, true);
             await loadPersistentWarnings();
         } else {
             authSyncStatus = 'cached';
         }
     } catch (e) {
+        if (e && e.status === 403 && e.data && e.data.banned) {
+            clearCustomSession();
+            guiAlert('your account has been suspended.', 'access denied');
+            return;
+        }
         authSyncStatus = 'cached';
     }
     renderAuthModal();
@@ -1783,7 +1747,7 @@ window.logoutAccount = async function () {
 function renderAuthModal() {
     const container = document.getElementById('auth-content');
     if (!container) return;
-    if (currentUser) {
+    if (currentUser && currentToken) {
         const displayName = currentUser.username || 'authenticated user';
         const roleTag = window.isOwner
             ? '<span class="user-tag admin" style="margin-left:0;">error dev</span>'
@@ -1801,8 +1765,8 @@ function renderAuthModal() {
                     <div style="max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
                         ${window._myWarnings.map(w => `
                             <div style="background:var(--bg-sunken); border:1px solid var(--border); padding:8px 10px; font-size:11px;">
-                                <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} - by ${window.escapeAttr(w.issued_by_name || 'admin')}</div>
-                                <div>${window.escapeAttr(w.message)}</div>
+                                <div style="color:var(--fg-muted); margin-bottom:4px;">${new Date(w.created_at).toLocaleString()} - by ${Devicals.escapeHTML(w.issued_by_name || 'admin')}</div>
+                                <div>${Devicals.escapeHTML(w.message)}</div>
                             </div>
                         `).join('')}
                     </div>
@@ -1826,17 +1790,17 @@ function renderAuthModal() {
                 <div class="settings-account-top">
                     <div class="settings-account-meta">
                         <div class="settings-account-name-row">
-                            <span class="profile-name">${window.escapeAttr(displayName)}</span>
+                            <span class="profile-name">${Devicals.escapeHTML(displayName)}</span>
                             ${roleTag}
                         </div>
                         <div class="profile-id">
-                            <span>id: ${window.escapeAttr(currentUser.id)}</span>
+                            <span>id: ${Devicals.escapeHTML(currentUser.id)}</span>
                             <button type="button" class="settings-inline-link" style="margin-left:0; font-size:10px;" onclick="copyUserId()">copy</button>
                         </div>
                     </div>
                 </div>
                 <div class="settings-sync-strip">
-                    <span>${window.escapeAttr(syncLabel)}</span>
+                    <span>${Devicals.escapeHTML(syncLabel)}</span>
                     <button type="button" class="ui-btn ui-btn-xs" style="width:auto; margin:0;" onclick="manualCloudSync()">sync now</button>
                 </div>
             </div>
@@ -1844,7 +1808,7 @@ function renderAuthModal() {
             <div class="settings-group" style="margin-bottom:14px;">
                 <label>display name</label>
                 <div class="settings-inline-row">
-                    <input type="text" id="prof-name" class="ui-input" placeholder="set display name" value="${window.escapeAttr(currentUser.username || '')}" onkeydown="if(event.key==='Enter') updateProfile()">
+                    <input type="text" id="prof-name" class="ui-input" placeholder="set display name" value="${Devicals.escapeHTML(currentUser.username || '')}" onkeydown="if(event.key==='Enter') updateProfile()">
                     <button type="button" class="ui-btn" onclick="updateProfile()">save</button>
                 </div>
             </div>
@@ -1852,7 +1816,7 @@ function renderAuthModal() {
             <div class="settings-group" style="margin-bottom:0;">
                 <label>recovery email ${currentUser.email ? '(linked)' : '(optional)'}</label>
                 <div class="settings-inline-row">
-                    <input type="email" id="prof-email" class="ui-input" placeholder="link email for password reset..." value="${window.escapeAttr(currentUser.email || '')}" onkeydown="if(event.key==='Enter') updateRecoveryEmail()">
+                    <input type="email" id="prof-email" class="ui-input" placeholder="link email for password reset..." value="${Devicals.escapeHTML(currentUser.email || '')}" onkeydown="if(event.key==='Enter') updateRecoveryEmail()">
                     <button type="button" class="ui-btn" onclick="updateRecoveryEmail()">save</button>
                 </div>
             </div>
@@ -1937,74 +1901,29 @@ window.authAction = async (action) => {
         if (action === 'login') {
             const identifier = document.getElementById('auth-identifier').value.trim();
             const password = document.getElementById('auth-pass').value;
-            if (!identifier || !password) throw new Error("please fill all fields.");
+            if (!identifier || !password) throw new Error('please fill all fields.');
 
-            const hashedPassword = await hashPassword(password);
-            const encIdentifier = await encryptEmail(identifier);
-
-            let { data, error } = await supabaseClient.from('profiles')
-                .select('*')
-                .ilike('username', identifier)
-                .eq('password', hashedPassword)
-                .maybeSingle();
-
-            if (!data) {
-                const res = await supabaseClient.from('profiles')
-                    .select('*')
-                    .eq('email', encIdentifier)
-                    .eq('password', hashedPassword)
-                    .maybeSingle();
-                data = res.data;
-                error = res.error;
-            }
-
-            let isLegacy = false;
-            if (!data) {
-                let legacyRes = await supabaseClient.from('profiles')
-                    .select('*')
-                    .ilike('username', identifier)
-                    .eq('password', password)
-                    .maybeSingle();
-
-                if (!legacyRes.data) {
-                    legacyRes = await supabaseClient.from('profiles')
-                        .select('*')
-                        .ilike('email', identifier)
-                        .eq('password', password)
-                        .maybeSingle();
-                }
-
-                if (legacyRes.data) {
-                    data = legacyRes.data;
-                    isLegacy = true;
-                }
-            }
-
-            if (error || !data) throw new Error("invalid username/email or password.");
-            if (data.is_banned === true) throw new Error("this account has been permanently suspended.");
-
-            if (isLegacy) {
-                const newEncEmail = data.email ? await encryptEmail(data.email) : null;
-                await supabaseClient.from('profiles').update({
-                    password: hashedPassword,
-                    email: newEncEmail
-                }).eq('id', data.id);
-                data.password = hashedPassword;
-                data.email = newEncEmail;
-            }
-
-            data.email = await decryptEmail(data.email);
-
-            const merged = mergeSettingsWithLocal(data.settings);
-            data.settings = merged;
+            const res = await Devicals.api('/auth/login', {
+                method: 'POST',
+                token: null,
+                body: { identifier, password }
+            });
+            const user = res.user;
+            const token = res.token;
+            const merged = mergeSettingsWithLocal(user.settings);
+            user.settings = merged;
             applySettingsToLocalStorage(merged);
             try {
-                await supabaseClient.from('profiles').update({ settings: merged }).eq('id', data.id);
+                await Devicals.api('/auth/profile', {
+                    method: 'PATCH',
+                    token,
+                    body: { settings: merged }
+                });
             } catch (e) {}
 
             authVerifiedWithServer = true;
             authSyncStatus = 'synced';
-            saveCustomSession(data);
+            saveCustomSession(user, token);
             await handleSession(false);
 
         } else if (action === 'signup') {
@@ -2013,137 +1932,107 @@ window.authAction = async (action) => {
             const signupEmailEl = document.getElementById('auth-signup-email');
             const rawEmail = signupEmailEl ? signupEmailEl.value.trim() : '';
 
-            if (!username || !password) throw new Error("username and password are required.");
+            if (!username || !password) throw new Error('username and password are required.');
             if (username.includes('@')) throw new Error("username cannot contain '@'.");
             if (rawEmail && (!rawEmail.includes('@') || !rawEmail.includes('.'))) {
-                throw new Error("please enter a valid recovery email or leave it blank.");
+                throw new Error('please enter a valid recovery email or leave it blank.');
             }
 
-            const { data: existing } = await supabaseClient.from('profiles').select('id').ilike('username', username);
-            if (existing && existing.length > 0) throw new Error("username is already taken.");
-
-            const isOwnerAcc = username.toLowerCase() === 'error dev';
-            const generatedUuid = crypto.randomUUID();
-            const hashedPassword = await hashPassword(password);
-            const encEmail = rawEmail ? await encryptEmail(rawEmail) : null;
             const initialSettings = getLocalSettingsSnapshot();
+            const res = await Devicals.api('/auth/signup', {
+                method: 'POST',
+                token: null,
+                body: { username, password, email: rawEmail || null, settings: initialSettings }
+            });
 
-            const { data, error } = await supabaseClient.from('profiles').insert({
-                id: generatedUuid,
-                username: username,
-                password: hashedPassword,
-                email: encEmail,
-                is_owner: isOwnerAcc,
-                is_admin: isOwnerAcc,
-                is_banned: false,
-                settings: initialSettings
-            }).select().single();
-
-            if (error) throw error;
-
-            data.email = rawEmail ? rawEmail.toLowerCase() : null;
             authVerifiedWithServer = true;
             authSyncStatus = 'synced';
-            saveCustomSession(data);
+            saveCustomSession(res.user, res.token);
             await handleSession(false);
-            guiAlert("account created and logged in! your local settings have been saved to your account.", "welcome");
+            guiAlert('account created and logged in! your local settings have been saved to your account.', 'welcome');
 
         } else if (action === 'reset') {
             const username = document.getElementById('auth-recovery-username').value.trim();
             const email = document.getElementById('auth-recovery-email').value.trim();
-            const newPass = document.getElementById('auth-recovery-newpass').value;
+            const newPassword = document.getElementById('auth-recovery-newpass').value;
 
-            if (!username || !email || !newPass) throw new Error("please fill all fields.");
+            if (!username || !email || !newPassword) throw new Error('please fill all fields.');
 
-            const encEmail = await encryptEmail(email);
-            const newHashedPass = await hashPassword(newPass);
-
-            const { data, error } = await supabaseClient.from('profiles')
-                .select('id, is_banned')
-                .ilike('username', username)
-                .eq('email', encEmail)
-                .maybeSingle();
-
-            if (error || !data) throw new Error("no account found matching that username and email.");
-            if (data.is_banned === true) throw new Error("this account has been permanently suspended.");
-
-            await supabaseClient.from('profiles').update({ password: newHashedPass }).eq('id', data.id);
-            guiAlert("password reset successfully. you may now log in.", "success");
+            await Devicals.api('/auth/reset-password', {
+                method: 'POST',
+                token: null,
+                body: { username, email, newPassword }
+            });
+            guiAlert('password reset successfully. you may now log in.', 'success');
             setAuthModalState('login');
         }
     } catch (e) {
-        guiAlert(e.message, "auth error");
+        guiAlert(Devicals.escapeHTML(e.message || 'auth error'), 'auth error');
     }
 };
 
 window.updateProfile = async () => {
     const username = document.getElementById('prof-name').value.trim();
-    if (!username || !currentUser) return;
+    if (!username || !currentUser || !currentToken) return;
     if (username.includes('@')) {
-        guiAlert("username cannot contain '@'.", "error");
+        guiAlert("username cannot contain '@'.", 'error');
         return;
     }
     try {
-        const { data: existing } = await supabaseClient.from('profiles').select('id').ilike('username', username).neq('id', currentUser.id);
-        if (existing && existing.length > 0) throw new Error("username is already taken.");
-        const { error } = await supabaseClient.from('profiles').update({ username }).eq('id', currentUser.id);
-        if (error) throw error;
-        currentUser.username = username;
-        saveCustomSession(currentUser);
+        const res = await Devicals.api('/auth/profile', {
+            method: 'PATCH',
+            body: { username }
+        });
+        saveCustomSession(res.user, currentToken);
         renderAuthModal();
-        guiAlert("display name updated.", "success");
+        guiAlert('display name updated.', 'success');
     } catch (e) {
-        guiAlert(e.message, "error");
+        guiAlert(Devicals.escapeHTML(e.message || 'error'), 'error');
     }
 };
 
 window.updateRecoveryEmail = async () => {
-    if (!currentUser) return;
+    if (!currentUser || !currentToken) return;
     const emailEl = document.getElementById('prof-email');
     if (!emailEl) return;
     const rawEmail = emailEl.value.trim().toLowerCase();
     if (rawEmail && (!rawEmail.includes('@') || !rawEmail.includes('.'))) {
-        guiAlert("please enter a valid email address.", "error");
+        guiAlert('please enter a valid email address.', 'error');
         return;
     }
     try {
-        const encEmail = rawEmail ? await encryptEmail(rawEmail) : null;
-        const { error } = await supabaseClient.from('profiles').update({ email: encEmail }).eq('id', currentUser.id);
-        if (error) throw error;
-        currentUser.email = rawEmail || null;
-        saveCustomSession(currentUser, false);
+        const res = await Devicals.api('/auth/profile', {
+            method: 'PATCH',
+            body: { email: rawEmail || null }
+        });
+        saveCustomSession(res.user, currentToken, false);
         renderAuthModal();
-        guiAlert(rawEmail ? "recovery email updated." : "recovery email removed.", "success");
+        guiAlert(rawEmail ? 'recovery email updated.' : 'recovery email removed.', 'success');
     } catch (e) {
-        guiAlert(e.message, "error");
+        guiAlert(Devicals.escapeHTML(e.message || 'error'), 'error');
     }
 };
 
 window.updateAccountPassword = async () => {
-    if (!currentUser) return;
+    if (!currentUser || !currentToken) return;
     const curInput = document.getElementById('prof-cur-pass');
     const newInput = document.getElementById('prof-new-pass');
-    const curPass = curInput ? curInput.value : '';
-    const newPass = newInput ? newInput.value : '';
-    if (!curPass || !newPass) {
-        guiAlert("please fill in both password fields.", "error");
+    const currentPassword = curInput ? curInput.value : '';
+    const newPassword = newInput ? newInput.value : '';
+    if (!currentPassword || !newPassword) {
+        guiAlert('please fill in both password fields.', 'error');
         return;
     }
     try {
-        const { data, error } = await supabaseClient.from('profiles').select('password').eq('id', currentUser.id).maybeSingle();
-        if (error || !data) throw new Error("could not verify current password.");
-        const curHash = await hashPassword(curPass);
-        if (data.password !== curHash && data.password !== curPass) {
-            throw new Error("current password is incorrect.");
-        }
-        const newHash = await hashPassword(newPass);
-        const upd = await supabaseClient.from('profiles').update({ password: newHash }).eq('id', currentUser.id);
-        if (upd.error) throw upd.error;
+        await Devicals.api('/auth/change-password', {
+            method: 'POST',
+            body: { currentPassword, newPassword }
+        });
         showChangePassForm = false;
         renderAuthModal();
-        guiAlert("password updated successfully.", "success");
+        guiAlert('password updated successfully.', 'success');
     } catch (e) {
-        guiAlert(e.message, "error");
+        guiAlert(Devicals.escapeHTML(e.message || 'error'), 'error');
     }
 };
 
@@ -2155,12 +2044,12 @@ if (settingsTriggerEl) {
 function highlightMatchHTML(text, query) {
     const str = String(text || '');
     const q = (query || '').trim();
-    if (!q) return window.escapeAttr(str);
+    if (!q) return Devicals.escapeHTML(str);
     const idx = str.toLowerCase().indexOf(q.toLowerCase());
-    if (idx === -1) return window.escapeAttr(str);
-    return window.escapeAttr(str.slice(0, idx)) +
-        '<mark class="cmd-palette-mark">' + window.escapeAttr(str.slice(idx, idx + q.length)) + '</mark>' +
-        window.escapeAttr(str.slice(idx + q.length));
+    if (idx === -1) return Devicals.escapeHTML(str);
+    return Devicals.escapeHTML(str.slice(0, idx)) +
+        '<mark class="cmd-palette-mark">' + Devicals.escapeHTML(str.slice(idx, idx + q.length)) + '</mark>' +
+        Devicals.escapeHTML(str.slice(idx + q.length));
 }
 
 function getCommandPaletteIcon(tag) {
@@ -2190,17 +2079,15 @@ function getCommandPaletteEntries() {
     let order = 0;
 
     flatNodes.forEach(n => {
-        const parts = (n.path || '').split('/').filter(Boolean);
-        const depth = Math.max(0, parts.length - 1);
-        const parentParts = parts.slice(0, -1);
+        const parentNames = Array.isArray(n.parentNames) ? n.parentNames : [];
         items.push({
             order: order++,
             name: n.name,
             path: n.path,
             type: n.type,
-            depth: depth,
+            depth: typeof n.depth === 'number' ? n.depth : parentNames.length,
             tag: n.type === 'folder' ? 'dir/' : (n.fileType || 'doc'),
-            crumb: parentParts.map(p => p.replace(/_/g, ' ')).join('/')
+            crumb: parentNames.join('/')
         });
     });
 
@@ -2323,7 +2210,7 @@ function renderCommandPaletteList(query, selectCurrent = false) {
         const isRoot = !isSearching && depth === 0;
         const divider = isRoot && idx > 0 ? '<div class="cmd-palette-divider"></div>' : '';
         const branch = !isSearching && depth > 0 ? '<span class="cmd-palette-branch">└</span>' : '';
-        const nameHtml = isSearching ? highlightMatchHTML(item.name, query) : window.escapeAttr(item.name);
+        const nameHtml = isSearching ? highlightMatchHTML(item.name, query) : Devicals.escapeHTML(item.name);
         const pathHtml = isSearching && item.crumb
             ? `<span class="cmd-palette-path">${highlightMatchHTML(item.crumb, query)}</span>`
             : '';
@@ -2337,7 +2224,7 @@ function renderCommandPaletteList(query, selectCurrent = false) {
             <span class="cmd-palette-meta">
                 ${pathHtml}
                 ${isCurrent ? '<span class="cmd-palette-current">here</span>' : ''}
-                <span class="cmd-palette-tag">${window.escapeAttr(item.tag)}</span>
+                <span class="cmd-palette-tag">${Devicals.escapeHTML(item.tag)}</span>
                 <span class="cmd-palette-pip"></span>
             </span>
         </button>`;
@@ -2450,6 +2337,14 @@ window.handleGlobalKeydown = function (e) {
     const isPresetOpen = presetModal && presetModal.style.display === 'flex';
     const settingsModal = document.getElementById('settings-modal');
     const isSettingsOpen = settingsModal && settingsModal.style.display === 'flex';
+    const guiFormModal = document.getElementById('gui-form-modal');
+    const isGuiFormOpen = guiFormModal && guiFormModal.style.display === 'flex';
+    const guiPromptModal = document.getElementById('gui-prompt-modal');
+    const isGuiPromptOpen = guiPromptModal && guiPromptModal.style.display === 'flex';
+    const guiConfirmModal = document.getElementById('gui-confirm-modal');
+    const isGuiConfirmOpen = guiConfirmModal && guiConfirmModal.style.display === 'flex';
+    const guiAlertModal = document.getElementById('gui-modal');
+    const isGuiAlertOpen = guiAlertModal && guiAlertModal.style.display === 'flex';
 
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key || '').toLowerCase() === 'k') {
         e.preventDefault();
@@ -2459,6 +2354,26 @@ window.handleGlobalKeydown = function (e) {
     }
 
     if (e.key === 'Escape') {
+        if (isGuiFormOpen) {
+            e.preventDefault();
+            closeGuiFormModal();
+            return true;
+        }
+        if (isGuiPromptOpen) {
+            e.preventDefault();
+            closeGuiPromptModal();
+            return true;
+        }
+        if (isGuiConfirmOpen) {
+            e.preventDefault();
+            closeGuiConfirmModal();
+            return true;
+        }
+        if (isGuiAlertOpen) {
+            e.preventDefault();
+            closeGuiModal();
+            return true;
+        }
         if (isCmdOpen) {
             e.preventDefault();
             closeCommandPalette();
@@ -2529,7 +2444,7 @@ async function loadNavigation() {
                 renderNavigation();
             }
         } catch (e) {
-            if (!renderedFromCache) console.error("failed to load navigation", e);
+            if (!renderedFromCache) console.error('failed to load navigation', e);
         }
     };
 
@@ -2546,16 +2461,16 @@ function renderNavigation() {
     flatNodes = [];
     prevIndicatorLeft = null;
 
-    function buildTree(nodes, parentEl, pathPrefix = []) {
+    function buildTree(nodes, parentEl, pathPrefix = [], depth = 0) {
         nodes.forEach(node => {
             const currentPath = [...pathPrefix, node.name];
             const currentPathHash = currentPath.map(p => p.replace(/\s+/g, '_')).join('/');
             const el = document.createElement('div');
-            const safeLabel = window.escapeAttr(node.name);
+            const safeLabel = Devicals.escapeHTML(node.name);
 
             if (node.type === 'folder') {
                 const isExp = expandedFolders.includes(currentPathHash);
-                el.innerHTML = `<div class="nav-item" data-folder-path="${currentPathHash}" title="${safeLabel}"><span class="nav-chevron">${isExp ? 'v' : '>'}</span><span class="nav-label">${safeLabel}</span><button type="button" class="nav-folder-open" title="open folder page">↗</button></div>`;
+                el.innerHTML = `<div class="nav-item" data-folder-path="${Devicals.escapeHTML(currentPathHash)}" title="${safeLabel}"><span class="nav-chevron">${isExp ? 'v' : '>'}</span><span class="nav-label">${safeLabel}</span><button type="button" class="nav-folder-open" title="open folder page">↗</button></div>`;
                 const childrenContainer = document.createElement('div');
                 childrenContainer.className = `nav-children ${isExp ? 'expanded' : ''}`;
 
@@ -2583,8 +2498,15 @@ function renderNavigation() {
 
                 el.appendChild(childrenContainer);
                 parentEl.appendChild(el);
-                flatNodes.push({ name: node.name, type: 'folder', path: currentPathHash, children: node.children });
-                buildTree(node.children || [], childrenContainer, currentPath);
+                flatNodes.push({
+                    name: node.name,
+                    type: 'folder',
+                    path: currentPathHash,
+                    depth,
+                    parentNames: [...pathPrefix],
+                    children: node.children
+                });
+                buildTree(node.children || [], childrenContainer, currentPath, depth + 1);
             } else {
                 el.className = 'nav-item';
                 el.title = node.name;
@@ -2595,7 +2517,16 @@ function renderNavigation() {
                 });
                 el.setAttribute('data-path', currentPathHash);
                 parentEl.appendChild(el);
-                flatNodes.push({ name: node.name, type: 'file', path: currentPathHash, fileType: node.fileType, url: node.url || node.path, file: node.path || node.url });
+                flatNodes.push({
+                    name: node.name,
+                    type: 'file',
+                    path: currentPathHash,
+                    depth,
+                    parentNames: [...pathPrefix],
+                    fileType: node.fileType,
+                    url: node.url || node.path,
+                    file: node.path || node.url
+                });
             }
         });
     }
@@ -2636,97 +2567,6 @@ function isPathInStructure(relPath) {
     });
 }
 
-async function resolveStandalonePage(rawPath) {
-    let clean = (rawPath || '').replace(/^\/+/, '').replace(/\/+$/, '');
-    try { clean = decodeURIComponent(clean); } catch (e) {}
-    if (!clean) return null;
-
-    const segments = clean.split('/').filter(Boolean);
-    if (!segments.length) return null;
-
-    const lastSegment = segments[segments.length - 1];
-    const dirPath = segments.length > 1 ? '/' + segments.slice(0, -1).join('/') : '';
-    const hasHtmlExt = /\.html?$/i.test(lastSegment);
-    const hasAnyExt = /\.[a-z0-9]+$/i.test(lastSegment);
-    const baseName = lastSegment.replace(/\.html?$/i, '');
-
-    if (dirPath === '' && (baseName.toLowerCase() === '404' || baseName.toLowerCase() === 'index')) return null;
-
-    const candidates = [];
-    const addCandidate = (p) => {
-        const encoded = encodeURI(p);
-        if (!candidates.includes(encoded)) candidates.push(encoded);
-    };
-
-    if (hasHtmlExt) {
-        addCandidate(dirPath + '/' + baseName + '.html');
-        addCandidate(dirPath + '/' + baseName.toUpperCase() + '.html');
-        addCandidate(dirPath + '/' + baseName.toLowerCase() + '.html');
-        addCandidate(dirPath + '/' + baseName.charAt(0).toUpperCase() + baseName.slice(1) + '.html');
-        addCandidate(dirPath + '/' + baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + '.html');
-        addCandidate(dirPath + '/' + baseName + '.htm');
-    } else {
-        addCandidate(dirPath + '/' + lastSegment + '.html');
-        addCandidate(dirPath + '/' + lastSegment.toUpperCase() + '.html');
-        addCandidate(dirPath + '/' + lastSegment.toLowerCase() + '.html');
-        addCandidate(dirPath + '/' + lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1) + '.html');
-        addCandidate(dirPath + '/' + lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1).toLowerCase() + '.html');
-        addCandidate(dirPath + '/' + lastSegment + '.htm');
-        if (hasAnyExt) {
-            addCandidate(dirPath + '/' + lastSegment);
-            addCandidate(dirPath + '/' + lastSegment.toLowerCase());
-            addCandidate(dirPath + '/' + lastSegment.toUpperCase());
-        }
-        addCandidate(dirPath + '/' + lastSegment + '/index.html');
-        addCandidate(dirPath + '/' + lastSegment.toLowerCase() + '/index.html');
-    }
-
-    for (let i = 0; i < candidates.length; i++) {
-        if (isPathInStructure(candidates[i])) continue;
-        try {
-            const res = await fetch(candidates[i], { method: 'HEAD' });
-            if (res.ok) {
-                let finalPath = '';
-                try { finalPath = new URL(res.url, window.location.origin).pathname; } catch (e) {}
-                if (!/\/404\.html?$/i.test(finalPath)) return candidates[i];
-            }
-        } catch (e) {}
-    }
-
-    try {
-        const host = (window.location.hostname || '').toLowerCase();
-        const repoSlug = host.endsWith('.github.io') && host.split('.')[0]
-            ? host.split('.')[0] + '/' + host
-            : 'devicals/devicals.github.io';
-        const treeRes = await fetch(`https://api.github.com/repos/${repoSlug}/git/trees/HEAD?recursive=1`);
-        if (treeRes.ok) {
-            const treeData = await treeRes.json();
-            if (treeData && Array.isArray(treeData.tree)) {
-                const blobs = treeData.tree.filter(item => item && item.type === 'blob' && item.path && item.path.toLowerCase() !== '404.html' && item.path.toLowerCase() !== 'index.html');
-                const reqRel = segments.join('/').toLowerCase();
-                const reqBaseLower = ((segments.length > 1 ? segments.slice(0, -1).join('/') + '/' : '') + baseName).toLowerCase();
-                const targets = [];
-                if (hasHtmlExt || hasAnyExt) targets.push(reqRel);
-                targets.push(reqBaseLower + '.html');
-                targets.push(reqBaseLower + '.htm');
-                if (!hasHtmlExt) {
-                    targets.push(reqRel + '/index.html');
-                    targets.push(reqRel + '/index.htm');
-                }
-                for (let t = 0; t < targets.length; t++) {
-                    const found = blobs.find(b => b.path.toLowerCase() === targets[t]);
-                    if (found) {
-                        const resolved = '/' + encodeURI(found.path).replace(/^\/+/, '');
-                        if (!isPathInStructure(resolved)) return resolved;
-                    }
-                }
-            }
-        }
-    } catch (e) {}
-
-    return null;
-}
-
 async function handleRoute() {
     window.handleRoute = handleRoute;
     const routeToken = ++activeRouteToken;
@@ -2743,6 +2583,10 @@ async function handleRoute() {
         window.history.replaceState(null, null, '#' + hash + (parts[1] ? '?' + parts[1] : ''));
     }
 
+    if (hash !== 'admin' && window.stopAdminChatPolling) {
+        window.stopAdminChatPolling();
+    }
+
     highlightNav();
     updateReadingProgressBar(null);
 
@@ -2752,8 +2596,8 @@ async function handleRoute() {
     if (hash === 'admin') {
         const ident = window.getUserIdentity();
         if (!ident || !ident.isAdmin) {
-            window.location.hash = "Index/Home";
-            if (window.guiAlert) window.guiAlert("access denied: admin privileges required.", "restricted");
+            window.location.hash = 'Index/Home';
+            if (window.guiAlert) window.guiAlert('access denied: admin privileges required.', 'restricted');
             return;
         }
         iframe.style.display = 'none';
@@ -2769,8 +2613,8 @@ async function handleRoute() {
     if (hash === 'inbox') {
         const ident = window.getUserIdentity();
         if (!ident || !ident.isOwner) {
-            window.location.hash = "Index/Home";
-            if (window.guiAlert) window.guiAlert("access denied: owner privileges required.", "restricted");
+            window.location.hash = 'Index/Home';
+            if (window.guiAlert) window.guiAlert('access denied: owner privileges required.', 'restricted');
             return;
         }
         iframe.style.display = 'none';
@@ -2793,7 +2637,7 @@ async function handleRoute() {
             mdContainer.style.display = 'block';
             mdContainer.scrollTop = 0;
 
-            let html = `<h1>${window.escapeAttr(node.name)}</h1><p style="color:var(--fg-muted); padding-bottom:12px; border-bottom:1px dashed var(--border);">index directory:</p><div class="folder-toc-list">`;
+            let html = `<h1>${Devicals.escapeHTML(node.name)}</h1><p style="color:var(--fg-muted); padding-bottom:12px; border-bottom:1px dashed var(--border);">index directory:</p><div class="folder-toc-list">`;
 
             if (node.children && node.children.length > 0) {
                 node.children.forEach((child, idx) => {
@@ -2801,19 +2645,19 @@ async function handleRoute() {
                     const num = String(idx + 1).padStart(2, '0');
                     const tag = child.type === 'folder' ? 'dir/' : (child.fileType || 'doc');
                     html += `
-                        <a href="#${childPath}" class="folder-toc-row">
+                        <a href="#${Devicals.escapeHTML(childPath)}" class="folder-toc-row">
                             <span class="folder-toc-idx">${num}</span>
-                            <span class="folder-toc-name">${window.escapeAttr(child.name)}</span>
+                            <span class="folder-toc-name">${Devicals.escapeHTML(child.name)}</span>
                             <span class="folder-toc-dots"></span>
-                            <span class="folder-toc-tag">${window.escapeAttr(tag)}</span>
+                            <span class="folder-toc-tag">${Devicals.escapeHTML(tag)}</span>
                         </a>
                     `;
                 });
             } else {
-                html += `<div style="color:var(--fg-muted); font-style:italic;">this folder is empty.</div>`;
+                html += '<div style="color:var(--fg-muted); font-style:italic;">this folder is empty.</div>';
             }
 
-            html += `</div>`;
+            html += '</div>';
             mdContainer.innerHTML = html;
             triggerRouteEnterAnimation(mdContainer);
             return;
@@ -2825,7 +2669,6 @@ async function handleRoute() {
             setIframeUrlNoHistory(iframe, 'about:blank');
             mdContainer.style.display = 'block';
             mdContainer.scrollTop = 0;
-            commitPage = 1;
             await renderCommitsPage(mdContainer, true, routeToken);
             if (routeToken !== activeRouteToken) return;
             triggerRouteEnterAnimation(mdContainer);
@@ -2855,7 +2698,7 @@ async function handleRoute() {
             mdContainer.scrollTop = 0;
             mdContainer.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border);">
-                    <span style="font-family:var(--font-ui); font-size:13px; color:var(--fg-muted);">${window.escapeAttr(node.name)}</span>
+                    <span style="font-family:var(--font-ui); font-size:13px; color:var(--fg-muted);">${Devicals.escapeHTML(node.name)}</span>
                     <a href="${pdfSrc}" target="_blank" download class="ui-btn" style="width:auto; margin:0; padding:8px 14px; text-decoration:none;">open / download pdf ↗</a>
                 </div>
                 <object data="${pdfSrc}" type="application/pdf" width="100%" height="800px" style="border:1px solid var(--border); background:var(--bg-hover);">
@@ -2906,7 +2749,7 @@ async function handleRoute() {
                     const text = await res.text();
                     if (routeToken !== activeRouteToken) return;
                     recordValidRoute(rawHash);
-                    mdContainer.innerHTML = window.Devicals.renderMarkdown(text) + `
+                    mdContainer.innerHTML = Devicals.renderMarkdown(text) + `
                         <div class="doc-telemetry-footer">
                             <span>- end of log -</span>
                             <span id="doc-char-count"></span>
@@ -2928,7 +2771,7 @@ async function handleRoute() {
     mdContainer.style.display = 'block';
     mdContainer.scrollTop = 0;
     mdContainer.innerHTML = '';
-    const standaloneUrl = await resolveStandalonePage(parts[0]);
+    const standaloneUrl = await Devicals.resolveRepoPage(parts[0], { excludeFn: isPathInStructure });
     if (routeToken !== activeRouteToken) return;
     if (standaloneUrl) {
         window.location.replace(standaloneUrl + (parts[1] ? '?' + parts[1] : ''));
@@ -2941,7 +2784,6 @@ async function handleRoute() {
 async function renderCommitsPage(container, reset = false, expectedToken = activeRouteToken) {
     if (reset) {
         commitsLoadedPage = 0;
-        commitPage = 1;
         container.innerHTML = `
             <h1>commit history</h1>
             <div id="commits-error" style="color:var(--destructive); font-size:12px; font-family:var(--font-ui); margin-top:16px; display:none;"></div>
@@ -3025,14 +2867,11 @@ async function renderCommitsPage(container, reset = false, expectedToken = activ
     }
 
     commitsLoadedPage = pageToFetch;
-    commitPage = pageToFetch;
-
-    const escapeHTML = (str) => (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     const rows = commits.map((c) => {
         const sha = (c.sha || '').substring(0, 7);
-        const message = escapeHTML((c.commit?.message || '').trim());
-        const author = escapeHTML(c.commit?.author?.name || c.author?.login || 'Unknown');
+        const message = Devicals.escapeHTML((c.commit?.message || '').trim());
+        const author = Devicals.escapeHTML(c.commit?.author?.name || c.author?.login || 'Unknown');
         const dateStr = c.commit?.author?.date;
         const dateDisplay = dateStr ? new Date(dateStr).toLocaleString() : '';
 
@@ -3102,25 +2941,26 @@ function updateWordCount(text) {
 
 async function loadAnnouncementsToasts() {
     try {
-        const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'announcements').single();
-        if (data && data.data && data.data.length > 0) {
+        const res = await Devicals.api('/announcements', { token: null });
+        const list = res?.announcements || [];
+        if (list.length > 0) {
             const container = document.getElementById('announcement-container');
-            data.data.forEach((annText, idx) => {
-                if (document.getElementById(`ann-toast-${idx}`)) return;
+            list.forEach((ann) => {
+                if (document.getElementById(`ann-toast-${ann.id}`)) return;
                 const toast = document.createElement('div');
                 toast.className = 'announcement-toast';
-                toast.id = `ann-toast-${idx}`;
+                toast.id = `ann-toast-${ann.id}`;
                 toast.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="color:var(--accent); font-weight:bold; font-size:11px; text-transform:lowercase;">notice</span>
                         <span style="cursor:pointer; color:var(--fg-muted);" onclick="this.closest('.announcement-toast').remove()">✕</span>
                     </div>
-                    <div class="announcement-body">${window.Devicals.renderMarkdown(annText)}</div>
-                    <div class="announcement-progress-track"><div class="announcement-progress" id="ann-progress-${idx}"></div></div>
+                    <div class="announcement-body">${Devicals.renderMarkdown(ann.content || '')}</div>
+                    <div class="announcement-progress-track"><div class="announcement-progress" id="ann-progress-${ann.id}"></div></div>
                 `;
                 container.appendChild(toast);
 
-                const bar = toast.querySelector(`#ann-progress-${idx}`);
+                const bar = toast.querySelector(`#ann-progress-${ann.id}`);
                 requestAnimationFrame(() => {
                     requestAnimationFrame(() => {
                         bar.style.transition = 'transform 30s linear';
@@ -3142,36 +2982,29 @@ async function loadAnnouncementsToasts() {
 
 window.dismissWarning = async function (id, el) {
     el.closest('.announcement-toast').remove();
-    let dismissed = JSON.parse(localStorage.getItem('dismissed_warnings') || '[]');
+    let dismissed = safeParseJsonArray('dismissed_warnings');
     if (!dismissed.includes(id)) dismissed.push(id);
     localStorage.setItem('dismissed_warnings', JSON.stringify(dismissed));
-    await supabaseClient.from('warnings').update({ seen: true }).eq('id', id);
+    try {
+        await Devicals.api(`/warnings/${encodeURIComponent(id)}/seen`, { method: 'POST' });
+    } catch (e) {}
 };
 
 async function loadPersistentWarnings() {
-    if (!currentUser) return;
+    if (!currentUser || !currentToken) return;
     try {
-        const { data: allWarnings } = await supabaseClient
-            .from('warnings')
-            .select('*')
-            .eq('user_id', currentUser.id)
-            .order('created_at', { ascending: false });
-        if (allWarnings) window._myWarnings = allWarnings;
-
+        const res = await Devicals.api('/warnings/mine');
+        const allWarnings = res?.warnings || [];
+        window._myWarnings = allWarnings;
         renderAuthModal();
 
-        const { data, error } = await supabaseClient
-            .from('warnings')
-            .select('*')
-            .eq('user_id', currentUser.id)
-            .eq('seen', false)
-            .order('created_at', { ascending: false });
-        if (error || !data) return;
+        const unseen = allWarnings.filter(w => !w.seen);
+        if (!unseen.length) return;
 
         const container = document.getElementById('announcement-container');
-        let dismissed = JSON.parse(localStorage.getItem('dismissed_warnings') || '[]');
+        let dismissed = safeParseJsonArray('dismissed_warnings');
 
-        data.forEach((w) => {
+        unseen.forEach((w) => {
             if (dismissed.includes(w.id) || document.getElementById(`warn-toast-${w.id}`)) return;
             const toast = document.createElement('div');
             toast.className = 'announcement-toast warning-toast';
@@ -3179,11 +3012,15 @@ async function loadPersistentWarnings() {
             toast.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span style="color:var(--destructive); font-weight:bold; font-size:11px; text-transform:lowercase;">warning issued</span>
-                    <span style="cursor:pointer; color:var(--fg-muted);" onclick="dismissWarning('${w.id}', this)">✕</span>
+                    <span style="cursor:pointer; color:var(--fg-muted);" data-dismiss-warn="${Devicals.escapeHTML(String(w.id))}">✕</span>
                 </div>
-                <div class="announcement-body">${window.escapeAttr(w.message)}</div>
-                ${w.issued_by_name ? `<div style="font-size:10px; color:var(--fg-muted);">- ${window.escapeAttr(w.issued_by_name)}</div>` : ''}
+                <div class="announcement-body">${Devicals.escapeHTML(w.message)}</div>
+                ${w.issued_by_name ? `<div style="font-size:10px; color:var(--fg-muted);">- ${Devicals.escapeHTML(w.issued_by_name)}</div>` : ''}
             `;
+            const closeBtn = toast.querySelector('[data-dismiss-warn]');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => window.dismissWarning(w.id, closeBtn));
+            }
             container.appendChild(toast);
         });
     } catch (e) {}
@@ -3250,60 +3087,23 @@ async function bootApp() {
 
     if (!window._globalBanWatcher) {
         window._globalBanWatcher = setInterval(async () => {
-            if (!currentUser || !currentUser.id || document.hidden || navigator.onLine === false) return;
+            if (!currentUser || !currentToken || document.hidden || navigator.onLine === false) return;
             if (!authVerifiedWithServer) {
                 initAuth();
                 return;
             }
             try {
-                const { data, error } = await supabaseClient.from('profiles').select('is_banned').eq('id', currentUser.id).maybeSingle();
-                if (!error && data && data.is_banned === true) {
+                await Devicals.api('/auth/me');
+            } catch (e) {
+                if (e && e.status === 403 && e.data && e.data.banned) {
                     clearCustomSession();
-                    guiAlert("your account has been suspended.", "access denied");
+                    guiAlert('your account has been suspended.', 'access denied');
                 }
-            } catch (e) {}
-        }, 10000);
+            }
+        }, 30000);
     }
 
-    document.addEventListener('click', (e) => {
-        const link = e.target.closest('a');
-        if (!link) return;
-
-        const href = link.getAttribute('href');
-        if (!href || href.startsWith('javascript:')) return;
-        if (href.startsWith('mailto:') || link.hasAttribute('download')) return;
-        if (link.target === '_blank') return;
-
-        let urlObj;
-        try {
-            urlObj = new URL(link.href, window.location.href);
-        } catch (err) {
-            return;
-        }
-
-        const isSameOrigin = urlObj.origin === window.location.origin;
-        const isHashOnly = href.startsWith('#');
-        const cleanPath = urlObj.pathname.replace(/^\/+/, '');
-        const isIndexRoute = isHashOnly || (isSameOrigin && urlObj.hash && (cleanPath === '' || cleanPath === 'index.html'));
-
-        if (isIndexRoute) {
-            e.preventDefault();
-            let targetHash = urlObj.hash ? urlObj.hash.substring(1) : 'Index/Home';
-            if (targetHash.startsWith('/')) targetHash = targetHash.substring(1);
-
-            if (window.location.hash === '#' + targetHash) {
-                if (window.handleRoute) window.handleRoute();
-            } else {
-                window.location.hash = targetHash;
-            }
-            return;
-        }
-
-        if (isSameOrigin) return;
-
-        e.preventDefault();
-        window.open(link.href, '_blank', 'noopener,noreferrer');
-    });
+    Devicals.bindLinkNavigation(document, false);
 }
 
 window.Devicals.ready(bootApp);

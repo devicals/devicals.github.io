@@ -12,7 +12,7 @@
             <div class="page-header">
                 <h1>blogs</h1>
                 <div id="admin-add-blog-btn" class="page-header-actions" style="display:none;">
-                    <button class="ui-btn" style="width:auto; margin:0;" onclick="addBlogInline()">+ add blog</button>
+                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="addBlogInline()">+ add blog</button>
                 </div>
             </div>
             <div id="blogs-container" class="flat-list-container" style="gap:24px;">
@@ -21,13 +21,20 @@
         </div>
 
         <script>
-            let supabaseClient = null;
             let blogsList = [];
             let authorMap = {};
             let isAdminLocal = false;
             let isOwnerLocal = false;
             let currentUserId = null;
-            let currentUsername = "";
+            let currentUsername = '';
+
+            function canModifyBlog(b) {
+                if (!isAdminLocal || !b) return false;
+                if (isOwnerLocal) return true;
+                if (b.author_id && currentUserId && String(b.author_id) === String(currentUserId)) return true;
+                if (b.author_name && currentUsername && b.author_name.toLowerCase() === currentUsername) return true;
+                return false;
+            }
 
             async function initBlogsPage() {
                 const ident = Devicals.getIdentity();
@@ -39,9 +46,13 @@
                 const addBtn = document.getElementById('admin-add-blog-btn');
                 if (addBtn) addBtn.style.display = isAdminLocal ? 'flex' : 'none';
 
-                const { data } = await supabaseClient.from('site_content').select('data').eq('key', 'blogs').single();
-                if (data && data.data) blogsList = data.data;
-                authorMap = await Devicals.resolveAuthors(blogsList.map(b => b.author_id));
+                try {
+                    const res = await Devicals.api('/blogs', { token: null });
+                    blogsList = res?.blogs || [];
+                    authorMap = res?.authors || {};
+                } catch (e) {
+                    blogsList = [];
+                }
                 renderBlogs();
             }
 
@@ -54,17 +65,17 @@
                     return;
                 }
                 container.innerHTML = blogsList.map((b) => {
-                    const canModify = isAdminLocal && (isOwnerLocal || String(b.author_id) === String(currentUserId) || (b.author_name && b.author_name.toLowerCase() === currentUsername));
+                    const canModify = canModifyBlog(b);
                     return `
-                        <div class="flat-list-item" id="blog-${b.id}" data-id="${b.id}" style="padding-bottom:24px; margin-bottom:0;">
+                        <div class="flat-list-item" id="blog-${Devicals.escapeHTML(String(b.id))}" data-id="${Devicals.escapeHTML(String(b.id))}" style="padding-bottom:24px; margin-bottom:0;">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                                 <div class="flat-meta" style="margin-bottom:6px; display:flex; align-items:center; flex-wrap:wrap;">
-                                    <button class="post-id-btn" onclick="copyBlogLink('${b.id}')">id: #${b.id}</button>
+                                    <button type="button" class="post-id-btn" data-copy-blog="${Devicals.escapeHTML(String(b.id))}">id: #${Devicals.escapeHTML(String(b.id))}</button>
                                     &nbsp;&middot; date: ${Devicals.escapeHTML(b.date)} ${Devicals.authorTag(authorMap[b.author_id])}
                                 </div>
                                 ${canModify ? `<div style="display:flex; gap:6px;">
-                                    <button class="ui-btn ui-btn-sm ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" onclick="editBlogInline('${b.id}')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg></button>
-                                    <button class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" onclick="deleteBlogInline('${b.id}')"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+                                    <button type="button" class="ui-btn ui-btn-sm ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-blog="${Devicals.escapeHTML(String(b.id))}">${Devicals.icons.edit(13)}</button>
+                                    <button type="button" class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-blog="${Devicals.escapeHTML(String(b.id))}">${Devicals.icons.del(13)}</button>
                                 </div>` : ''}
                             </div>
                             <div class="flat-title" style="font-size:22px; margin-bottom:14px;">${Devicals.escapeHTML(b.title)}</div>
@@ -83,8 +94,9 @@
             }
 
             window.copyBlogLink = function (id) {
-                const url = `${window.parent.location.origin}${window.parent.location.pathname}#Index/Blogs?id=${id}`;
-                navigator.clipboard.writeText(url).catch(() => {});
+                const origin = window.parent ? window.parent.location.origin : window.location.origin;
+                const pathname = window.parent ? window.parent.location.pathname : '/index.html';
+                Devicals.copyText(`${origin}${pathname}#Index/Blogs?id=${id}`);
             };
 
             window.addBlogInline = async function () {
@@ -93,28 +105,26 @@
                     { key: 'title', label: 'blog title' },
                     { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10 }
                 ], 'new blog post');
-                if (!result || !result.title) return;
+                if (!result || !result.title || !result.title.trim()) return;
 
-                const nextId = blogsList.length > 0 ? Math.max(...blogsList.map(x => x.id || 0)) + 1 : 1;
                 const today = new Date();
                 const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
-                blogsList.unshift({ id: nextId, date: dateStr, title: result.title, content: result.content, author_id: currentUserId, author_name: currentUsername });
-
-                const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
-                if (error || !updateData || updateData.length === 0) {
-                    Devicals.alertAction('save failed! please check database permissions.', 'error');
-                    return;
+                try {
+                    await Devicals.api('/blogs', {
+                        method: 'POST',
+                        body: { title: result.title.trim(), content: result.content || '', date: dateStr }
+                    });
+                    await initBlogsPage();
+                } catch (e) {
+                    Devicals.alertAction(Devicals.escapeHTML(e.message || 'save failed.'), 'error');
                 }
-                authorMap = await Devicals.resolveAuthors(blogsList.map(b => b.author_id));
-                renderBlogs();
             };
 
             window.editBlogInline = async function (id) {
                 if (!isAdminLocal) return;
-                const idx = blogsList.findIndex(b => String(b.id) === String(id));
-                if (idx < 0) return;
-                const b = blogsList[idx];
-                if (!isOwnerLocal && b.author_id !== currentUserId) {
+                const b = blogsList.find(x => String(x.id) === String(id));
+                if (!b) return;
+                if (!canModifyBlog(b)) {
                     Devicals.alertAction('you can only edit blogs that you posted.', 'restricted');
                     return;
                 }
@@ -122,41 +132,46 @@
                     { key: 'title', label: 'blog title', value: b.title },
                     { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10, value: b.content }
                 ], 'edit blog post');
-                if (!result) return;
-                blogsList[idx].title = result.title;
-                blogsList[idx].content = result.content;
+                if (!result || !result.title || !result.title.trim()) return;
 
-                const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
-                if (error || !updateData || updateData.length === 0) {
-                    Devicals.alertAction('save failed! permission denied.', 'error');
-                    return;
+                try {
+                    await Devicals.api(`/blogs/${encodeURIComponent(b.id)}`, {
+                        method: 'PATCH',
+                        body: { title: result.title.trim(), content: result.content || '' }
+                    });
+                    await initBlogsPage();
+                } catch (e) {
+                    Devicals.alertAction(Devicals.escapeHTML(e.message || 'save failed.'), 'error');
                 }
-                renderBlogs();
             };
 
             window.deleteBlogInline = async function (id) {
                 if (!isAdminLocal) return;
                 const b = blogsList.find(x => String(x.id) === String(id));
-                if (!isOwnerLocal && b?.author_id !== currentUserId) {
+                if (!b || !canModifyBlog(b)) {
                     Devicals.alertAction('you can only delete blogs that you posted.', 'restricted');
                     return;
                 }
                 if (!await Devicals.confirmAction('delete this blog post?')) return;
-                blogsList = blogsList.filter(x => String(x.id) !== String(id));
 
-                const { data: updateData, error } = await supabaseClient.from('site_content').update({ data: blogsList }).eq('key', 'blogs').select();
-                if (error || !updateData || updateData.length === 0) {
-                    Devicals.alertAction('save failed! permission denied.', 'error');
-                    return;
+                try {
+                    await Devicals.api(`/blogs/${encodeURIComponent(b.id)}`, { method: 'DELETE' });
+                    await initBlogsPage();
+                } catch (e) {
+                    Devicals.alertAction(Devicals.escapeHTML(e.message || 'delete failed.'), 'error');
                 }
-                renderBlogs();
             };
 
-            Devicals.ready(() => {
-                supabaseClient = Devicals.getSupabase();
-                marked.use({ breaks: true, gfm: true });
-                initBlogsPage();
+            document.getElementById('blogs-container').addEventListener('click', (e) => {
+                const copyBtn = e.target.closest('[data-copy-blog]');
+                if (copyBtn) { copyBlogLink(copyBtn.dataset.copyBlog); return; }
+                const editBtn = e.target.closest('[data-edit-blog]');
+                if (editBtn) { editBlogInline(editBtn.dataset.editBlog); return; }
+                const delBtn = e.target.closest('[data-del-blog]');
+                if (delBtn) { deleteBlogInline(delBtn.dataset.delBlog); }
             });
+
+            Devicals.ready(initBlogsPage);
         </script>
     </body>
 </html>
