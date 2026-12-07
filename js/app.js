@@ -594,7 +594,6 @@ function setIframeUrlNoHistory(iframe, relUrl) {
 }
 
 window.isOwner = false;
-window.OWNER_EMAIL = window.Devicals.OWNER_EMAIL;
 window.escapeAttr = window.Devicals.escapeHTML;
 window.getDeviceId = window.Devicals.getDeviceId;
 
@@ -861,7 +860,6 @@ function sanitizeUserForStorage(userObj, includeSettings = true) {
     const clean = {
         id: userObj.id,
         username: userObj.username || '',
-        email: userObj.email || null,
         is_owner: userObj.is_owner === true,
         is_admin: userObj.is_admin === true,
         is_banned: userObj.is_banned === true
@@ -887,8 +885,7 @@ function initSynchronousUser() {
             return;
         }
         const name = (u.username || '').trim().toLowerCase();
-        const email = (u.email || '').trim().toLowerCase();
-        if (name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase()) {
+        if (name === 'error dev') {
             u.is_owner = true;
             u.is_admin = true;
         }
@@ -912,8 +909,7 @@ window.getUserIdentity = function () {
         return { user: null, profile: null, token: null, isOwner: false, isAdmin: false, username: null };
     }
     const name = (currentUser.username || '').trim().toLowerCase();
-    const email = (currentUser.email || '').trim().toLowerCase();
-    const isOwner = currentUser.is_owner === true || name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase();
+    const isOwner = currentUser.is_owner === true || name === 'error dev';
     const isAdmin = currentUser.is_admin === true || isOwner;
     return {
         user: currentUser,
@@ -1507,8 +1503,7 @@ function saveCustomSession(userObj, token, shouldNotify = true) {
         return;
     }
     const name = (userObj.username || '').trim().toLowerCase();
-    const email = (userObj.email || '').trim().toLowerCase();
-    if (name === 'error dev' || email === window.OWNER_EMAIL.toLowerCase()) {
+    if (name === 'error dev') {
         userObj.is_owner = true;
         userObj.is_admin = true;
     }
@@ -1653,9 +1648,8 @@ async function handleSession(isOfflineFallback = false) {
             window.setSiteEffect(mergedSettings.site_effect);
         }
 
-        const emailIsOwner = currentUser.email?.toLowerCase() === window.OWNER_EMAIL;
         const nameIsOwner = currentUser.username?.toLowerCase() === 'error dev';
-        window.isOwner = currentUser.is_owner === true || emailIsOwner || nameIsOwner;
+        window.isOwner = currentUser.is_owner === true || nameIsOwner;
 
         document.body.classList.toggle('is-owner', window.isOwner);
         if (window.isOwner) {
@@ -1698,7 +1692,7 @@ async function handleSession(isOfflineFallback = false) {
 }
 
 window.setAuthModalState = function (state) {
-    authModalState = state;
+    authModalState = state === 'signup' ? 'signup' : 'login';
     renderAuthModal();
 };
 
@@ -1805,19 +1799,11 @@ function renderAuthModal() {
                 </div>
             </div>
 
-            <div class="settings-group" style="margin-bottom:14px;">
+            <div class="settings-group" style="margin-bottom:0;">
                 <label>display name</label>
                 <div class="settings-inline-row">
                     <input type="text" id="prof-name" class="ui-input" placeholder="set display name" value="${Devicals.escapeHTML(currentUser.username || '')}" onkeydown="if(event.key==='Enter') updateProfile()">
                     <button type="button" class="ui-btn" onclick="updateProfile()">save</button>
-                </div>
-            </div>
-
-            <div class="settings-group" style="margin-bottom:0;">
-                <label>recovery email ${currentUser.email ? '(linked)' : '(optional)'}</label>
-                <div class="settings-inline-row">
-                    <input type="email" id="prof-email" class="ui-input" placeholder="link email for password reset..." value="${Devicals.escapeHTML(currentUser.email || '')}" onkeydown="if(event.key==='Enter') updateRecoveryEmail()">
-                    <button type="button" class="ui-btn" onclick="updateRecoveryEmail()">save</button>
                 </div>
             </div>
 
@@ -1843,54 +1829,32 @@ function renderAuthModal() {
             <div class="settings-auth-subtabs">
                 <button type="button" class="admin-tab-btn ${authModalState === 'login' ? 'active' : ''}" onclick="setAuthModalState('login')">login</button>
                 <button type="button" class="admin-tab-btn ${authModalState === 'signup' ? 'active' : ''}" onclick="setAuthModalState('signup')">sign up</button>
-                <button type="button" class="admin-tab-btn ${authModalState === 'forgot' ? 'active' : ''}" onclick="setAuthModalState('forgot')">recovery</button>
             </div>
         `;
 
-        if (authModalState === 'login') {
+        if (authModalState === 'signup') {
             container.innerHTML = tabsHtml + `
                 <div class="settings-group" style="margin-bottom:10px;">
-                    <label>username or email</label>
-                    <input type="text" id="auth-identifier" class="ui-input" placeholder="username or email" style="margin-bottom:0;">
+                    <label>username</label>
+                    <input type="text" id="auth-username" class="ui-input" placeholder="choose a username" style="margin-bottom:0;">
+                </div>
+                <div class="settings-group" style="margin-bottom:16px;">
+                    <label>password</label>
+                    <input type="password" id="auth-pass" class="ui-input" placeholder="create password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('signup')">
+                </div>
+                <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('signup')">create account</button>
+            `;
+        } else {
+            container.innerHTML = tabsHtml + `
+                <div class="settings-group" style="margin-bottom:10px;">
+                    <label>username</label>
+                    <input type="text" id="auth-identifier" class="ui-input" placeholder="username" style="margin-bottom:0;">
                 </div>
                 <div class="settings-group" style="margin-bottom:16px;">
                     <label>password</label>
                     <input type="password" id="auth-pass" class="ui-input" placeholder="password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('login')">
                 </div>
                 <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('login')">login</button>
-            `;
-        } else if (authModalState === 'signup') {
-            container.innerHTML = tabsHtml + `
-                <div class="settings-group" style="margin-bottom:10px;">
-                    <label>username (required)</label>
-                    <input type="text" id="auth-username" class="ui-input" placeholder="choose a username" style="margin-bottom:0;">
-                </div>
-                <div class="settings-group" style="margin-bottom:10px;">
-                    <label>password (required)</label>
-                    <input type="password" id="auth-pass" class="ui-input" placeholder="create password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('signup')">
-                </div>
-                <div class="settings-group" style="margin-bottom:16px;">
-                    <label>recovery email (optional)</label>
-                    <input type="email" id="auth-signup-email" class="ui-input" placeholder="used only for password reset" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('signup')">
-                </div>
-                <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('signup')">create account</button>
-            `;
-        } else if (authModalState === 'forgot') {
-            container.innerHTML = tabsHtml + `
-                <div style="font-size:11px; color:var(--fg-muted); margin-bottom:14px; line-height:1.5;">verify your identity with your exact username and linked recovery email to set a new password.</div>
-                <div class="settings-group" style="margin-bottom:10px;">
-                    <label>username</label>
-                    <input type="text" id="auth-recovery-username" class="ui-input" placeholder="your username" style="margin-bottom:0;">
-                </div>
-                <div class="settings-group" style="margin-bottom:10px;">
-                    <label>linked email</label>
-                    <input type="email" id="auth-recovery-email" class="ui-input" placeholder="your linked email address" style="margin-bottom:0;">
-                </div>
-                <div class="settings-group" style="margin-bottom:16px;">
-                    <label>new password</label>
-                    <input type="password" id="auth-recovery-newpass" class="ui-input" placeholder="enter new password" style="margin-bottom:0;" onkeydown="if(event.key==='Enter') authAction('reset')">
-                </div>
-                <button type="button" class="ui-btn" style="border-color:var(--accent); color:var(--accent) !important; margin-bottom:0;" onclick="authAction('reset')">reset password</button>
             `;
         }
     }
@@ -1899,14 +1863,14 @@ function renderAuthModal() {
 window.authAction = async (action) => {
     try {
         if (action === 'login') {
-            const identifier = document.getElementById('auth-identifier').value.trim();
+            const username = document.getElementById('auth-identifier').value.trim();
             const password = document.getElementById('auth-pass').value;
-            if (!identifier || !password) throw new Error('please fill all fields.');
+            if (!username || !password) throw new Error('please fill all fields.');
 
             const res = await Devicals.api('/auth/login', {
                 method: 'POST',
                 token: null,
-                body: { identifier, password }
+                body: { username, password }
             });
             const user = res.user;
             const token = res.token;
@@ -1929,20 +1893,15 @@ window.authAction = async (action) => {
         } else if (action === 'signup') {
             const username = document.getElementById('auth-username').value.trim();
             const password = document.getElementById('auth-pass').value;
-            const signupEmailEl = document.getElementById('auth-signup-email');
-            const rawEmail = signupEmailEl ? signupEmailEl.value.trim() : '';
 
             if (!username || !password) throw new Error('username and password are required.');
             if (username.includes('@')) throw new Error("username cannot contain '@'.");
-            if (rawEmail && (!rawEmail.includes('@') || !rawEmail.includes('.'))) {
-                throw new Error('please enter a valid recovery email or leave it blank.');
-            }
 
             const initialSettings = getLocalSettingsSnapshot();
             const res = await Devicals.api('/auth/signup', {
                 method: 'POST',
                 token: null,
-                body: { username, password, email: rawEmail || null, settings: initialSettings }
+                body: { username, password, settings: initialSettings }
             });
 
             authVerifiedWithServer = true;
@@ -1950,21 +1909,6 @@ window.authAction = async (action) => {
             saveCustomSession(res.user, res.token);
             await handleSession(false);
             guiAlert('account created and logged in! your local settings have been saved to your account.', 'welcome');
-
-        } else if (action === 'reset') {
-            const username = document.getElementById('auth-recovery-username').value.trim();
-            const email = document.getElementById('auth-recovery-email').value.trim();
-            const newPassword = document.getElementById('auth-recovery-newpass').value;
-
-            if (!username || !email || !newPassword) throw new Error('please fill all fields.');
-
-            await Devicals.api('/auth/reset-password', {
-                method: 'POST',
-                token: null,
-                body: { username, email, newPassword }
-            });
-            guiAlert('password reset successfully. you may now log in.', 'success');
-            setAuthModalState('login');
         }
     } catch (e) {
         guiAlert(Devicals.escapeHTML(e.message || 'auth error'), 'auth error');
@@ -1986,28 +1930,6 @@ window.updateProfile = async () => {
         saveCustomSession(res.user, currentToken);
         renderAuthModal();
         guiAlert('display name updated.', 'success');
-    } catch (e) {
-        guiAlert(Devicals.escapeHTML(e.message || 'error'), 'error');
-    }
-};
-
-window.updateRecoveryEmail = async () => {
-    if (!currentUser || !currentToken) return;
-    const emailEl = document.getElementById('prof-email');
-    if (!emailEl) return;
-    const rawEmail = emailEl.value.trim().toLowerCase();
-    if (rawEmail && (!rawEmail.includes('@') || !rawEmail.includes('.'))) {
-        guiAlert('please enter a valid email address.', 'error');
-        return;
-    }
-    try {
-        const res = await Devicals.api('/auth/profile', {
-            method: 'PATCH',
-            body: { email: rawEmail || null }
-        });
-        saveCustomSession(res.user, currentToken, false);
-        renderAuthModal();
-        guiAlert(rawEmail ? 'recovery email updated.' : 'recovery email removed.', 'success');
     } catch (e) {
         guiAlert(Devicals.escapeHTML(e.message || 'error'), 'error');
     }

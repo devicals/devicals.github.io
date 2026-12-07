@@ -462,6 +462,9 @@ body.is-admin .action-btn.admin-only-btn {
 }
 
 .action-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
     position: relative;
     cursor: pointer;
     color: var(--fg-muted);
@@ -477,6 +480,7 @@ body.is-admin .action-btn.admin-only-btn {
     border-bottom: 1px solid var(--edge-lo);
     transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
     padding: 0;
+    outline: none;
 }
 
 .action-btn:hover {
@@ -2050,7 +2054,7 @@ input[type="checkbox"]:disabled {
 
 .settings-auth-subtabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
     margin-bottom: 16px;
 }
@@ -3039,11 +3043,6 @@ html[data-filter="invert"] #bg-fx-root {
         padding: 6px 8px !important;
     }
 
-    .tz-grid {
-        grid-template-columns: 1fr !important;
-        gap: 10px !important;
-    }
-
     .tz-card {
         min-height: auto !important;
     }
@@ -3107,20 +3106,6 @@ html[data-filter="invert"] #bg-fx-root {
 
     #project-tabs button {
         flex-shrink: 0 !important;
-    }
-
-    .gallery-item img {
-        max-width: 100% !important;
-        width: 100% !important;
-    }
-
-    .post-card {
-        padding: 14px !important;
-    }
-
-    .post-actions {
-        flex-wrap: wrap !important;
-        gap: 8px !important;
     }
 }
 

@@ -1,7 +1,6 @@
 (function () {
     var API_BASE = 'https://devicals-api.3rr0r-d3v.workers.dev';
     var SESSION_KEY = 'custom_auth_session';
-    var OWNER_EMAIL = '3rr0r.d3v@gmail.com';
     var REPO_TREE_CACHE_KEY = 'devicals_repo_tree_v1';
     var REPO_TREE_TTL = 10 * 60 * 1000;
 
@@ -226,8 +225,7 @@
             return { user: null, profile: null, token: null, isOwner: false, isAdmin: false, username: null };
         }
         var name = (u.username || '').trim().toLowerCase();
-        var email = (u.email || '').trim().toLowerCase();
-        var isOwner = u.is_owner === true || name === 'error dev' || email === OWNER_EMAIL;
+        var isOwner = u.is_owner === true || name === 'error dev';
         var isAdmin = u.is_admin === true || isOwner;
         return { user: u, profile: u, token: s.token, isOwner: isOwner, isAdmin: isAdmin, username: u.username || null };
     }
@@ -584,7 +582,6 @@
         page: pageName,
         apiBase: API_BASE,
         SESSION_KEY: SESSION_KEY,
-        OWNER_EMAIL: OWNER_EMAIL,
         api: api,
         getToken: getToken,
         getIdentity: getIdentity,
