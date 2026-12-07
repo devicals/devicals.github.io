@@ -2671,7 +2671,26 @@ async function handleRoute() {
                     const text = await res.text();
                     if (routeToken !== activeRouteToken) return;
                     recordValidRoute(rawHash);
-                    mdContainer.innerHTML = Devicals.renderMarkdown(text) + `
+                    const parentKey = JSON.stringify(node.parentNames || []);
+                    const siblings = flatNodes.filter(n =>
+                        n.type === 'file' &&
+                        n.fileType === 'md' &&
+                        JSON.stringify(n.parentNames || []) === parentKey
+                    );
+                    const sibIdx = siblings.findIndex(n => n.path === node.path);
+                    const prevNode = sibIdx > 0 ? siblings[sibIdx - 1] : null;
+                    const nextNode = sibIdx !== -1 && sibIdx < siblings.length - 1 ? siblings[sibIdx + 1] : null;
+                    const prevNextHtml = (prevNode || nextNode) ? `
+                        <div class="doc-prev-next">
+                            ${prevNode
+                                ? `<a href="#${Devicals.escapeHTML(prevNode.path)}" class="doc-nav-btn doc-nav-btn--prev"><span class="doc-nav-dir">← prev</span><span class="doc-nav-title">${Devicals.escapeHTML(prevNode.name)}</span></a>`
+                                : '<span></span>'}
+                            ${nextNode
+                                ? `<a href="#${Devicals.escapeHTML(nextNode.path)}" class="doc-nav-btn doc-nav-btn--next"><span class="doc-nav-dir">next →</span><span class="doc-nav-title">${Devicals.escapeHTML(nextNode.name)}</span></a>`
+                                : '<span></span>'}
+                        </div>
+                    ` : '';
+                    mdContainer.innerHTML = Devicals.renderMarkdown(text) + prevNextHtml + `
                         <div class="doc-telemetry-footer">
                             <span>- end of log -</span>
                             <span id="doc-char-count"></span>

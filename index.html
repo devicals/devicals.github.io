@@ -200,7 +200,7 @@
                                 </div>
                             </div>
 
-                            <div class="settings-grid-2" style="margin-top:16px;">
+                            <div class="settings-grid-2">
                                 <div class="settings-group" style="margin-bottom:0;">
                                     <label>screen filter / shader</label>
                                     <select id="filter-selector" class="ui-input" data-cselect-preview="filter">
@@ -244,10 +244,31 @@
                                 </div>
                             </div>
 
-                            <div class="settings-reset-row" style="margin-top:18px;">
+                            <div class="settings-interact-row">
+                                <label class="ui-checkbox-row" for="effect-interact-toggle" style="margin-bottom:0;">
+                                    <input type="checkbox" id="effect-interact-toggle" checked>
+                                    <span>effects interact with page elements</span>
+                                </label>
+                            </div>
+
+                            <div class="settings-sound-row">
+                                <label class="ui-checkbox-row" for="ui-sounds-toggle" style="margin-bottom:0;">
+                                    <input type="checkbox" id="ui-sounds-toggle" checked>
+                                    <span>sound effects</span>
+                                </label>
+                                <div class="settings-volume-wrap" id="ui-volume-wrap">
+                                    <input type="range" id="ui-sounds-volume" min="0" max="100" value="75" aria-label="sound volume">
+                                    <span id="ui-sounds-vol-val" class="settings-volume-val">75%</span>
+                                </div>
+                            </div>
+
+                            <div class="settings-reset-row">
                                 <span>restore default appearance</span>
                                 <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="resetAppearanceToDefaults()">reset defaults</button>
                             </div>
+                        </div>
+
+                        <div id="settings-panel-presets" class="settings-panel">
                         </div>
 
                         <div id="settings-panel-presets" class="settings-panel">

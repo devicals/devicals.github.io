@@ -132,6 +132,7 @@
 
         var wrapper = document.createElement('div');
         wrapper.className = 'cselect';
+        if (previewMode) wrapper.dataset.cselectMode = previewMode;
         var isInline = !selectEl.classList.contains('ui-input') && !selectEl.style.flex && !selectEl.style.width;
         if (isInline) wrapper.classList.add('cselect--inline');
 
@@ -171,6 +172,7 @@
         var menu = document.createElement('div');
         menu.className = isRichGrid ? 'cselect-menu cselect-menu--grid' : 'cselect-menu';
         menu.setAttribute('role', 'listbox');
+        if (previewMode) menu.dataset.cselectMode = previewMode;
 
         var searchInput = null;
         if (isRichGrid) {

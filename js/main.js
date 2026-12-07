@@ -92,45 +92,47 @@
     var MANIFESTS = {
         index: {
             libs: ['marked', 'dompurify', 'jsyaml'],
-            body: ['bg-canvas.js', 'effects.js', 'custom-select.js', 'app.js', 'admin.js', 'inbox.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js', 'custom-select.js', 'app.js', 'admin.js', 'inbox.js']
         },
         '404': {
             libs: [],
-            body: ['bg-canvas.js', 'effects.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
         home: {
             libs: ['marked', 'dompurify'],
-            body: ['bg-canvas.js', 'effects.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
         blogs: {
             libs: ['marked', 'dompurify'],
-            body: ['bg-canvas.js', 'effects.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
         downloads: {
             libs: [],
-            body: ['bg-canvas.js', 'effects.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
         projects: {
             libs: [],
-            body: ['bg-canvas.js', 'effects.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
         events: {
             libs: ['luxon'],
-            body: ['bg-canvas.js', 'effects.js', 'custom-select.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js', 'custom-select.js']
         },
         codes: {
             libs: [],
-            body: ['bg-canvas.js', 'effects.js', 'custom-select.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js', 'custom-select.js']
         },
         fxtwitter: {
             libs: [],
-            body: ['bg-canvas.js', 'effects.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
         ranking: {
             libs: [],
-            body: ['bg-canvas.js', 'effects.js', 'custom-select.js']
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js', 'custom-select.js']
         }
     };
+
+    var manifest = MANIFESTS[pageName] || { libs: [], body: ['bg-canvas.js', 'effects.js', 'sounds.js'] };
 
     var manifest = MANIFESTS[pageName] || { libs: [], body: ['bg-canvas.js', 'effects.js'] };
     var readyCallbacks = [];
