@@ -3,6 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noai, noimageai">
         <title>devicals</title>
         <link rel="icon" href="assets/favicon.ico">
         <link rel="stylesheet" href="css/style.css">
@@ -91,6 +92,12 @@
                                         <option value="abyss">abyssal teal</option>
                                         <option value="solar">solar ochre</option>
                                     </optgroup>
+                                    <optgroup label="holidays">
+                                        <option value="easter">easter spring</option>
+                                        <option value="halloween">halloween midnight</option>
+                                        <option value="christmas">christmas evergreen</option>
+                                        <option value="newyears">new year's gala</option>
+                                    </optgroup>
                                     <optgroup label="pride &amp; custom">
                                         <option value="devicals">devicals theme</option>
                                         <option value="pride">pride rainbow</option>
@@ -132,10 +139,16 @@
                                     </optgroup>
                                 </select>
                                 <div class="settings-seasonal-box">
-                                    <label class="ui-checkbox-row" for="seasonal-themes-toggle" style="margin-bottom:0;">
-                                        <input type="checkbox" id="seasonal-themes-toggle" checked>
-                                        <span>auto-apply seasonal pride themes</span>
-                                    </label>
+                                    <div class="settings-seasonal-toggles">
+                                        <label class="ui-checkbox-row" for="seasonal-holidays-toggle" style="margin-bottom:0;">
+                                            <input type="checkbox" id="seasonal-holidays-toggle" checked>
+                                            <span>auto-apply seasonal themes</span>
+                                        </label>
+                                        <label class="ui-checkbox-row" for="seasonal-themes-toggle" style="margin-bottom:0;">
+                                            <input type="checkbox" id="seasonal-themes-toggle" checked>
+                                            <span>auto-apply pride themes</span>
+                                        </label>
+                                    </div>
                                     <div id="seasonal-theme-status" class="settings-seasonal-status"></div>
                                 </div>
                             </div>
@@ -159,6 +172,36 @@
                                 </div>
 
                                 <div class="settings-group" style="margin-bottom:0;">
+                                    <label>effects</label>
+                                    <select id="effect-selector" class="ui-input" data-cselect-preview="effect">
+                                        <optgroup label="general">
+                                            <option value="none">off (default)</option>
+                                            <option value="auto">auto (match theme)</option>
+                                        </optgroup>
+                                        <optgroup label="ambient">
+                                            <option value="stardust">cosmic stardust</option>
+                                            <option value="shooting-stars">shooting stars</option>
+                                            <option value="embers">rising embers</option>
+                                            <option value="rain">ambient rain</option>
+                                            <option value="sakura-petals">drifting petals</option>
+                                        </optgroup>
+                                        <optgroup label="pride">
+                                            <option value="pride-sparkles">pride sparkles</option>
+                                            <option value="pride-confetti">pride confetti</option>
+                                        </optgroup>
+                                        <optgroup label="holidays">
+                                            <option value="snow">falling snow</option>
+                                            <option value="christmas">christmas snow &amp; lights</option>
+                                            <option value="halloween">glowing jack-o'-lanterns</option>
+                                            <option value="easter">spring petals</option>
+                                            <option value="newyears">champagne sparkles</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="settings-grid-2" style="margin-top:16px;">
+                                <div class="settings-group" style="margin-bottom:0;">
                                     <label>screen filter / shader</label>
                                     <select id="filter-selector" class="ui-input" data-cselect-preview="filter">
                                         <optgroup label="retro &amp; analog">
@@ -174,34 +217,34 @@
                                         </optgroup>
                                     </select>
                                 </div>
+
+                                <div class="settings-group" style="margin-bottom:0;">
+                                    <label>font</label>
+                                    <select id="font-selector" class="ui-input" data-cselect-preview="font">
+                                        <optgroup label="site fonts">
+                                            <option value="default">default (noto + brass)</option>
+                                            <option value="Brass Mono">brass mono</option>
+                                            <option value="Brass Mono Code">brass mono code</option>
+                                            <option value="Noto Serif SC">noto serif sc</option>
+                                            <option value="OCR A Becker RUS-LAT">ocr a becker</option>
+                                        </optgroup>
+                                        <optgroup label="system presets">
+                                            <option value="Consolas">consolas</option>
+                                            <option value="Courier New">courier new</option>
+                                            <option value="Fira Code">fira code</option>
+                                            <option value="JetBrains Mono">jetbrains mono</option>
+                                            <option value="Cascadia Code">cascadia code</option>
+                                            <option value="Georgia">georgia</option>
+                                            <option value="Times New Roman">times new roman</option>
+                                            <option value="Verdana">verdana</option>
+                                            <option value="Trebuchet MS">trebuchet ms</option>
+                                            <option value="system-ui">system ui</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
                             </div>
 
-                            <div class="settings-group" style="margin-top:16px;">
-                                <label>font</label>
-                                <select id="font-selector" class="ui-input" data-cselect-preview="font">
-                                    <optgroup label="site fonts">
-                                        <option value="default">default (noto + brass)</option>
-                                        <option value="Brass Mono">brass mono</option>
-                                        <option value="Brass Mono Code">brass mono code</option>
-                                        <option value="Noto Serif SC">noto serif sc</option>
-                                        <option value="OCR A Becker RUS-LAT">ocr a becker</option>
-                                    </optgroup>
-                                    <optgroup label="system presets">
-                                        <option value="Consolas">consolas</option>
-                                        <option value="Courier New">courier new</option>
-                                        <option value="Fira Code">fira code</option>
-                                        <option value="JetBrains Mono">jetbrains mono</option>
-                                        <option value="Cascadia Code">cascadia code</option>
-                                        <option value="Georgia">georgia</option>
-                                        <option value="Times New Roman">times new roman</option>
-                                        <option value="Verdana">verdana</option>
-                                        <option value="Trebuchet MS">trebuchet ms</option>
-                                        <option value="system-ui">system ui</option>
-                                    </optgroup>
-                                </select>
-                            </div>
-
-                            <div class="settings-reset-row">
+                            <div class="settings-reset-row" style="margin-top:18px;">
                                 <span>restore default appearance</span>
                                 <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="resetAppearanceToDefaults()">reset defaults</button>
                             </div>
@@ -280,6 +323,10 @@
                         <div class="settings-group">
                             <label>background</label>
                             <select id="preset-bg-selector" class="ui-input" data-cselect-preview="bg" data-cselect-no-live="1"></select>
+                        </div>
+                        <div class="settings-group">
+                            <label>effects</label>
+                            <select id="preset-effect-selector" class="ui-input" data-cselect-preview="effect" data-cselect-no-live="1"></select>
                         </div>
                         <div class="settings-group">
                             <label>screen filter / shader</label>
@@ -363,5 +410,27 @@
         </div>
 
         <div class="fx-overlay" id="fx-overlay" aria-hidden="true"></div>
+        <svg width="0" height="0" style="position:fixed; pointer-events:none;" aria-hidden="true">
+            <defs>
+                <filter id="fx-pixelate" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                    <feConvolveMatrix in="SourceGraphic" order="2" targetX="0" targetY="0" kernelMatrix="0.25 0.25 0.25 0.25" edgeMode="duplicate" result="avg"/>
+                    <feFlood x="0" y="0" width="1" height="1" flood-color="#ffffff" flood-opacity="1" result="dot"/>
+                    <feComposite in="dot" in2="dot" operator="over" x="0" y="0" width="2" height="2" result="cell"/>
+                    <feTile in="cell" result="grid"/>
+                    <feComposite in="avg" in2="grid" operator="in" result="p00"/>
+                    <feOffset in="p00" dx="1" dy="0" result="p10"/>
+                    <feOffset in="p00" dx="0" dy="1" result="p01"/>
+                    <feOffset in="p00" dx="1" dy="1" result="p11"/>
+                    <feMerge>
+                        <feMergeNode in="p00"/>
+                        <feMergeNode in="p10"/>
+                        <feMergeNode in="p01"/>
+                        <feMergeNode in="p11"/>
+                    </feMerge>
+                </filter>
+            </defs>
+        </svg>
+        <div class="fx-overlay" id="fx-overlay" aria-hidden="true"></div>
+        <a href="https://devicals-tarpit.3rr0r-d3v.workers.dev/archive/root" class="crawler-honeypot" aria-hidden="true" tabindex="-1" rel="nofollow noopener">directory archive index</a>
     </body>
 </html>

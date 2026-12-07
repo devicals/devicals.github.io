@@ -5,12 +5,19 @@ const COMMITS_API_URL = "https://devicals-commits.3rr0r-d3v.workers.dev";
 const COMMITS_CACHE_TTL = 5 * 60 * 1000;
 const VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
 const VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
+const VALID_EFFECTS = [
+    'none', 'auto',
+    'stardust', 'shooting-stars', 'embers', 'rain', 'sakura-petals',
+    'pride-sparkles', 'pride-confetti',
+    'snow', 'christmas', 'halloween', 'easter', 'newyears'
+];
 const PRESET_TOGGLE_STORAGE_KEY = 'preset-toggle-config';
 const SESSION_STORAGE_KEY = 'custom_auth_session';
 
 const SITE_DEFAULT_PRESET = {
     theme: 'primary',
     bg_effect: 'particles',
+    site_effect: 'none',
     screen_filter: 'none',
     font: 'default'
 };
@@ -62,10 +69,15 @@ function normalizeFilter(val) {
     return VALID_FILTERS.indexOf(val) !== -1 ? val : 'none';
 }
 
+function normalizeSiteEffect(val) {
+    return VALID_EFFECTS.indexOf(val) !== -1 ? val : 'none';
+}
+
 function getCurrentAppearanceState() {
     return {
         theme: localStorage.getItem('theme') || 'primary',
         bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
+        site_effect: normalizeSiteEffect(localStorage.getItem('site-effect')),
         screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
         font: localStorage.getItem('site-font') || 'default'
     };
@@ -75,6 +87,7 @@ function arePresetsEqual(a, b) {
     if (!a || !b) return false;
     return a.theme === b.theme &&
         normalizeBgEffect(a.bg_effect) === normalizeBgEffect(b.bg_effect) &&
+        normalizeSiteEffect(a.site_effect) === normalizeSiteEffect(b.site_effect) &&
         normalizeFilter(a.screen_filter) === normalizeFilter(b.screen_filter) &&
         (a.font || 'default') === (b.font || 'default');
 }
@@ -84,6 +97,7 @@ function normalizeSinglePreset(raw, fallback) {
     return {
         theme: typeof src.theme === 'string' && src.theme.trim() ? src.theme.trim() : fallback.theme,
         bg_effect: normalizeBgEffect(src.bg_effect || fallback.bg_effect),
+        site_effect: normalizeSiteEffect(src.site_effect || fallback.site_effect),
         screen_filter: normalizeFilter(src.screen_filter || fallback.screen_filter),
         font: typeof src.font === 'string' && src.font.trim() ? src.font.trim() : fallback.font
     };
@@ -189,6 +203,9 @@ function formatPresetSummary(preset) {
     const themeLabel = getOptionLabel('theme-selector', preset.theme);
     const bgLabel = getOptionLabel('bg-effect-selector', preset.bg_effect);
     const parts = [themeLabel, bgLabel];
+    if (preset.site_effect && preset.site_effect !== 'none') {
+        parts.push(getOptionLabel('effect-selector', preset.site_effect));
+    }
     if (preset.screen_filter && preset.screen_filter !== 'none') {
         parts.push(getOptionLabel('filter-selector', preset.screen_filter));
     }
@@ -312,7 +329,7 @@ window.setDarkMode = function (isDark) {
 
 window.resetAppearanceToDefaults = async function () {
     const ok = await window.guiConfirm(
-        'reset theme, color mode, background, screen filter, and font back to site defaults?',
+        'reset theme, color mode, background, effects, screen filter, and font back to site defaults?',
         'reset appearance'
     );
     if (!ok) return;
@@ -320,6 +337,7 @@ window.resetAppearanceToDefaults = async function () {
     localStorage.setItem('theme', SITE_DEFAULT_PRESET.theme);
     localStorage.setItem('dark-mode', 'true');
     localStorage.setItem('bg-effect', SITE_DEFAULT_PRESET.bg_effect);
+    localStorage.setItem('site-effect', SITE_DEFAULT_PRESET.site_effect);
     localStorage.setItem('screen-filter', SITE_DEFAULT_PRESET.screen_filter);
     localStorage.setItem('site-font', SITE_DEFAULT_PRESET.font);
     localStorage.removeItem('bg-lag-dismissed');
@@ -330,6 +348,7 @@ window.resetAppearanceToDefaults = async function () {
     syncLastUsedIntoPreset1(true);
     loadSettingsLocally();
     if (window.setBgEffect) window.setBgEffect(SITE_DEFAULT_PRESET.bg_effect);
+    if (window.setSiteEffect) window.setSiteEffect(SITE_DEFAULT_PRESET.site_effect);
     syncSettingsToServer();
 };
 
@@ -338,6 +357,7 @@ function initPresetEditorSelectors() {
     const pairs = [
         ['theme-selector', 'preset-theme-selector', 'theme'],
         ['bg-effect-selector', 'preset-bg-selector', 'bg_effect'],
+        ['effect-selector', 'preset-effect-selector', 'site_effect'],
         ['filter-selector', 'preset-filter-selector', 'screen_filter'],
         ['font-selector', 'preset-font-selector', 'font']
     ];
@@ -351,6 +371,7 @@ function initPresetEditorSelectors() {
             if (editingPresetNumber === 1 && cfg.presets[1].follow_last_used) return;
             let val = e.target.value;
             if (field === 'bg_effect') val = normalizeBgEffect(val);
+            if (field === 'site_effect') val = normalizeSiteEffect(val);
             if (field === 'screen_filter') val = normalizeFilter(val);
             cfg.presets[editingPresetNumber][field] = val;
             savePresetToggleConfig(cfg, true);
@@ -413,6 +434,9 @@ function populatePresetEditorFields(num) {
     const bgSel = document.getElementById('preset-bg-selector');
     if (bgSel) bgSel.value = preset.bg_effect;
 
+    const effectSel = document.getElementById('preset-effect-selector');
+    if (effectSel) effectSel.value = preset.site_effect;
+
     const filterSel = document.getElementById('preset-filter-selector');
     if (filterSel) filterSel.value = preset.screen_filter;
 
@@ -451,6 +475,20 @@ window.applyEditingPresetNow = function () {
     window.applyPresetByNumber(editingPresetNumber);
 };
 
+function updateAutoOverridesForChosenTheme(chosen) {
+    if (!window.DevicalsTheme) return;
+    const hEv = window.DevicalsTheme.getActiveHolidayEvent ? window.DevicalsTheme.getActiveHolidayEvent() : null;
+    const pEv = window.DevicalsTheme.getActivePrideEvent ? window.DevicalsTheme.getActivePrideEvent() : null;
+    if (hEv && window.DevicalsTheme.isHolidayThemesEnabled && window.DevicalsTheme.isHolidayThemesEnabled()) {
+        if (chosen !== hEv.theme) window.DevicalsTheme.setSeasonalOverride(hEv);
+        else window.DevicalsTheme.clearSeasonalOverride('holiday');
+    }
+    if (pEv && window.DevicalsTheme.isPrideThemesEnabled && window.DevicalsTheme.isPrideThemesEnabled()) {
+        if (chosen !== pEv.theme) window.DevicalsTheme.setSeasonalOverride(pEv);
+        else window.DevicalsTheme.clearSeasonalOverride('pride');
+    }
+}
+
 window.applyPresetByNumber = function (num) {
     const targetNum = num === 2 ? 2 : 1;
     const cfg = getPresetToggleConfig();
@@ -458,17 +496,11 @@ window.applyPresetByNumber = function (num) {
 
     localStorage.setItem('theme', preset.theme);
     localStorage.setItem('bg-effect', normalizeBgEffect(preset.bg_effect));
+    localStorage.setItem('site-effect', normalizeSiteEffect(preset.site_effect));
     localStorage.setItem('screen-filter', normalizeFilter(preset.screen_filter));
     localStorage.setItem('site-font', preset.font || 'default');
 
-    if (window.DevicalsTheme && window.DevicalsTheme.getActiveSeasonalEvent) {
-        const activeEv = window.DevicalsTheme.getActiveSeasonalEvent();
-        if (activeEv && preset.theme !== activeEv.theme) {
-            window.DevicalsTheme.setSeasonalOverride(activeEv);
-        } else {
-            window.DevicalsTheme.clearSeasonalOverride();
-        }
-    }
+    updateAutoOverridesForChosenTheme(preset.theme);
 
     if (preset.bg_effect === 'particles') {
         localStorage.removeItem('bg-lag-dismissed');
@@ -480,6 +512,7 @@ window.applyPresetByNumber = function (num) {
 
     loadSettingsLocally();
     if (window.setBgEffect) window.setBgEffect(preset.bg_effect);
+    if (window.setSiteEffect) window.setSiteEffect(preset.site_effect);
     syncSettingsToServer();
 };
 
@@ -754,6 +787,8 @@ function getLocalSettingsSnapshot() {
         theme: localStorage.getItem('theme') || 'primary',
         dark_mode: localStorage.getItem('dark-mode') || 'true',
         bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
+        site_effect: normalizeSiteEffect(localStorage.getItem('site-effect')),
+        holiday_themes: localStorage.getItem('seasonal-holiday-themes') !== 'false',
         seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
         screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
         font: localStorage.getItem('site-font') || 'default',
@@ -781,11 +816,13 @@ function mergeSettingsWithLocal(serverSettings) {
     const resolvedDark = s.dark_mode !== undefined && s.dark_mode !== null ? s.dark_mode : local.dark_mode;
     const resolvedTheme = s.theme || local.theme || 'primary';
     const resolvedBg = normalizeBgEffect(rawBg);
+    const resolvedEffect = normalizeSiteEffect(s.site_effect || local.site_effect);
     const resolvedFilter = normalizeFilter(s.screen_filter || local.screen_filter);
     const resolvedFont = s.font || local.font || 'default';
     const resolvedAppearance = {
         theme: resolvedTheme,
         bg_effect: resolvedBg,
+        site_effect: resolvedEffect,
         screen_filter: resolvedFilter,
         font: resolvedFont
     };
@@ -798,6 +835,10 @@ function mergeSettingsWithLocal(serverSettings) {
         theme: resolvedTheme,
         dark_mode: resolvedDark,
         bg_effect: resolvedBg,
+        site_effect: resolvedEffect,
+        holiday_themes: s.holiday_themes !== undefined && s.holiday_themes !== null
+            ? (s.holiday_themes !== false && s.holiday_themes !== 'false')
+            : local.holiday_themes,
         seasonal_themes: s.seasonal_themes !== undefined && s.seasonal_themes !== null
             ? (s.seasonal_themes !== false && s.seasonal_themes !== 'false')
             : local.seasonal_themes,
@@ -819,6 +860,10 @@ function applySettingsToLocalStorage(settings) {
         if (settings.theme) localStorage.setItem('theme', settings.theme);
         if (settings.dark_mode !== undefined && settings.dark_mode !== null) localStorage.setItem('dark-mode', String(settings.dark_mode));
         if (settings.bg_effect) localStorage.setItem('bg-effect', normalizeBgEffect(settings.bg_effect));
+        if (settings.site_effect) localStorage.setItem('site-effect', normalizeSiteEffect(settings.site_effect));
+        if (settings.holiday_themes !== undefined && settings.holiday_themes !== null) {
+            localStorage.setItem('seasonal-holiday-themes', settings.holiday_themes ? 'true' : 'false');
+        }
         if (settings.seasonal_themes !== undefined && settings.seasonal_themes !== null) {
             localStorage.setItem('seasonal-pride-themes', settings.seasonal_themes ? 'true' : 'false');
         }
@@ -1050,22 +1095,17 @@ window.authorTagHTML = function (authorProfile) {
     return `<span style="font-size:10px; color:${color}; border:1px solid var(--border); padding:2px 6px; margin-left:6px; white-space:nowrap;">${window.escapeAttr(label)}</span>`;
 };
 
-function getActiveSeasonalEvent(now = new Date()) {
-    if (window.DevicalsTheme && window.DevicalsTheme.getActiveSeasonalEvent) {
-        return window.DevicalsTheme.getActiveSeasonalEvent(now);
+function isHolidayThemesEnabled() {
+    if (window.DevicalsTheme && window.DevicalsTheme.isHolidayThemesEnabled) {
+        return window.DevicalsTheme.isHolidayThemesEnabled();
     }
-    return null;
+    return localStorage.getItem('seasonal-holiday-themes') !== 'false';
 }
 
-function getNextSeasonalEvent(now = new Date()) {
-    if (window.DevicalsTheme && window.DevicalsTheme.getNextSeasonalEvent) {
-        return window.DevicalsTheme.getNextSeasonalEvent(now);
+function isPrideThemesEnabled() {
+    if (window.DevicalsTheme && window.DevicalsTheme.isPrideThemesEnabled) {
+        return window.DevicalsTheme.isPrideThemesEnabled();
     }
-    return null;
-}
-
-function isSeasonalThemesEnabled() {
-    if (window.DevicalsTheme) return window.DevicalsTheme.isSeasonalThemesEnabled();
     return localStorage.getItem('seasonal-pride-themes') !== 'false';
 }
 
@@ -1130,6 +1170,7 @@ window.previewThemeOption = function (themeName) {
     }
     syncIframeTheme();
     if (window.refreshBgTheme) window.refreshBgTheme();
+    if (window.refreshSiteEffect) window.refreshSiteEffect();
 };
 
 window.cancelThemePreview = function () {
@@ -1138,6 +1179,10 @@ window.cancelThemePreview = function () {
 
 window.previewBgOption = function (val) {
     if (window.previewBgEffect) window.previewBgEffect(val);
+};
+
+window.previewEffectOption = function (val) {
+    if (window.previewSiteEffect) window.previewSiteEffect(val);
 };
 
 window.previewFilterOption = function (val) {
@@ -1176,59 +1221,65 @@ window.onBgLagDetected = async function () {
 
 function updateSeasonalThemeStatus() {
     const statusEl = document.getElementById('seasonal-theme-status');
-    if (!statusEl) return;
+    if (!statusEl || !window.DevicalsTheme) return;
 
-    const activeEv = getActiveSeasonalEvent();
-    const enabled = isSeasonalThemesEnabled();
+    const hEv = window.DevicalsTheme.getActiveHolidayEvent();
+    const pEv = window.DevicalsTheme.getActivePrideEvent();
+    const hEnabled = isHolidayThemesEnabled();
+    const pEnabled = isPrideThemesEnabled();
     const savedTheme = localStorage.getItem('theme') || 'primary';
-    const overridden = activeEv && window.DevicalsTheme && window.DevicalsTheme.isSeasonalOverridden
-        ? window.DevicalsTheme.isSeasonalOverridden(activeEv)
-        : false;
-    const totalCount = window.DevicalsTheme && window.DevicalsTheme.getSeasonalEventsForYear
-        ? window.DevicalsTheme.getSeasonalEventsForYear(new Date().getFullYear()).length
-        : 16;
+    const lines = [];
 
-    if (activeEv) {
-        const label = `${window.escapeAttr(activeEv.name)} (${window.escapeAttr(activeEv.dateLabel)})`;
+    const describeActive = (ev, enabled) => {
+        const label = `${window.escapeAttr(ev.name)} (${window.escapeAttr(ev.dateLabel)})`;
+        const overridden = window.DevicalsTheme.isSeasonalOverridden(ev);
         if (!enabled) {
-            statusEl.innerHTML = `<div>happening now: <strong>${label}</strong> - auto-apply is off.</div>` +
-                `<div class="seasonal-hover-sub">automatically switches for ${totalCount} pride observances year-round.</div>`;
-        } else if (overridden) {
-            statusEl.innerHTML = `<div>paused for <strong>${label}</strong> (custom theme active).` +
-                `<button type="button" class="settings-inline-link" onclick="reapplySeasonalTheme()">re-apply</button></div>` +
-                `<div class="seasonal-hover-sub">future observances will still auto-apply.</div>`;
-        } else if (savedTheme === activeEv.theme) {
-            statusEl.innerHTML = `<div>active now: <strong>${label}</strong> (already set as your permanent theme).</div>` +
-                `<div class="seasonal-hover-sub">switches automatically for ${totalCount} pride observances year-round.</div>`;
-        } else {
-            statusEl.innerHTML = `<div>active now: <strong>${label}</strong> - pick any theme to pause for this event.` +
-                `<button type="button" class="settings-inline-link" onclick="makeSeasonalThemePermanent('${window.escapeAttr(activeEv.theme)}')">set permanent</button></div>` +
-                `<div class="seasonal-hover-sub">tracks ${totalCount} pride observances year-round.</div>`;
+            return `<div>happening now: <strong>${label}</strong> - auto-apply is off.</div>`;
         }
-        return;
+        if (overridden) {
+            return `<div>paused for <strong>${label}</strong> (your theme is active).` +
+                `<button type="button" class="settings-inline-link" onclick="reapplySeasonalTheme('${window.escapeAttr(ev.category)}')">re-apply</button></div>`;
+        }
+        if (savedTheme === ev.theme) {
+            return `<div>active now: <strong>${label}</strong> (already your saved theme).</div>`;
+        }
+        return `<div>active now: <strong>${label}</strong> - reverts to <strong>${window.escapeAttr(getOptionLabel('theme-selector', savedTheme))}</strong> afterwards.` +
+            `<button type="button" class="settings-inline-link" onclick="makeSeasonalThemePermanent('${window.escapeAttr(ev.theme)}', '${window.escapeAttr(ev.category)}')">set permanent</button></div>`;
+    };
+
+    if (hEv) lines.push(describeActive(hEv, hEnabled));
+    if (pEv) lines.push(describeActive(pEv, pEnabled));
+
+    if (!hEv) {
+        const nextH = window.DevicalsTheme.getNextHolidayEvent();
+        if (nextH) {
+            lines.push(`<div class="seasonal-hover-sub">next holiday: <strong>${window.escapeAttr(nextH.name)}</strong> (${window.escapeAttr(nextH.dateLabel)}) - in ${nextH.daysUntil} ${nextH.daysUntil === 1 ? 'day' : 'days'}.</div>`);
+        }
+    }
+    if (!pEv) {
+        const nextP = window.DevicalsTheme.getNextPrideEvent();
+        if (nextP) {
+            lines.push(`<div class="seasonal-hover-sub">next pride: <strong>${window.escapeAttr(nextP.name)}</strong> (${window.escapeAttr(nextP.dateLabel)}) - in ${nextP.daysUntil} ${nextP.daysUntil === 1 ? 'day' : 'days'}.</div>`);
+        }
     }
 
-    const nextEv = getNextSeasonalEvent();
-    const nextLine = nextEv
-        ? `next: <strong>${window.escapeAttr(nextEv.name)}</strong> (${window.escapeAttr(nextEv.dateLabel)}) - in ${nextEv.daysUntil} ${nextEv.daysUntil === 1 ? 'day' : 'days'}.`
-        : 'tracks pride observances year-round.';
-    statusEl.innerHTML = `<div>automatically applies matching themes for ${totalCount} pride days, weeks, and pride month.</div>` +
-        `<div class="seasonal-hover-sub">${nextLine}</div>`;
+    statusEl.innerHTML = lines.join('');
 }
 
-window.makeSeasonalThemePermanent = function (themeKey) {
+window.makeSeasonalThemePermanent = function (themeKey, category) {
     if (!themeKey) return;
     localStorage.setItem('theme', themeKey);
     if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
-        window.DevicalsTheme.clearSeasonalOverride();
+        window.DevicalsTheme.clearSeasonalOverride(category);
     }
+    syncLastUsedIntoPreset1(true);
     applyActiveTheme();
     syncSettingsToServer();
 };
 
-window.reapplySeasonalTheme = function () {
+window.reapplySeasonalTheme = function (category) {
     if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
-        window.DevicalsTheme.clearSeasonalOverride();
+        window.DevicalsTheme.clearSeasonalOverride(category);
     }
     applyActiveTheme();
     syncSettingsToServer();
@@ -1245,20 +1296,29 @@ function applyActiveTheme() {
     const themeSel = document.getElementById('theme-selector');
     if (themeSel) themeSel.value = savedTheme;
 
+    const holidayToggle = document.getElementById('seasonal-holidays-toggle');
+    if (holidayToggle) holidayToggle.checked = isHolidayThemesEnabled();
+
     const seasonalToggle = document.getElementById('seasonal-themes-toggle');
-    if (seasonalToggle) seasonalToggle.checked = isSeasonalThemesEnabled();
+    if (seasonalToggle) seasonalToggle.checked = isPrideThemesEnabled();
 
     updateDarkModeUI();
     updateSeasonalThemeStatus();
     updatePresetToggleUI();
     syncIframeTheme();
     if (window.refreshBgTheme) window.refreshBgTheme();
+    if (window.refreshSiteEffect) window.refreshSiteEffect();
 }
 
 function loadSettingsLocally() {
     const bgEffect = normalizeBgEffect(localStorage.getItem('bg-effect'));
     const bgSel = document.getElementById('bg-effect-selector');
     if (bgSel) bgSel.value = bgEffect;
+
+    const siteEffect = normalizeSiteEffect(localStorage.getItem('site-effect'));
+    localStorage.setItem('site-effect', siteEffect);
+    const effectSel = document.getElementById('effect-selector');
+    if (effectSel) effectSel.value = siteEffect;
 
     const filterVal = normalizeFilter(localStorage.getItem('screen-filter'));
     localStorage.setItem('screen-filter', filterVal);
@@ -1272,6 +1332,7 @@ function loadSettingsLocally() {
     applyActiveTheme();
     applyActiveFilter(filterVal);
     applyActiveFont(fontVal);
+    if (window.setSiteEffect) window.setSiteEffect(siteEffect);
     updatePresetToggleUI();
 }
 
@@ -1280,12 +1341,20 @@ if (themeSelEl) {
     themeSelEl.onchange = (e) => {
         const chosen = e.target.value;
         localStorage.setItem('theme', chosen);
-        const activeEv = getActiveSeasonalEvent();
-        if (activeEv && window.DevicalsTheme) {
-            if (chosen !== activeEv.theme) window.DevicalsTheme.setSeasonalOverride(activeEv);
-            else window.DevicalsTheme.clearSeasonalOverride();
-        }
+        updateAutoOverridesForChosenTheme(chosen);
         syncLastUsedIntoPreset1(true);
+        applyActiveTheme();
+        syncSettingsToServer();
+    };
+}
+
+const seasonalHolidaysToggleEl = document.getElementById('seasonal-holidays-toggle');
+if (seasonalHolidaysToggleEl) {
+    seasonalHolidaysToggleEl.onchange = (e) => {
+        localStorage.setItem('seasonal-holiday-themes', e.target.checked ? 'true' : 'false');
+        if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
+            window.DevicalsTheme.clearSeasonalOverride('holiday');
+        }
         applyActiveTheme();
         syncSettingsToServer();
     };
@@ -1296,7 +1365,7 @@ if (seasonalToggleEl) {
     seasonalToggleEl.onchange = (e) => {
         localStorage.setItem('seasonal-pride-themes', e.target.checked ? 'true' : 'false');
         if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
-            window.DevicalsTheme.clearSeasonalOverride();
+            window.DevicalsTheme.clearSeasonalOverride('pride');
         }
         applyActiveTheme();
         syncSettingsToServer();
@@ -1313,6 +1382,18 @@ if (bgSelEl) {
             sessionStorage.removeItem('bg-lag-prompted');
         }
         if (window.setBgEffect) window.setBgEffect(val);
+        syncLastUsedIntoPreset1(true);
+        updatePresetToggleUI();
+        syncSettingsToServer();
+    };
+}
+
+const effectSelEl = document.getElementById('effect-selector');
+if (effectSelEl) {
+    effectSelEl.onchange = (e) => {
+        const val = normalizeSiteEffect(e.target.value);
+        localStorage.setItem('site-effect', val);
+        if (window.setSiteEffect) window.setSiteEffect(val);
         syncLastUsedIntoPreset1(true);
         updatePresetToggleUI();
         syncSettingsToServer();
@@ -1388,6 +1469,8 @@ window.syncSettingsToServer = async function () {
             theme: localStorage.getItem('theme') || 'primary',
             dark_mode: localStorage.getItem('dark-mode') !== 'false',
             bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
+            site_effect: normalizeSiteEffect(localStorage.getItem('site-effect')),
+            holiday_themes: localStorage.getItem('seasonal-holiday-themes') !== 'false',
             seasonal_themes: localStorage.getItem('seasonal-pride-themes') !== 'false',
             screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
             font: localStorage.getItem('site-font') || 'default',
@@ -1600,6 +1683,9 @@ async function handleSession(isOfflineFallback = false) {
 
         if (window.setBgEffect && mergedSettings.bg_effect) {
             window.setBgEffect(mergedSettings.bg_effect);
+        }
+        if (window.setSiteEffect && mergedSettings.site_effect) {
+            window.setSiteEffect(mergedSettings.site_effect);
         }
 
         const emailIsOwner = currentUser.email?.toLowerCase() === window.OWNER_EMAIL;

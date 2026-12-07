@@ -8,49 +8,102 @@
         'demiboy', 'demigirl', 'deminonbinary', 'bigender', 'pangender', 'xenogender', 'unlabeled'
     ];
 
-    var LIGHT_VARIANT_THEMES = FLAG_THEMES.concat([
+    var HOLIDAY_THEMES = ['easter', 'halloween', 'christmas', 'newyears'];
+
+    var LIGHT_VARIANT_THEMES = FLAG_THEMES.concat(HOLIDAY_THEMES).concat([
         'obsidian', 'phosphor', 'redshift', 'cobalt', 'copper', 'sakura', 'monochrome', 'abyss', 'solar'
     ]);
 
-    function getEarlySeasonalEvent(now) {
+    function getEarlyEasterDate(y) {
+        var a = y % 19;
+        var b = Math.floor(y / 100);
+        var c = y % 100;
+        var d = Math.floor(b / 4);
+        var e = b % 4;
+        var f = Math.floor((b + 8) / 25);
+        var g = Math.floor((b - f + 1) / 3);
+        var h = (19 * a + b - d - g + 15) % 30;
+        var i = Math.floor(c / 4);
+        var k = c % 4;
+        var l = (32 + 2 * e + 2 * i - h - k) % 7;
+        var m = Math.floor((a + 11 * h + 22 * l) / 451);
+        var month = Math.floor((h + l - 7 * m + 114) / 31);
+        var day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(y, month - 1, day);
+    }
+
+    function getEarlyAutoEvent(now) {
         var dObj = now || new Date();
         var y = dObj.getFullYear();
         var m = dObj.getMonth() + 1;
         var d = dObj.getDate();
-        var feb15 = new Date(y, 1, 15);
-        var aroStart = 15 + ((7 - feb15.getDay()) % 7);
-        var oct31Dow = new Date(y, 9, 31).getDay();
-        var aceEnd = 31 - ((oct31Dow + 1) % 7);
-        var aceStart = aceEnd - 6;
-
-        var list = [
-            { key: 'trans-visibility', theme: 'trans', sm: 3, sd: 31, em: 3, ed: 31, dur: 1 },
-            { key: 'ace-day', theme: 'ace', sm: 4, sd: 6, em: 4, ed: 6, dur: 1 },
-            { key: 'lesbian-visibility', theme: 'lesbian', sm: 4, sd: 26, em: 4, ed: 26, dur: 1 },
-            { key: 'agender-day', theme: 'agender', sm: 5, sd: 19, em: 5, ed: 19, dur: 1 },
-            { key: 'pan-visibility', theme: 'pan', sm: 5, sd: 24, em: 5, ed: 24, dur: 1 },
-            { key: 'omni-visibility', theme: 'omni', sm: 7, sd: 6, em: 7, ed: 6, dur: 1 },
-            { key: 'nonbinary-day', theme: 'nonbinary', sm: 7, sd: 14, em: 7, ed: 14, dur: 1 },
-            { key: 'bi-visibility', theme: 'bi', sm: 9, sd: 23, em: 9, ed: 23, dur: 1 },
-            { key: 'intersex-awareness', theme: 'intersex', sm: 10, sd: 26, em: 10, ed: 26, dur: 1 },
-            { key: 'intersex-remembrance', theme: 'intersex', sm: 11, sd: 8, em: 11, ed: 8, dur: 1 },
-            { key: 'trans-remembrance', theme: 'trans', sm: 11, sd: 20, em: 11, ed: 20, dur: 1 },
-            { key: 'pan-pride', theme: 'pan', sm: 12, sd: 8, em: 12, ed: 8, dur: 1 },
-            { key: 'aro-week', theme: 'aro', sm: 2, sd: aroStart, em: 2, ed: aroStart + 6, dur: 7 },
-            { key: 'ace-week', theme: 'ace', sm: 10, sd: aceStart, em: 10, ed: aceEnd, dur: 7 },
-            { key: 'trans-week', theme: 'trans', sm: 11, sd: 13, em: 11, ed: 19, dur: 7 },
-            { key: 'pride-month', theme: 'pride', sm: 6, sd: 1, em: 6, ed: 30, dur: 30 }
-        ];
-
+        var today = new Date(y, m - 1, d);
         var curVal = m * 100 + d;
-        var best = null;
-        for (var i = 0; i < list.length; i++) {
-            var ev = list[i];
-            if (curVal >= ev.sm * 100 + ev.sd && curVal <= ev.em * 100 + ev.ed) {
-                if (!best || ev.dur < best.dur) best = ev;
+
+        var holidayEnabled = localStorage.getItem('seasonal-holiday-themes') !== 'false';
+        var prideEnabled = localStorage.getItem('seasonal-pride-themes') !== 'false';
+        var holidayOverride = localStorage.getItem('seasonal-override-holiday');
+        var prideOverride = localStorage.getItem('seasonal-override-pride') || localStorage.getItem('seasonal-override-event');
+
+        var candidates = [];
+
+        if (holidayEnabled) {
+            var easter = getEarlyEasterDate(y);
+            var easterStart = new Date(y, easter.getMonth(), easter.getDate() - 6);
+            var holidays = [
+                { id: y + ':new-years', theme: 'newyears', start: new Date(y, 0, 1), end: new Date(y, 0, 1), dur: 2 },
+                { id: y + ':easter-week', theme: 'easter', start: easterStart, end: easter, dur: 7 },
+                { id: y + ':halloween', theme: 'halloween', start: new Date(y, 9, 31), end: new Date(y, 9, 31), dur: 1 },
+                { id: y + ':christmas', theme: 'christmas', start: new Date(y, 11, 24), end: new Date(y, 11, 26), dur: 3 },
+                { id: (y + 1) + ':new-years', theme: 'newyears', start: new Date(y, 11, 31), end: new Date(y, 11, 31), dur: 2 }
+            ];
+            for (var hi = 0; hi < holidays.length; hi++) {
+                var hev = holidays[hi];
+                if (today >= hev.start && today <= hev.end && holidayOverride !== hev.id) {
+                    candidates.push({ id: hev.id, theme: hev.theme, dur: hev.dur, priority: 0 });
+                }
             }
         }
-        return best ? { id: y + ':' + best.key, theme: best.theme } : null;
+
+        if (prideEnabled) {
+            var feb15 = new Date(y, 1, 15);
+            var aroStart = 15 + ((7 - feb15.getDay()) % 7);
+            var oct31Dow = new Date(y, 9, 31).getDay();
+            var aceEnd = 31 - ((oct31Dow + 1) % 7);
+            var aceStart = aceEnd - 6;
+
+            var prides = [
+                { key: 'trans-visibility', theme: 'trans', sm: 3, sd: 31, em: 3, ed: 31, dur: 1 },
+                { key: 'ace-day', theme: 'ace', sm: 4, sd: 6, em: 4, ed: 6, dur: 1 },
+                { key: 'lesbian-visibility', theme: 'lesbian', sm: 4, sd: 26, em: 4, ed: 26, dur: 1 },
+                { key: 'agender-day', theme: 'agender', sm: 5, sd: 19, em: 5, ed: 19, dur: 1 },
+                { key: 'pan-visibility', theme: 'pan', sm: 5, sd: 24, em: 5, ed: 24, dur: 1 },
+                { key: 'omni-visibility', theme: 'omni', sm: 7, sd: 6, em: 7, ed: 6, dur: 1 },
+                { key: 'nonbinary-day', theme: 'nonbinary', sm: 7, sd: 14, em: 7, ed: 14, dur: 1 },
+                { key: 'bi-visibility', theme: 'bi', sm: 9, sd: 23, em: 9, ed: 23, dur: 1 },
+                { key: 'intersex-awareness', theme: 'intersex', sm: 10, sd: 26, em: 10, ed: 26, dur: 1 },
+                { key: 'intersex-remembrance', theme: 'intersex', sm: 11, sd: 8, em: 11, ed: 8, dur: 1 },
+                { key: 'trans-remembrance', theme: 'trans', sm: 11, sd: 20, em: 11, ed: 20, dur: 1 },
+                { key: 'pan-pride', theme: 'pan', sm: 12, sd: 8, em: 12, ed: 8, dur: 1 },
+                { key: 'aro-week', theme: 'aro', sm: 2, sd: aroStart, em: 2, ed: aroStart + 6, dur: 7 },
+                { key: 'ace-week', theme: 'ace', sm: 10, sd: aceStart, em: 10, ed: aceEnd, dur: 7 },
+                { key: 'trans-week', theme: 'trans', sm: 11, sd: 13, em: 11, ed: 19, dur: 7 },
+                { key: 'pride-month', theme: 'pride', sm: 6, sd: 1, em: 6, ed: 30, dur: 30 }
+            ];
+            for (var pi = 0; pi < prides.length; pi++) {
+                var pev = prides[pi];
+                var pid = y + ':' + pev.key;
+                if (curVal >= pev.sm * 100 + pev.sd && curVal <= pev.em * 100 + pev.ed && prideOverride !== pid) {
+                    candidates.push({ id: pid, theme: pev.theme, dur: pev.dur, priority: 1 });
+                }
+            }
+        }
+
+        if (!candidates.length) return null;
+        candidates.sort(function (a, b) {
+            return (a.dur - b.dur) || (a.priority - b.priority);
+        });
+        return candidates[0];
     }
 
     function applyEarlyAppearance() {
@@ -68,11 +121,9 @@
         }
         if (!effective) {
             var base = localStorage.getItem('theme') || 'primary';
-            if (localStorage.getItem('seasonal-pride-themes') !== 'false') {
-                var activeEv = getEarlySeasonalEvent(new Date());
-                if (activeEv && localStorage.getItem('seasonal-override-event') !== activeEv.id) {
-                    base = activeEv.theme;
-                }
+            var activeEv = getEarlyAutoEvent(new Date());
+            if (activeEv) {
+                base = activeEv.theme;
             }
             var isDark = localStorage.getItem('dark-mode') !== 'false';
             effective = isDark ? base : (LIGHT_VARIANT_THEMES.indexOf(base) !== -1 ? base + '-light' : 'light');
@@ -95,7 +146,7 @@
 
         if (window.self === window.top) {
             savedFilter = localStorage.getItem('screen-filter') || 'none';
-            if (savedFilter === 'crt-bend' || savedFilter === 'crt-full') {
+            if (savedFilter === 'crt-bend' || savedFilter === 'crt-full' || savedFilter === 'pixelate') {
                 savedFilter = 'none';
                 localStorage.setItem('screen-filter', 'none');
             }
@@ -134,47 +185,47 @@
     var MANIFESTS = {
         index: {
             libs: ['supabase', 'marked', 'dompurify', 'jsyaml'],
-            body: ['bg-canvas.js', 'custom-select.js', 'app.js', 'admin.js', 'inbox.js']
+            body: ['bg-canvas.js', 'effects.js', 'custom-select.js', 'app.js', 'admin.js', 'inbox.js']
         },
         '404': {
             libs: [],
-            body: ['bg-canvas.js']
+            body: ['bg-canvas.js', 'effects.js']
         },
         home: {
             libs: ['supabase', 'marked', 'dompurify'],
-            body: ['bg-canvas.js']
+            body: ['bg-canvas.js', 'effects.js']
         },
         blogs: {
             libs: ['supabase', 'marked', 'dompurify'],
-            body: ['bg-canvas.js']
+            body: ['bg-canvas.js', 'effects.js']
         },
         downloads: {
             libs: ['supabase'],
-            body: ['bg-canvas.js']
+            body: ['bg-canvas.js', 'effects.js']
         },
         projects: {
             libs: ['supabase'],
-            body: ['bg-canvas.js']
+            body: ['bg-canvas.js', 'effects.js']
         },
         events: {
             libs: ['supabase', 'luxon'],
-            body: ['bg-canvas.js', 'custom-select.js']
+            body: ['bg-canvas.js', 'effects.js', 'custom-select.js']
         },
         codes: {
             libs: [],
-            body: ['bg-canvas.js', 'custom-select.js']
+            body: ['bg-canvas.js', 'effects.js', 'custom-select.js']
         },
         fxtwitter: {
             libs: [],
-            body: ['bg-canvas.js']
+            body: ['bg-canvas.js', 'effects.js']
         },
         ranking: {
             libs: ['supabase'],
-            body: ['bg-canvas.js', 'custom-select.js']
+            body: ['bg-canvas.js', 'effects.js', 'custom-select.js']
         }
     };
 
-    var manifest = MANIFESTS[pageName] || { libs: [], body: ['bg-canvas.js'] };
+    var manifest = MANIFESTS[pageName] || { libs: [], body: ['bg-canvas.js', 'effects.js'] };
     var supabaseInstance = null;
     var readyCallbacks = [];
     var isBootComplete = false;

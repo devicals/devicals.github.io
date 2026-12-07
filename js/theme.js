@@ -8,9 +8,11 @@
         'demiboy', 'demigirl', 'deminonbinary', 'bigender', 'pangender', 'xenogender', 'unlabeled'
     ];
 
+    var HOLIDAY_THEMES = ['easter', 'halloween', 'christmas', 'newyears'];
+
     var BASE_LIGHT_THEMES = [
         'obsidian', 'phosphor', 'redshift', 'cobalt', 'copper', 'sakura', 'monochrome', 'abyss', 'solar'
-    ];
+    ].concat(HOLIDAY_THEMES);
 
     var THEME_SWATCHES = {
         'primary': 'linear-gradient(90deg, #16151c 0% 35%, #e2a94b 35% 75%, #cf6f5e 75% 100%)',
@@ -23,6 +25,10 @@
         'monochrome': 'linear-gradient(90deg, #161616 0% 35%, #8c8c8c 35% 70%, #ffffff 70% 100%)',
         'abyss': 'linear-gradient(90deg, #0d1a21 0% 35%, #38d6c4 35% 75%, #85f2e6 75% 100%)',
         'solar': 'linear-gradient(90deg, #1f140f 0% 35%, #ed8142 35% 75%, #ffb580 75% 100%)',
+        'easter': 'linear-gradient(90deg, #e8a7d4 0% 25%, #a6f0d0 25% 50%, #f5df86 50% 75%, #a8d8ff 75% 100%)',
+        'halloween': 'linear-gradient(90deg, #1a1124 0% 30%, #ff7b24 30% 65%, #9be84f 65% 100%)',
+        'christmas': 'linear-gradient(90deg, #186b3a 0% 35%, #db4b4b 35% 70%, #f0c259 70% 100%)',
+        'newyears': 'linear-gradient(90deg, #11182c 0% 35%, #f5d76e 35% 72%, #fff4c2 72% 100%)',
         'devicals': 'linear-gradient(90deg, #1d1729 0% 10%, #9c4dcc 10% 34%, #c078ff 34% 52%, #f288b0 52% 68%, #fcf434 68% 82%, #62aedc 82% 100%)',
         'pride': 'linear-gradient(90deg, #ff595e 0% 16.6%, #ff924c 16.6% 33.3%, #ffca3a 33.3% 50%, #52d681 50% 66.6%, #4ea8de 66.6% 83.3%, #b565f7 83.3% 100%)',
         'progress': 'linear-gradient(90deg, #1a1a1a 0% 12%, #784f17 12% 24%, #5bcefa 24% 36%, #f5a9b8 36% 48%, #ff595e 48% 61%, #ffca3a 61% 74%, #52d681 74% 87%, #b565f7 87% 100%)',
@@ -58,6 +64,42 @@
         'unlabeled': 'linear-gradient(90deg, #b8e3b5 0% 25%, #ffffff 25% 50%, #9fd4ed 50% 75%, #f5bc86 75% 100%)'
     };
 
+    var PRIDE_FLAG_COLORS = {
+        'pride': ['#ff595e', '#ff924c', '#ffca3a', '#52d681', '#4ea8de', '#b565f7'],
+        'progress': ['#5bcefa', '#f5a9b8', '#ffffff', '#ff595e', '#ffca3a', '#52d681', '#b565f7'],
+        'devicals': ['#9c4dcc', '#c078ff', '#f288b0', '#fcf434', '#ffffff', '#62aedc'],
+        'trans': ['#5bcefa', '#f5a9b8', '#ffffff'],
+        'nonbinary': ['#fcf434', '#ffffff', '#9c59d1'],
+        'aroace': ['#e28c00', '#eccd00', '#ffffff', '#62aedc', '#3c6ca8'],
+        'aro': ['#3da542', '#a7d379', '#ffffff', '#a9a9a9'],
+        'ace': ['#b86ef0', '#ffffff', '#a3a3a3', '#8a3cc4'],
+        'demisexual': ['#c26ec2', '#ffffff', '#9c2ca0', '#d2d2d2'],
+        'demiromantic': ['#4ec252', '#ffffff', '#338a37', '#d2d2d2'],
+        'bi': ['#ff4da6', '#c678dd', '#6ca0ff'],
+        'pan': ['#ff218c', '#ffd800', '#21b1ff'],
+        'omni': ['#fe9ace', '#ff53bf', '#6760fe', '#8ea6ff'],
+        'polysexual': ['#f714ba', '#01d66a', '#1594f6'],
+        'abrosexual': ['#76cb93', '#b4e4cb', '#ffffff', '#e896b4', '#db426c'],
+        'lesbian': ['#ef7627', '#ff9a56', '#ffffff', '#d162a4', '#b83280'],
+        'vincian': ['#26ceaa', '#98e8c1', '#ffffff', '#7bade2', '#5049cc'],
+        'polyam': ['#009fe3', '#fcbf49', '#e50051', '#a87be0'],
+        'genderfluid': ['#ff75a2', '#ffffff', '#be18d6', '#6e7bff'],
+        'genderqueer': ['#b57edc', '#ffffff', '#7dc949'],
+        'agender': ['#b7f684', '#ffffff', '#bcc4c7'],
+        'intersex': ['#ffd800', '#c46bff', '#ffe866'],
+        'librafem': ['#f288b0', '#ffffff', '#a3a3a3'],
+        'libramasc': ['#62c5f2', '#ffffff', '#a3a3a3'],
+        'libranonbinary': ['#f7e24b', '#ffffff', '#a3a3a3'],
+        'librafluid': ['#ff75a2', '#be18d6', '#5bcefa', '#ffffff'],
+        'demiboy': ['#9ad9eb', '#ffffff', '#c4c4c4'],
+        'demigirl': ['#ffaec9', '#ffffff', '#c4c4c4'],
+        'deminonbinary': ['#fff580', '#ffffff', '#c4c4c4'],
+        'bigender': ['#eda5cd', '#d6c7e8', '#ffffff', '#9ac7e8', '#6d82d1'],
+        'pangender': ['#fff798', '#ffddcd', '#ffebfb', '#ffffff'],
+        'xenogender': ['#ff6692', '#ffb883', '#fbffa8', '#85bcff', '#a518ff'],
+        'unlabeled': ['#b8e3b5', '#ffffff', '#9fd4ed', '#f5bc86']
+    };
+
     var BG_PALETTES = {
         'primary': { bg: '#06080d', oxy: '#25566b', oxyBright: '#6fc2db', rust: '#7d3426', amber: '#c48335', hot: '#ffebc2', dark: '#040305', starWarm: '#ffd296', starCool: '#a8dcff', starWhite: '#f4eee2', isLight: 0.0, spectrumMode: 0.0 },
         'light': { bg: '#dcd6c7', oxy: '#4a7487', oxyBright: '#2f5e73', rust: '#9c523b', amber: '#b87235', hot: '#5e2c18', dark: '#b8af9c', starWarm: '#7a4522', starCool: '#2f586b', starWhite: '#363026', isLight: 1.0, spectrumMode: 0.0 },
@@ -79,6 +121,14 @@
         'abyss-light': { bg: '#e8f2f4', oxy: '#266d80', oxyBright: '#0e7c74', rust: '#366575', amber: '#1e8c96', hot: '#0d333b', dark: '#bcd4da', starWarm: '#0e7c74', starCool: '#266075', starWhite: '#162f36', isLight: 1.0, spectrumMode: 0.0 },
         'solar': { bg: '#0c0806', oxy: '#633822', oxyBright: '#ed8142', rust: '#8c341d', amber: '#d66f33', hot: '#ffe4cf', dark: '#060302', starWarm: '#ffc08f', starCool: '#e6a57e', starWhite: '#faefe6', isLight: 0.0, spectrumMode: 0.0 },
         'solar-light': { bg: '#f5ede6', oxy: '#8c5332', oxyBright: '#bd4c13', rust: '#a84222', amber: '#c9682e', hot: '#421d0c', dark: '#dec9b8', starWarm: '#bd4c13', starCool: '#804c32', starWhite: '#3b271c', isLight: 1.0, spectrumMode: 0.0 },
+        'easter': { bg: '#0b0910', oxy: '#4a7a70', oxyBright: '#a6f0d0', rust: '#854e78', amber: '#e8a7d4', hot: '#fff6d6', dark: '#050408', starWarm: '#f5df86', starCool: '#a6f0d0', starWhite: '#f8e8f5', isLight: 0.0, spectrumMode: 0.0 },
+        'easter-light': { bg: '#f7f3fa', oxy: '#3d997d', oxyBright: '#9c4696', rust: '#b56e9c', amber: '#d4b44a', hot: '#3a2247', dark: '#d6c8e3', starWarm: '#b58918', starCool: '#248a6b', starWhite: '#68597a', isLight: 1.0, spectrumMode: 0.0 },
+        'halloween': { bg: '#09060c', oxy: '#4a1f6e', oxyBright: '#9be84f', rust: '#9e3b0e', amber: '#ff7b24', hot: '#ffd99e', dark: '#040206', starWarm: '#ff9a42', starCool: '#c259f5', starWhite: '#ffe8d4', isLight: 0.0, spectrumMode: 0.0 },
+        'halloween-light': { bg: '#f5efe6', oxy: '#5e2494', oxyBright: '#c74a00', rust: '#9e3b0e', amber: '#cf6819', hot: '#26181f', dark: '#d6c4b0', starWarm: '#c74a00', starCool: '#5e2494', starWhite: '#4a3a42', isLight: 1.0, spectrumMode: 0.0 },
+        'christmas': { bg: '#060d09', oxy: '#145934', oxyBright: '#5cd18c', rust: '#8f2228', amber: '#f0c259', hot: '#fff5d6', dark: '#030705', starWarm: '#f0c259', starCool: '#9ee6bc', starWhite: '#ffffff', isLight: 0.0, spectrumMode: 0.0 },
+        'christmas-light': { bg: '#eff5f1', oxy: '#186b3a', oxyBright: '#2f9458', rust: '#b8252c', amber: '#c49321', hot: '#18291e', dark: '#c2d9c9', starWarm: '#b8252c', starCool: '#186b3a', starWhite: '#506b58', isLight: 1.0, spectrumMode: 0.0 },
+        'newyears': { bg: '#060810', oxy: '#22366e', oxyBright: '#9cc4ff', rust: '#7a5c1d', amber: '#f5d76e', hot: '#fff9de', dark: '#030408', starWarm: '#f5d76e', starCool: '#9cc4ff', starWhite: '#ffffff', isLight: 0.0, spectrumMode: 0.0 },
+        'newyears-light': { bg: '#f5f3ec', oxy: '#29488a', oxyBright: '#9c7212', rust: '#8c691c', amber: '#c49a2b', hot: '#1b2030', dark: '#d4ccb8', starWarm: '#9c7212', starCool: '#29488a', starWhite: '#424a61', isLight: 1.0, spectrumMode: 0.0 },
         'pride': { bg: '#08070d', oxy: '#3b82f6', oxyBright: '#52d681', rust: '#ff595e', amber: '#ffca3a', hot: '#f8f4ff', dark: '#040308', starWarm: '#ff924c', starCool: '#4ea8de', starWhite: '#ffca3a', isLight: 0.0, spectrumMode: 1.0 },
         'pride-light': { bg: '#f0ecf5', oxy: '#3b82b6', oxyBright: '#197a49', rust: '#c92a2a', amber: '#d98200', hot: '#7928a1', dark: '#cfc7de', starWarm: '#c92a2a', starCool: '#1a5fb4', starWhite: '#4c1d95', isLight: 1.0, spectrumMode: 1.0 },
         'progress': { bg: '#08070a', oxy: '#5bcefa', oxyBright: '#52d681', rust: '#f5a9b8', amber: '#ffca3a', hot: '#ffffff', dark: '#040305', starWarm: '#f5a9b8', starCool: '#5bcefa', starWhite: '#ffca3a', isLight: 0.0, spectrumMode: 1.0 },
@@ -147,6 +197,52 @@
         'devicals-light': { bg: '#f2edf8', oxy: '#4b6fa8', oxyBright: '#7e22ce', rust: '#b53f74', amber: '#a855f7', hot: '#3b155e', dark: '#cec1e0', starWarm: '#c43b74', starCool: '#1d6fa3', starWhite: '#7e22ce', isLight: 1.0, spectrumMode: 0.0 }
     };
 
+    var VALID_EFFECTS = [
+        'none', 'auto',
+        'stardust', 'shooting-stars', 'embers', 'rain', 'sakura-petals',
+        'pride-sparkles', 'pride-confetti',
+        'snow', 'christmas', 'halloween', 'easter', 'newyears'
+    ];
+
+    var EFFECT_SWATCHES = {
+        'none': 'linear-gradient(135deg, #1a1a20 0% 50%, #353540 50% 100%)',
+        'auto': 'linear-gradient(135deg, #25566b 0%, #e2a94b 50%, #c078ff 100%)',
+        'stardust': 'radial-gradient(circle at 35% 35%, #ffebc2 0% 18%, #25566b 35%, #09080c 100%)',
+        'shooting-stars': 'linear-gradient(135deg, #060812 0% 38%, #a8dcff 50%, #ffffff 55%, #060812 72%)',
+        'embers': 'linear-gradient(0deg, #ff5e1a 0%, #f5b342 52%, #140806 100%)',
+        'rain': 'repeating-linear-gradient(108deg, #101620 0px 3px, #7ba6cc 3px 4px)',
+        'sakura-petals': 'linear-gradient(135deg, #24131f 0%, #f29bc0 50%, #ffd9ea 100%)',
+        'pride-sparkles': 'linear-gradient(90deg, #ff595e, #ffca3a, #52d681, #4ea8de, #b565f7)',
+        'pride-confetti': 'linear-gradient(135deg, #ff595e 0% 20%, #ffca3a 20% 40%, #52d681 40% 60%, #4ea8de 60% 80%, #b565f7 80% 100%)',
+        'snow': 'radial-gradient(circle at 30% 35%, #ffffff 0% 22%, #7ea9cc 55%, #0c1724 100%)',
+        'christmas': 'linear-gradient(90deg, #db4b4b 0% 28%, #186b3a 28% 58%, #f0c259 58% 82%, #ffffff 82% 100%)',
+        'halloween': 'radial-gradient(circle at 50% 50%, #ffd266 0% 22%, #ff7b24 45%, #1a1124 85%)',
+        'easter': 'linear-gradient(90deg, #e8a7d4 0% 25%, #a6f0d0 25% 50%, #f5df86 50% 75%, #a8d8ff 75% 100%)',
+        'newyears': 'linear-gradient(135deg, #0b1021 0%, #f5d76e 48%, #fff4c2 72%, #9cc4ff 100%)'
+    };
+
+    var BG_SWATCHES = {
+        'particles': 'linear-gradient(135deg, #06080d 0%, #25566b 42%, #c48335 78%, #ffebc2 100%)',
+        'static': 'linear-gradient(135deg, #0b0d14 0%, #3d5a73 50%, #9c7442 100%)',
+        'starfield': 'radial-gradient(circle at 30% 40%, #ffffff 0% 12%, #070a14 14% 65%, #1c2d4a 100%)',
+        'matrix': 'linear-gradient(180deg, #050d08 0%, #248a46 60%, #7dff9e 100%)',
+        'constellation': 'linear-gradient(135deg, #070b14 0%, #2d5e8a 50%, #9fd8ff 100%)',
+        'aurora': 'linear-gradient(135deg, #071214 0%, #26ceaa 42%, #9c4dcc 78%, #f288b0 100%)',
+        'none': 'linear-gradient(135deg, #16151c 0% 50%, #2b2936 50% 100%)'
+    };
+
+    var FILTER_SWATCHES = {
+        'none': 'linear-gradient(135deg, #1a1a20 0% 50%, #353540 50% 100%)',
+        'scanlines': 'repeating-linear-gradient(to bottom, #3a3845 0px 2px, #121117 2px 4px)',
+        'phosphor-bloom': 'radial-gradient(circle at center, #ffe8a3 0%, #b87a2e 45%, #120d08 100%)',
+        'vhs': 'linear-gradient(90deg, #ff3b6b 0% 18%, #2a2433 18% 82%, #33d6ff 82% 100%)',
+        'noir': 'linear-gradient(90deg, #0c0c0c 0% 33%, #787878 33% 66%, #f0f0f0 66% 100%)',
+        'sepia': 'linear-gradient(90deg, #2e1d0e 0% 35%, #9c7246 35% 70%, #e8d3b5 70% 100%)',
+        'invert': 'linear-gradient(135deg, #ffffff 0% 50%, #0d0d0d 50% 100%)'
+    };
+
+    var SEASONAL_MONTH_SHORT = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
     function isFlagTheme(themeName) {
         var clean = (themeName || '').replace(/-light$/, '');
         return PRIDE_THEMES.indexOf(clean) !== -1;
@@ -161,15 +257,98 @@
         }
     }
 
-    var SEASONAL_MONTH_SHORT = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-
     function formatSeasonalRange(sm, sd, em, ed) {
         if (sm === em && sd === ed) return SEASONAL_MONTH_SHORT[sm - 1] + ' ' + sd;
         if (sm === em) return SEASONAL_MONTH_SHORT[sm - 1] + ' ' + sd + '–' + ed;
         return SEASONAL_MONTH_SHORT[sm - 1] + ' ' + sd + ' – ' + SEASONAL_MONTH_SHORT[em - 1] + ' ' + ed;
     }
 
-    function getSeasonalEventsForYear(y) {
+    function getEasterDate(y) {
+        var a = y % 19;
+        var b = Math.floor(y / 100);
+        var c = y % 100;
+        var d = Math.floor(b / 4);
+        var e = b % 4;
+        var f = Math.floor((b + 8) / 25);
+        var g = Math.floor((b - f + 1) / 3);
+        var h = (19 * a + b - d - g + 15) % 30;
+        var i = Math.floor(c / 4);
+        var k = c % 4;
+        var l = (32 + 2 * e + 2 * i - h - k) % 7;
+        var m = Math.floor((a + 11 * h + 22 * l) / 451);
+        var month = Math.floor((h + l - 7 * m + 114) / 31);
+        var day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(y, month - 1, day);
+    }
+
+    function getHolidayEventsForYear(y) {
+        var easter = getEasterDate(y);
+        var easterStart = new Date(y, easter.getMonth(), easter.getDate() - 6);
+        var esm = easterStart.getMonth() + 1;
+        var esd = easterStart.getDate();
+        var eem = easter.getMonth() + 1;
+        var eed = easter.getDate();
+
+        return [
+            {
+                key: 'new-years-day',
+                id: y + ':new-years',
+                category: 'holiday',
+                name: "new year's",
+                theme: 'newyears',
+                sm: 1, sd: 1, em: 1, ed: 1, dur: 2,
+                dateLabel: 'dec 31 – jan 1',
+                startDate: new Date(y, 0, 1),
+                endDate: new Date(y, 0, 1)
+            },
+            {
+                key: 'easter-week',
+                id: y + ':easter-week',
+                category: 'holiday',
+                name: 'easter week',
+                theme: 'easter',
+                sm: esm, sd: esd, em: eem, ed: eed, dur: 7,
+                dateLabel: formatSeasonalRange(esm, esd, eem, eed),
+                startDate: easterStart,
+                endDate: easter
+            },
+            {
+                key: 'halloween',
+                id: y + ':halloween',
+                category: 'holiday',
+                name: 'halloween',
+                theme: 'halloween',
+                sm: 10, sd: 31, em: 10, ed: 31, dur: 1,
+                dateLabel: 'oct 31',
+                startDate: new Date(y, 9, 31),
+                endDate: new Date(y, 9, 31)
+            },
+            {
+                key: 'christmas',
+                id: y + ':christmas',
+                category: 'holiday',
+                name: 'christmas',
+                theme: 'christmas',
+                sm: 12, sd: 24, em: 12, ed: 26, dur: 3,
+                dateLabel: 'dec 24–26',
+                startDate: new Date(y, 11, 24),
+                endDate: new Date(y, 11, 26)
+            },
+            {
+                key: 'new-years-eve',
+                id: (y + 1) + ':new-years',
+                category: 'holiday',
+                name: "new year's",
+                theme: 'newyears',
+                sm: 12, sd: 31, em: 12, ed: 31, dur: 2,
+                dateLabel: 'dec 31 – jan 1',
+                startDate: new Date(y, 11, 31),
+                endDate: new Date(y, 11, 31)
+            }
+        ];
+    }
+
+    function getPrideEventsForYear(y) {
         var feb15 = new Date(y, 1, 15);
         var aroStart = 15 + ((7 - feb15.getDay()) % 7);
         var oct31Dow = new Date(y, 9, 31).getDay();
@@ -199,6 +378,7 @@
             return {
                 key: ev.key,
                 id: y + ':' + ev.key,
+                category: 'pride',
                 name: ev.name,
                 theme: ev.theme,
                 sm: ev.sm,
@@ -207,31 +387,47 @@
                 ed: ev.ed,
                 dur: ev.dur,
                 dateLabel: formatSeasonalRange(ev.sm, ev.sd, ev.em, ev.ed),
-                startDate: new Date(y, ev.sm - 1, ev.sd)
+                startDate: new Date(y, ev.sm - 1, ev.sd),
+                endDate: new Date(y, ev.em - 1, ev.ed)
             };
         });
     }
 
-    function getActiveSeasonalEvent(now) {
+    function getActiveHolidayEvent(now) {
         var dObj = now || new Date();
         var y = dObj.getFullYear();
-        var curVal = (dObj.getMonth() + 1) * 100 + dObj.getDate();
-        var list = getSeasonalEventsForYear(y);
+        var today = new Date(y, dObj.getMonth(), dObj.getDate());
+        var list = getHolidayEventsForYear(y);
         var best = null;
         for (var i = 0; i < list.length; i++) {
             var ev = list[i];
-            if (curVal >= ev.sm * 100 + ev.sd && curVal <= ev.em * 100 + ev.ed) {
+            if (today >= ev.startDate && today <= ev.endDate) {
                 if (!best || ev.dur < best.dur) best = ev;
             }
         }
         return best;
     }
 
-    function getNextSeasonalEvent(now) {
+    function getActivePrideEvent(now) {
         var dObj = now || new Date();
         var y = dObj.getFullYear();
         var today = new Date(y, dObj.getMonth(), dObj.getDate());
-        var candidates = getSeasonalEventsForYear(y).concat(getSeasonalEventsForYear(y + 1));
+        var list = getPrideEventsForYear(y);
+        var best = null;
+        for (var i = 0; i < list.length; i++) {
+            var ev = list[i];
+            if (today >= ev.startDate && today <= ev.endDate) {
+                if (!best || ev.dur < best.dur) best = ev;
+            }
+        }
+        return best;
+    }
+
+    function getNextEventFromGetter(getter, now) {
+        var dObj = now || new Date();
+        var y = dObj.getFullYear();
+        var today = new Date(y, dObj.getMonth(), dObj.getDate());
+        var candidates = getter(y).concat(getter(y + 1));
         var best = null;
         for (var i = 0; i < candidates.length; i++) {
             var ev = candidates[i];
@@ -240,49 +436,98 @@
             }
         }
         if (!best) return null;
-        var daysUntil = Math.round((best.startDate - today) / 86400000);
         return {
             key: best.key,
             id: best.id,
+            category: best.category,
             name: best.name,
             theme: best.theme,
             dateLabel: best.dateLabel,
-            daysUntil: daysUntil
+            daysUntil: Math.round((best.startDate - today) / 86400000)
         };
     }
 
-    function getActiveSeasonalTheme(now) {
-        var ev = getActiveSeasonalEvent(now);
-        return ev ? ev.theme : null;
+    function getNextHolidayEvent(now) {
+        return getNextEventFromGetter(getHolidayEventsForYear, now);
     }
 
-    function isSeasonalThemesEnabled() {
+    function getNextPrideEvent(now) {
+        return getNextEventFromGetter(getPrideEventsForYear, now);
+    }
+
+    function isHolidayThemesEnabled() {
+        return localStorage.getItem('seasonal-holiday-themes') !== 'false';
+    }
+
+    function isPrideThemesEnabled() {
         return localStorage.getItem('seasonal-pride-themes') !== 'false';
     }
 
-    function isSeasonalOverridden(ev) {
-        var active = ev || getActiveSeasonalEvent();
-        if (!active) return false;
-        return localStorage.getItem('seasonal-override-event') === active.id;
+    function isEventOverridden(ev) {
+        if (!ev) return false;
+        if (ev.category === 'holiday') {
+            return localStorage.getItem('seasonal-override-holiday') === ev.id;
+        }
+        return localStorage.getItem('seasonal-override-pride') === ev.id ||
+            localStorage.getItem('seasonal-override-event') === ev.id;
     }
 
     function setSeasonalOverride(ev) {
-        var active = ev || getActiveSeasonalEvent();
-        if (active) localStorage.setItem('seasonal-override-event', active.id);
+        if (!ev) return;
+        if (ev.category === 'holiday') {
+            localStorage.setItem('seasonal-override-holiday', ev.id);
+        } else {
+            localStorage.setItem('seasonal-override-pride', ev.id);
+            localStorage.setItem('seasonal-override-event', ev.id);
+        }
     }
 
-    function clearSeasonalOverride() {
-        localStorage.removeItem('seasonal-override-event');
+    function clearSeasonalOverride(category) {
+        if (!category || category === 'holiday') {
+            localStorage.removeItem('seasonal-override-holiday');
+        }
+        if (!category || category === 'pride') {
+            localStorage.removeItem('seasonal-override-pride');
+            localStorage.removeItem('seasonal-override-event');
+        }
+    }
+
+    function getActiveSeasonalEvent(now) {
+        var hEv = getActiveHolidayEvent(now);
+        var pEv = getActivePrideEvent(now);
+        var list = [];
+        if (hEv && isHolidayThemesEnabled()) list.push({ ev: hEv, prio: 0 });
+        if (pEv && isPrideThemesEnabled()) list.push({ ev: pEv, prio: 1 });
+        if (list.length) {
+            list.sort(function (a, b) {
+                return (a.ev.dur - b.ev.dur) || (a.prio - b.prio);
+            });
+            return list[0].ev;
+        }
+        return hEv || pEv || null;
+    }
+
+    function getEffectiveAutoEvent(now) {
+        var list = [];
+        if (isHolidayThemesEnabled()) {
+            var hEv = getActiveHolidayEvent(now);
+            if (hEv && !isEventOverridden(hEv)) list.push({ ev: hEv, prio: 0 });
+        }
+        if (isPrideThemesEnabled()) {
+            var pEv = getActivePrideEvent(now);
+            if (pEv && !isEventOverridden(pEv)) list.push({ ev: pEv, prio: 1 });
+        }
+        if (!list.length) return null;
+        list.sort(function (a, b) {
+            return (a.ev.dur - b.ev.dur) || (a.prio - b.prio);
+        });
+        return list[0].ev;
     }
 
     function getEffectiveThemeName() {
         var baseTheme = localStorage.getItem('theme') || 'primary';
-        if (isSeasonalThemesEnabled()) {
-            var activeEv = getActiveSeasonalEvent();
-            if (activeEv && !isSeasonalOverridden(activeEv)) {
-                return activeEv.theme;
-            }
-        }
+        var autoEv = getEffectiveAutoEvent();
+        if (autoEv) return autoEv.theme;
         return baseTheme;
     }
 
@@ -299,6 +544,35 @@
 
     function getEffectiveDataTheme() {
         return resolveDataTheme(getEffectiveThemeName(), localStorage.getItem('dark-mode') !== 'false');
+    }
+
+    function getDefaultEffectForTheme(themeName) {
+        var clean = (themeName || getEffectiveThemeName() || 'primary').replace(/-light$/, '');
+        if (clean === 'christmas') return 'christmas';
+        if (clean === 'halloween') return 'halloween';
+        if (clean === 'easter') return 'easter';
+        if (clean === 'newyears') return 'newyears';
+        if (PRIDE_THEMES.indexOf(clean) !== -1) return 'pride-sparkles';
+        if (clean === 'sakura') return 'sakura-petals';
+        if (clean === 'solar' || clean === 'redshift') return 'embers';
+        if (clean === 'obsidian' || clean === 'cobalt') return 'shooting-stars';
+        if (clean === 'monochrome') return 'rain';
+        return 'stardust';
+    }
+
+    function resolveEffectiveEffect(effectSetting, themeOverride) {
+        var raw = effectSetting || localStorage.getItem('site-effect') || 'none';
+        if (VALID_EFFECTS.indexOf(raw) === -1) raw = 'none';
+        if (raw === 'auto') {
+            var activeTheme = themeOverride || document.documentElement.getAttribute('data-theme') || getEffectiveDataTheme();
+            return getDefaultEffectForTheme(activeTheme);
+        }
+        return raw;
+    }
+
+    function getPrideColors(themeName) {
+        var clean = (themeName || document.documentElement.getAttribute('data-theme') || '').replace(/-light$/, '');
+        return PRIDE_FLAG_COLORS[clean] || PRIDE_FLAG_COLORS['pride'];
     }
 
     function sync() {
@@ -326,26 +600,6 @@
     function getBgPalette(theme) {
         return BG_PALETTES[theme] || BG_PALETTES['primary'];
     }
-
-    var BG_SWATCHES = {
-        'particles': 'linear-gradient(135deg, #06080d 0%, #25566b 42%, #c48335 78%, #ffebc2 100%)',
-        'static': 'linear-gradient(135deg, #0b0d14 0%, #3d5a73 50%, #9c7442 100%)',
-        'starfield': 'radial-gradient(circle at 30% 40%, #ffffff 0% 12%, #070a14 14% 65%, #1c2d4a 100%)',
-        'matrix': 'linear-gradient(180deg, #050d08 0%, #248a46 60%, #7dff9e 100%)',
-        'constellation': 'linear-gradient(135deg, #070b14 0%, #2d5e8a 50%, #9fd8ff 100%)',
-        'aurora': 'linear-gradient(135deg, #071214 0%, #26ceaa 42%, #9c4dcc 78%, #f288b0 100%)',
-        'none': 'linear-gradient(135deg, #16151c 0% 50%, #2b2936 50% 100%)'
-    };
-
-    var FILTER_SWATCHES = {
-        'none': 'linear-gradient(135deg, #1a1a20 0% 50%, #353540 50% 100%)',
-        'scanlines': 'repeating-linear-gradient(to bottom, #3a3845 0px 2px, #121117 2px 4px)',
-        'phosphor-bloom': 'radial-gradient(circle at center, #ffe8a3 0%, #b87a2e 45%, #120d08 100%)',
-        'vhs': 'linear-gradient(90deg, #ff3b6b 0% 18%, #2a2433 18% 82%, #33d6ff 82% 100%)',
-        'noir': 'linear-gradient(90deg, #0c0c0c 0% 33%, #787878 33% 66%, #f0f0f0 66% 100%)',
-        'sepia': 'linear-gradient(90deg, #2e1d0e 0% 35%, #9c7246 35% 70%, #e8d3b5 70% 100%)',
-        'invert': 'linear-gradient(135deg, #ffffff 0% 50%, #0d0d0d 50% 100%)'
-    };
 
     var SITE_FONTS = ['Noto Serif SC', 'Brass Mono', 'Brass Mono Code', 'OCR A Becker RUS-LAT'];
     var fontCache = {};
@@ -451,6 +705,10 @@
         return FILTER_SWATCHES[filterName] || FILTER_SWATCHES['none'];
     }
 
+    function getEffectSwatch(effectName) {
+        return EFFECT_SWATCHES[effectName] || EFFECT_SWATCHES['auto'];
+    }
+
     var origSync = sync;
     sync = function () {
         var res = origSync();
@@ -469,24 +727,38 @@
 
     window.DevicalsTheme = {
         PRIDE_THEMES: PRIDE_THEMES,
+        HOLIDAY_THEMES: HOLIDAY_THEMES,
         BASE_LIGHT_THEMES: BASE_LIGHT_THEMES,
         BG_PALETTES: BG_PALETTES,
         THEME_SWATCHES: THEME_SWATCHES,
         BG_SWATCHES: BG_SWATCHES,
         FILTER_SWATCHES: FILTER_SWATCHES,
+        EFFECT_SWATCHES: EFFECT_SWATCHES,
+        VALID_EFFECTS: VALID_EFFECTS,
         SITE_FONTS: SITE_FONTS,
         isFlagTheme: isFlagTheme,
-        getSeasonalEventsForYear: getSeasonalEventsForYear,
+        getHolidayEventsForYear: getHolidayEventsForYear,
+        getPrideEventsForYear: getPrideEventsForYear,
+        getSeasonalEventsForYear: getPrideEventsForYear,
+        getActiveHolidayEvent: getActiveHolidayEvent,
+        getActivePrideEvent: getActivePrideEvent,
         getActiveSeasonalEvent: getActiveSeasonalEvent,
-        getNextSeasonalEvent: getNextSeasonalEvent,
-        getActiveSeasonalTheme: getActiveSeasonalTheme,
-        isSeasonalThemesEnabled: isSeasonalThemesEnabled,
-        isSeasonalOverridden: isSeasonalOverridden,
+        getEffectiveAutoEvent: getEffectiveAutoEvent,
+        getNextHolidayEvent: getNextHolidayEvent,
+        getNextPrideEvent: getNextPrideEvent,
+        getNextSeasonalEvent: getNextPrideEvent,
+        isHolidayThemesEnabled: isHolidayThemesEnabled,
+        isPrideThemesEnabled: isPrideThemesEnabled,
+        isSeasonalThemesEnabled: isPrideThemesEnabled,
+        isSeasonalOverridden: isEventOverridden,
         setSeasonalOverride: setSeasonalOverride,
         clearSeasonalOverride: clearSeasonalOverride,
         getEffectiveThemeName: getEffectiveThemeName,
         resolveDataTheme: resolveDataTheme,
         getEffectiveDataTheme: getEffectiveDataTheme,
+        getDefaultEffectForTheme: getDefaultEffectForTheme,
+        resolveEffectiveEffect: resolveEffectiveEffect,
+        getPrideColors: getPrideColors,
         sync: sync,
         apply: sync,
         preview: preview,
@@ -494,6 +766,7 @@
         getSwatch: getSwatch,
         getBgSwatch: getBgSwatch,
         getFilterSwatch: getFilterSwatch,
+        getEffectSwatch: getEffectSwatch,
         isFontAvailable: isFontAvailable,
         applyFont: applyFont,
         applyFilter: applyFilter
@@ -502,9 +775,10 @@
     sync();
 
     window.addEventListener('storage', function (e) {
-        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter') {
+        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-holiday' || e.key === 'seasonal-override-pride' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter') {
             sync();
             if (window.refreshBgTheme) window.refreshBgTheme();
+            if (window.refreshSiteEffect) window.refreshSiteEffect();
         }
     });
 })();

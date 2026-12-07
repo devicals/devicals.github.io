@@ -3196,3 +3196,30 @@ input[type="range"]:active::-moz-range-thumb {
 #anon-name-input {
     text-transform: none !important;
 }
+
+#fx-effect-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1400;
+    display: block;
+}
+
+.settings-seasonal-toggles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.crawler-honeypot {
+    position: fixed;
+    left: -99999px;
+    top: -99999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}

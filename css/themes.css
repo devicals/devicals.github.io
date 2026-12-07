@@ -3325,6 +3325,211 @@
     --flag-ring-4: #3c8ec4;
 }
 
+[data-theme="easter"] {
+    --bg-main: #0b0910;
+    --bg-sidebar: rgba(18, 15, 26, 0.90);
+    --bg-workspace: rgba(13, 10, 19, 0.34);
+    --bg-panel: rgba(22, 18, 32, 0.86);
+    --bg-elevated: #1b1628;
+    --bg-hover: #28213a;
+    --bg-sunken: #0f0c16;
+    --fg-main: #f4eef8;
+    --fg-muted: #b0a3c2;
+    --accent: #e8a7d4;
+    --accent-hover: #a6f0d0;
+    --accent-dim: rgba(232, 167, 212, 0.18);
+    --accent-red: #f5df86;
+    --border: #382e4d;
+    --border-bright: #605082;
+    --edge-hi: #4d4069;
+    --edge-lo: #050408;
+    --destructive: #eb6780;
+    --holiday-ring-1: #e8a7d4;
+    --holiday-ring-2: #a6f0d0;
+    --holiday-ring-3: #f5df86;
+    --holiday-ring-4: #a8d8ff;
+}
+
+[data-theme="easter-light"] {
+    --bg-main: #f7f3fa;
+    --bg-sidebar: rgba(242, 235, 248, 0.92);
+    --bg-workspace: rgba(250, 247, 253, 0.42);
+    --bg-panel: rgba(247, 241, 251, 0.90);
+    --bg-elevated: #eee4f5;
+    --bg-hover: #e2d4ed;
+    --bg-sunken: #ffffff;
+    --fg-main: #251d30;
+    --fg-muted: #68597a;
+    --accent: #9c4696;
+    --accent-hover: #248a6b;
+    --accent-dim: rgba(156, 70, 150, 0.14);
+    --accent-red: #b58918;
+    --border: #d1c0de;
+    --border-bright: #9b82b0;
+    --edge-hi: #ffffff;
+    --edge-lo: #88709c;
+    --destructive: #c43d58;
+    --holiday-ring-1: #9c4696;
+    --holiday-ring-2: #248a6b;
+    --holiday-ring-3: #b58918;
+    --holiday-ring-4: #3c8ec4;
+}
+
+[data-theme="halloween"] {
+    --bg-main: #09060c;
+    --bg-sidebar: rgba(16, 11, 22, 0.90);
+    --bg-workspace: rgba(11, 7, 15, 0.34);
+    --bg-panel: rgba(21, 14, 28, 0.86);
+    --bg-elevated: #1a1124;
+    --bg-hover: #281a36;
+    --bg-sunken: #0d0912;
+    --fg-main: #efe6dc;
+    --fg-muted: #a695ab;
+    --accent: #ff7b24;
+    --accent-hover: #9be84f;
+    --accent-dim: rgba(255, 123, 36, 0.20);
+    --accent-red: #c259f5;
+    --border: #3a264a;
+    --border-bright: #664280;
+    --edge-hi: #523466;
+    --edge-lo: #040206;
+    --destructive: #e04850;
+    --holiday-ring-1: #ff7b24;
+    --holiday-ring-2: #c259f5;
+    --holiday-ring-3: #9be84f;
+    --holiday-ring-4: #ff7b24;
+}
+
+[data-theme="halloween-light"] {
+    --bg-main: #f5efe6;
+    --bg-sidebar: rgba(242, 232, 220, 0.92);
+    --bg-workspace: rgba(250, 245, 238, 0.42);
+    --bg-panel: rgba(246, 238, 228, 0.90);
+    --bg-elevated: #ece0d0;
+    --bg-hover: #e0cfba;
+    --bg-sunken: #fcf9f5;
+    --fg-main: #26181f;
+    --fg-muted: #6e5762;
+    --accent: #c74a00;
+    --accent-hover: #5e2494;
+    --accent-dim: rgba(199, 74, 0, 0.15);
+    --accent-red: #4a7a16;
+    --border: #d4c0ab;
+    --border-bright: #a3866c;
+    --edge-hi: #ffffff;
+    --edge-lo: #8f7259;
+    --destructive: #bd2c35;
+    --holiday-ring-1: #c74a00;
+    --holiday-ring-2: #5e2494;
+    --holiday-ring-3: #4a7a16;
+    --holiday-ring-4: #c74a00;
+}
+
+[data-theme="christmas"] {
+    --bg-main: #060d09;
+    --bg-sidebar: rgba(10, 21, 15, 0.90);
+    --bg-workspace: rgba(7, 15, 11, 0.34);
+    --bg-panel: rgba(13, 27, 19, 0.86);
+    --bg-elevated: #102218;
+    --bg-hover: #193324;
+    --bg-sunken: #08120d;
+    --fg-main: #edf5ee;
+    --fg-muted: #90ab99;
+    --accent: #f0c259;
+    --accent-hover: #ff7373;
+    --accent-dim: rgba(240, 194, 89, 0.18);
+    --accent-red: #db4b4b;
+    --border: #203d2c;
+    --border-bright: #3a6b4d;
+    --edge-hi: #2d543c;
+    --edge-lo: #030705;
+    --destructive: #e05252;
+    --holiday-ring-1: #db4b4b;
+    --holiday-ring-2: #5cd18c;
+    --holiday-ring-3: #f0c259;
+    --holiday-ring-4: #ffffff;
+}
+
+[data-theme="christmas-light"] {
+    --bg-main: #eff5f1;
+    --bg-sidebar: rgba(231, 241, 234, 0.92);
+    --bg-workspace: rgba(244, 249, 246, 0.42);
+    --bg-panel: rgba(238, 245, 240, 0.90);
+    --bg-elevated: #e1ede5;
+    --bg-hover: #d1e3d7;
+    --bg-sunken: #ffffff;
+    --fg-main: #18291e;
+    --fg-muted: #506b58;
+    --accent: #b8252c;
+    --accent-hover: #186b3a;
+    --accent-dim: rgba(184, 37, 44, 0.14);
+    --accent-red: #b58416;
+    --border: #b6ccb9;
+    --border-bright: #7aa184;
+    --edge-hi: #ffffff;
+    --edge-lo: #668f71;
+    --destructive: #b8252c;
+    --holiday-ring-1: #b8252c;
+    --holiday-ring-2: #186b3a;
+    --holiday-ring-3: #b58416;
+    --holiday-ring-4: #186b3a;
+}
+
+[data-theme="newyears"] {
+    --bg-main: #060810;
+    --bg-sidebar: rgba(10, 14, 26, 0.90);
+    --bg-workspace: rgba(7, 10, 19, 0.34);
+    --bg-panel: rgba(13, 18, 34, 0.86);
+    --bg-elevated: #11182c;
+    --bg-hover: #1a2440;
+    --bg-sunken: #080c17;
+    --fg-main: #f0f2f7;
+    --fg-muted: #98a2bd;
+    --accent: #f5d76e;
+    --accent-hover: #fff4c2;
+    --accent-dim: rgba(245, 215, 110, 0.18);
+    --accent-red: #9cc4ff;
+    --border: #253052;
+    --border-bright: #45588f;
+    --edge-hi: #364673;
+    --edge-lo: #030408;
+    --destructive: #e05a68;
+    --holiday-ring-1: #f5d76e;
+    --holiday-ring-2: #fff4c2;
+    --holiday-ring-3: #9cc4ff;
+    --holiday-ring-4: #f5d76e;
+}
+
+[data-theme="newyears-light"] {
+    --bg-main: #f5f3ec;
+    --bg-sidebar: rgba(241, 238, 227, 0.92);
+    --bg-workspace: rgba(249, 247, 241, 0.42);
+    --bg-panel: rgba(245, 242, 233, 0.90);
+    --bg-elevated: #ebe6d8;
+    --bg-hover: #dfd8c5;
+    --bg-sunken: #ffffff;
+    --fg-main: #1b2030;
+    --fg-muted: #5a6278;
+    --accent: #9c7212;
+    --accent-hover: #1f3a75;
+    --accent-dim: rgba(156, 114, 18, 0.15);
+    --accent-red: #36569c;
+    --border: #cfc8b4;
+    --border-bright: #998f73;
+    --edge-hi: #ffffff;
+    --edge-lo: #857b61;
+    --destructive: #bd3342;
+    --holiday-ring-1: #9c7212;
+    --holiday-ring-2: #c49a2b;
+    --holiday-ring-3: #1f3a75;
+    --holiday-ring-4: #9c7212;
+}
+
+:is([data-theme="easter"], [data-theme="easter-light"], [data-theme="halloween"], [data-theme="halloween-light"], [data-theme="christmas"], [data-theme="christmas-light"], [data-theme="newyears"], [data-theme="newyears-light"]) .custom-cursor-ring svg path:nth-child(1) { stroke: var(--holiday-ring-1); }
+:is([data-theme="easter"], [data-theme="easter-light"], [data-theme="halloween"], [data-theme="halloween-light"], [data-theme="christmas"], [data-theme="christmas-light"], [data-theme="newyears"], [data-theme="newyears-light"]) .custom-cursor-ring svg path:nth-child(2) { stroke: var(--holiday-ring-2); }
+:is([data-theme="easter"], [data-theme="easter-light"], [data-theme="halloween"], [data-theme="halloween-light"], [data-theme="christmas"], [data-theme="christmas-light"], [data-theme="newyears"], [data-theme="newyears-light"]) .custom-cursor-ring svg path:nth-child(3) { stroke: var(--holiday-ring-3); }
+:is([data-theme="easter"], [data-theme="easter-light"], [data-theme="halloween"], [data-theme="halloween-light"], [data-theme="christmas"], [data-theme="christmas-light"], [data-theme="newyears"], [data-theme="newyears-light"]) .custom-cursor-ring svg path:nth-child(4) { stroke: var(--holiday-ring-4); }
+
 [data-flag-theme="1"] .sidebar {
     border-right: 2px solid transparent;
     border-image: var(--flag-v) 1;

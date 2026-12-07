@@ -1,3 +1,4 @@
 bucket/
 .vscode/
-combine.py
+debug.py
+log.txt

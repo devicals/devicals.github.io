@@ -9,6 +9,7 @@
         if (!window.DevicalsTheme) return '';
         if (previewMode === 'theme' && window.DevicalsTheme.getSwatch) return window.DevicalsTheme.getSwatch(val);
         if (previewMode === 'bg' && window.DevicalsTheme.getBgSwatch) return window.DevicalsTheme.getBgSwatch(val);
+        if (previewMode === 'effect' && window.DevicalsTheme.getEffectSwatch) return window.DevicalsTheme.getEffectSwatch(val);
         if (previewMode === 'filter' && window.DevicalsTheme.getFilterSwatch) return window.DevicalsTheme.getFilterSwatch(val);
         return '';
     }
@@ -17,6 +18,7 @@
         if (!previewMode || !val) return;
         if (previewMode === 'theme' && window.previewThemeOption) window.previewThemeOption(val);
         else if (previewMode === 'bg' && window.previewBgOption) window.previewBgOption(val);
+        else if (previewMode === 'effect' && window.previewEffectOption) window.previewEffectOption(val);
         else if (previewMode === 'filter' && window.previewFilterOption) window.previewFilterOption(val);
         else if (previewMode === 'font' && window.previewFontOption) window.previewFontOption(val);
     }
@@ -25,6 +27,7 @@
         if (!previewMode) return;
         if (previewMode === 'theme' && window.cancelThemePreview) window.cancelThemePreview();
         else if (previewMode === 'bg' && window.cancelBgPreview) window.cancelBgPreview();
+        else if (previewMode === 'effect' && window.cancelEffectPreview) window.cancelEffectPreview();
         else if (previewMode === 'filter' && window.cancelFilterPreview) window.cancelFilterPreview();
         else if (previewMode === 'font' && window.cancelFontPreview) window.cancelFontPreview();
     }
@@ -122,8 +125,8 @@
 
         var previewMode = selectEl.getAttribute('data-cselect-preview') || (selectEl.id === 'theme-selector' ? 'theme' : '');
         var noLive = selectEl.getAttribute('data-cselect-no-live') === '1';
-        var isRichGrid = previewMode === 'theme' || previewMode === 'bg' || previewMode === 'filter' || previewMode === 'font';
-        var hasSwatch = previewMode === 'theme' || previewMode === 'bg' || previewMode === 'filter';
+        var isRichGrid = previewMode === 'theme' || previewMode === 'bg' || previewMode === 'effect' || previewMode === 'filter' || previewMode === 'font';
+        var hasSwatch = previewMode === 'theme' || previewMode === 'bg' || previewMode === 'effect' || previewMode === 'filter';
         var isFontPicker = previewMode === 'font';
         var desc = getDescriptor();
 
@@ -178,7 +181,7 @@
             searchInput.className = 'cselect-search';
             searchInput.placeholder = isFontPicker
                 ? 'search or type any system font...'
-                : (previewMode === 'bg' ? 'search backgrounds...' : (previewMode === 'filter' ? 'search filters...' : 'search themes...'));
+                : (previewMode === 'bg' ? 'search backgrounds...' : (previewMode === 'effect' ? 'search effects...' : (previewMode === 'filter' ? 'search filters...' : 'search themes...')));
             searchInput.autocomplete = 'off';
             searchInput.spellcheck = false;
             searchWrap.appendChild(searchInput);

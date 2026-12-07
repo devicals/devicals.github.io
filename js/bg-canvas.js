@@ -516,7 +516,7 @@
         return true;
     }
 
-    var glReady = initWebGL();
+        var glReady = initWebGL();
     var width = 0, height = 0, invMinDim = 1;
     var mouseX = 0, mouseY = 0, targetMouseX = 0, targetMouseY = 0;
     var hasPointer = false;
@@ -1018,7 +1018,7 @@
             mode = savedMode;
             applyMode();
         }
-        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-pride-themes') applyTint();
+        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes') applyTint();
     });
 
     window.setBgEffect = function (val) {
