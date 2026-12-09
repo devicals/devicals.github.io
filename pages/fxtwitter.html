@@ -670,9 +670,17 @@
                 s = s.replace(/(https?:\/\/[^\s<]+)/g, (match) => {
                     let clean = match;
                     let trailing = '';
-                    while (/[.,)!?;:]$/.test(clean)) {
-                        trailing = clean.slice(-1) + trailing;
-                        clean = clean.slice(0, -1);
+                    while (true) {
+                        const entMatch = clean.match(/(&quot;|&#39;|&gt;|&lt;)$/);
+                        if (entMatch) {
+                            trailing = entMatch[1] + trailing;
+                            clean = clean.slice(0, -entMatch[1].length);
+                        } else if (/[.,)!?;:]$/.test(clean)) {
+                            trailing = clean.slice(-1) + trailing;
+                            clean = clean.slice(0, -1);
+                        } else {
+                            break;
+                        }
                     }
                     return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>${trailing}`;
                 });

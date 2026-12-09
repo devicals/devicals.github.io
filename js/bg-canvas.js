@@ -33,7 +33,7 @@
             lastCursorMode = 'text';
             return 'text';
         }
-        lastCursorMode = target.closest('a, button, select, label, .nav-item, .action-btn, .folder-toc-row, .icon-btn, .latest-blog-window, .tilt-wrapper, .cselect-trigger, .cselect-option, .cmd-palette-item, [onclick]') ? 'hover' : '';
+        lastCursorMode = target.closest('a, button, select, label, .nav-item, .action-btn, .folder-toc-row, .icon-btn, .latest-blog-window, .cselect-trigger, .cselect-option, .cmd-palette-item, [onclick]') ? 'hover' : '';
         return lastCursorMode;
     }
 
@@ -948,7 +948,7 @@
         move: function (x, y, cursorMode) {
             var now = performance.now();
             lastInteractionTime = now;
-            if (!hasPointer) { mouseX = x; mouseY = y; hasPointer = true; }
+            if (!hasPointer) { mouseX = x - wsLeft; mouseY = y - wsTop; hasPointer = true; }
             targetMouseX = x; targetMouseY = y;
             if (cursorEl && now - lastTouchTime > 600) {
                 cursorEl.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
@@ -1055,6 +1055,17 @@
         }
     }
 
+    function syncRect() {
+        if (wsMount) {
+            var r = wsMount.getBoundingClientRect();
+            wsLeft = r.left;
+            wsTop = r.top;
+        } else {
+            wsLeft = 0;
+            wsTop = 0;
+        }
+    }
+
     function resize() {
         var nw, nh;
         if (wsMount) {
@@ -1115,7 +1126,10 @@
             applyMode();
         }
         if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'merged-theme-state') applyTint();
+        if (e.key === 'sidebar-pos' || e.key === 'tilted-windows') requestAnimationFrame(syncRect);
     });
+
+    window.syncBgRect = syncRect;
 
     window.setBgEffect = function (val) {
         savedMode = normalizeMode(val);

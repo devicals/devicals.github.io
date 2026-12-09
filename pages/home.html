@@ -778,7 +778,7 @@
             function initAnonCanvasOnce() {
                 if (anonCanvasInitialized) return;
                 const rect = anonCanvas.getBoundingClientRect();
-                const targetW = Math.max(480, Math.round(rect.width || 760));
+                const targetW = Math.max(200, Math.round(rect.width || 760));
                 const targetH = 260;
                 anonCanvas.width = targetW;
                 anonCanvas.height = targetH;
@@ -1149,7 +1149,7 @@
                 await anonImageQueue;
 
                 const messageText = textEl.value.trim();
-                const drawingData = anonCanvasInitialized ? cropAnonCanvas(anonCanvas) : null;
+                const drawingData = (anonDrawingActive && anonCanvasInitialized) ? cropAnonCanvas(anonCanvas) : null;
                 const imagesData = anonPastedImages.length ? [...anonPastedImages] : null;
 
                 if (!messageText && !drawingData && !imagesData) {

@@ -11,7 +11,6 @@ let renderedInboxIds = new Set();
 let knownInboxIds = new Set();
 let pendingNewRows = [];
 let inboxTotalCount = 0;
-let inboxLoadedCount = 0;
 let inboxScrollBound = false;
 
 function isOwnerSilent() {
@@ -160,7 +159,6 @@ function prependRowsToInboxDOM(rows) {
         return buildInboxCardHTML(r);
     }).join('');
     listEl.insertAdjacentHTML('afterbegin', fragmentHtml);
-    inboxLoadedCount = renderedInboxIds.size;
     updateLoadMoreInboxBtn();
 }
 
@@ -230,7 +228,6 @@ async function pollInbox(forceRender) {
                     rows.forEach(r => renderedInboxIds.add(r.id));
                     listEl.innerHTML = rows.map(buildInboxCardHTML).join('');
                 }
-                inboxLoadedCount = renderedInboxIds.size;
 
                 const lastChecked = getInboxLastChecked();
                 if (rows.length && getRowTimestamp(rows[0]) > lastChecked) {
@@ -250,7 +247,7 @@ async function pollInbox(forceRender) {
             Array.from(renderedInboxIds).forEach(id => {
                 if (!dbIds.has(id)) {
                     renderedInboxIds.delete(id);
-                    const card = listEl.querySelector(`[data-inbox-id="${CSS.escape(id)}"]`);
+                    const card = listEl.querySelector(`[data-inbox-id="${CSS.escape(String(id))}"]`);
                     if (card) card.remove();
                 }
             });
@@ -332,7 +329,7 @@ window.loadMoreInboxMessages = async function () {
         btn.textContent = 'loading...';
     }
     try {
-        const res = await Devicals.api(`/inbox?limit=${INBOX_PAGE_SIZE}&offset=${inboxLoadedCount}`);
+        const res = await Devicals.api(`/inbox?limit=${INBOX_PAGE_SIZE}&offset=${renderedInboxIds.size}`);
         const rows = (res?.messages || []).filter(r => !renderedInboxIds.has(r.id));
         if (typeof res?.total === 'number') inboxTotalCount = res.total;
         if (rows.length) {
@@ -342,7 +339,6 @@ window.loadMoreInboxMessages = async function () {
                 return buildInboxCardHTML(r);
             }).join('');
             listEl.insertAdjacentHTML('beforeend', html);
-            inboxLoadedCount = renderedInboxIds.size;
         }
     } catch (e) {}
     updateLoadMoreInboxBtn();
@@ -374,7 +370,6 @@ window.stopInboxMonitor = function () {
     knownInboxIds = new Set();
     pendingNewRows = [];
     inboxTotalCount = 0;
-    inboxLoadedCount = 0;
     updateInboxBadge(0);
 };
 
@@ -385,7 +380,6 @@ window.renderInboxPage = async function () {
     knownInboxIds = new Set();
     pendingNewRows = [];
     inboxTotalCount = 0;
-    inboxLoadedCount = 0;
     const container = document.getElementById('page-content');
     container.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; padding-bottom:12px; border-bottom:1px dashed var(--border-bright);">
@@ -431,9 +425,8 @@ window.deleteInboxMessage = async function (id) {
     renderedInboxIds.delete(id);
     knownInboxIds.delete(id);
     inboxTotalCount = Math.max(0, inboxTotalCount - 1);
-    inboxLoadedCount = renderedInboxIds.size;
     pendingNewRows = pendingNewRows.filter(r => r.id !== id);
-    const card = document.querySelector(`[data-inbox-id="${CSS.escape(id)}"]`);
+    const card = document.querySelector(`[data-inbox-id="${CSS.escape(String(id))}"]`);
     if (card) card.remove();
     const listEl = document.getElementById('inbox-list');
     if (listEl && !renderedInboxIds.size && !pendingNewRows.length) {
@@ -457,7 +450,6 @@ window.clearAllInboxMessages = async function () {
     knownInboxIds = new Set();
     pendingNewRows = [];
     inboxTotalCount = 0;
-    inboxLoadedCount = 0;
     const listEl = document.getElementById('inbox-list');
     if (listEl) {
         listEl.innerHTML = '<span data-inbox-empty="1" style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no messages yet.</span>';

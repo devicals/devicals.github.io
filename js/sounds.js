@@ -35,7 +35,7 @@
             var labelWithCheck = t.closest('label');
             if (labelWithCheck && labelWithCheck.querySelector('input[type="checkbox"]')) return;
 
-            if (t.closest('.ui-icon-del, .btn-del, .tl-item-remove, .anon-image-remove, .md-inline-img-del')) {
+            if (t.closest('.ui-icon-del, .btn-del, .anon-image-remove, .md-inline-img-del')) {
                 playFn('del');
                 return;
             }
@@ -45,7 +45,7 @@
                 return;
             }
 
-            if (t.closest('[data-copy-blog], [data-copy-dl], [data-copy-proj], [data-copy-code], .post-id-btn, [onclick*="copy"]')) {
+            if (t.closest('[data-copy-blog], [data-copy-proj], .post-id-btn, [onclick*="copy"]')) {
                 playFn('copy');
                 return;
             }
@@ -250,16 +250,10 @@
         return buf;
     }
 
-function noiseTick(c, dur, hpFreq, peak, dest) {
+    function noiseTick(c, dur, hpFreq, peak, dest) {
         var now = c.currentTime;
-        var len = Math.max(1, Math.floor(c.sampleRate * dur));
-        var buf = c.createBuffer(1, len, c.sampleRate);
-        var ch = buf.getChannelData(0);
-        for (var i = 0; i < len; i++) {
-            ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
-        }
         var src = c.createBufferSource();
-        src.buffer = buf;
+        src.buffer = getShortNoiseBuffer(c);
         var hp = c.createBiquadFilter();
         hp.type = 'highpass';
         hp.frequency.setValueAtTime(hpFreq, now);
@@ -269,7 +263,8 @@ function noiseTick(c, dur, hpFreq, peak, dest) {
         src.connect(hp);
         hp.connect(gain);
         gain.connect(dest || c.destination);
-        src.start(now);
+        var maxOff = Math.max(0, src.buffer.duration - dur - 0.01);
+        src.start(now, Math.random() * maxOff, dur + 0.005);
     }
 
     function noisePatter(c, dur, bpFreq, q, peak, dest) {

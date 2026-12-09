@@ -21,8 +21,8 @@
 
     var TOP_BOX_SELECTOR = '.announcement-toast, .admin-card, .admin-user-card, .folder-toc-row, .doc-nav-btn, .not-found-panel, .markdown-body pre, .markdown-body blockquote';
     var TOP_TEXT_CONTAINERS = '#page-content h1, #page-content h2, #page-content h3, #page-content .admin-section-title';
-    var IFRAME_BOX_SELECTOR = '.about-column, .anon-msg-window, .latest-blog-window, .proj-card, .code-app-win, .ev-window, .dl-card, .fx-search-win, .flat-list-item, .bday-card, .tz-card, .tweet-card, .quote-block, .tier-row, .pool-area, .cloud-sync-note, .notif-bar, .pronoun-badge, .ui-btn, .markdown-body pre, .markdown-body blockquote';
-    var IFRAME_TEXT_CONTAINERS = 'h1, h2, h3, .flat-title, .panel-section-title, .tl-title, #about-bio-container p, #about-pronouns-note p';
+    var IFRAME_BOX_SELECTOR = '.about-column, .anon-msg-window, .latest-blog-window, .proj-card, .code-app-win, .ev-window, .fx-search-win, .flat-list-item, .bday-card, .tz-card, .tweet-card, .quote-block, .cloud-sync-note, .notif-bar, .pronoun-badge, .ui-btn, .markdown-body pre, .markdown-body blockquote';
+    var IFRAME_TEXT_CONTAINERS = 'h1, h2, h3, .flat-title, #about-bio-container p, #about-pronouns-note p';
 
     var MAX_SPLASHES = 120;
     var MAX_DRIPS = 75;
@@ -1982,7 +1982,7 @@
             syncInteractToggleUI();
             if (!isInteractEnabled()) { clearInteractions(); boxList = []; }
             else boxesDirty = true;
-        } else if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes') {
+        } else if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'merged-theme-state') {
             applyCurrentEffect(true);
         }
     });

@@ -187,7 +187,7 @@
                             }
                         }
 
-                        renderTabs();
+                        renderTabs(Boolean(targetId));
 
                         if (targetId) {
                             setTimeout(() => {
@@ -208,13 +208,13 @@
                 window.parent.history.replaceState(null, null, `#${baseHash}?tab=${encodeURIComponent(currentTabKey)}`);
             }
 
-            function renderTabs() {
+            function renderTabs(preserveId = false) {
                 const tabsEl = document.getElementById('project-tabs');
                 tabsEl.innerHTML = '';
                 const keys = Object.keys(projectsData.tabs || {});
                 if (!keys.length) return;
                 if (!currentTabKey || !projectsData.tabs[currentTabKey]) currentTabKey = keys[0];
-                updateTabUrl();
+                if (!preserveId) updateTabUrl();
 
                 keys.forEach(k => {
                     const count = (projectsData.tabs[k].projects || []).length;

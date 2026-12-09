@@ -31,7 +31,6 @@ function getAdminTabs() {
     return [
         { key: 'users', label: 'users' },
         { key: 'anns', label: 'announcements' },
-        { key: 'codes', label: 'share codes' },
         { key: 'chat', label: 'admin chat', align: 'right' }
     ];
 }
@@ -72,13 +71,7 @@ window.renderAdminSection = async function (section) {
     if (!view) return;
     view.innerHTML = '<span style="color:var(--fg-muted);">loading...</span>';
 
-    if (section === 'codes') {
-        view.innerHTML = `
-            <div class="admin-section-title">manage tier list share codes</div>
-            <div id="admin-codes-list" class="flat-list-container">loading...</div>
-        `;
-        loadAdminShareCodes();
-    } else if (section === 'chat') {
+    if (section === 'chat') {
         view.innerHTML = `
             <div class="admin-section-title">admin chat</div>
             <div class="admin-card" style="display:flex; flex-direction:column; height: 500px; padding:0; overflow:hidden;">
@@ -174,54 +167,6 @@ window.renderAdminSection = async function (section) {
         const postBtn = document.getElementById('admin-ann-post-btn');
         if (postBtn) postBtn.addEventListener('click', postAdminAnnouncement);
         loadAdminAnnouncements();
-    }
-};
-
-async function loadAdminShareCodes() {
-    if (!checkAdminAccess()) return;
-    const listEl = document.getElementById('admin-codes-list');
-    if (!listEl) return;
-    try {
-        const res = await Devicals.api('/admin/shares');
-        const data = res?.shares || [];
-        if (!data.length) {
-            listEl.innerHTML = '<span style="color:var(--fg-muted);">no share codes found.</span>';
-            return;
-        }
-        listEl.innerHTML = data.map(item => {
-            const creator = item.creator_name || 'unknown / anon';
-            const title = item.name || 'untitled list';
-            const dateStr = item.created_at ? new Date(item.created_at).toLocaleString() : 'unknown date';
-            const expStr = item.expires_at ? new Date(item.expires_at).toLocaleDateString() : 'never';
-            const usesStr = item.max_uses ? `${item.uses || 0}/${item.max_uses}` : 'unlimited';
-
-            return `
-                <div class="admin-card admin-card-row">
-                    <div>
-                        <div style="font-weight:bold; color:var(--accent); font-size:16px;">CODE: ${Devicals.escapeHTML(item.code)}</div>
-                        <div style="color:var(--fg-main); font-size:13px; margin-top:4px;">Title: ${Devicals.escapeHTML(title)}</div>
-                        <div style="color:var(--fg-muted); font-size:11px; margin-top:2px;">Creator: ${Devicals.escapeHTML(creator)} &middot; Expires: ${Devicals.escapeHTML(expStr)} &middot; Uses: ${Devicals.escapeHTML(usesStr)} &middot; ${Devicals.escapeHTML(dateStr)}</div>
-                    </div>
-                    <button type="button" class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-share="${Devicals.escapeHTML(item.code)}">${Devicals.icons.del(13)}</button>
-                </div>
-            `;
-        }).join('');
-        listEl.querySelectorAll('[data-del-share]').forEach(btn => {
-            btn.addEventListener('click', () => adminDeleteShareCode(btn.dataset.delShare));
-        });
-    } catch (e) {
-        listEl.innerHTML = `<span style="color:var(--destructive);">failed to load share codes: ${Devicals.escapeHTML(e.message)}</span>`;
-    }
-}
-
-window.adminDeleteShareCode = async function (code) {
-    if (!checkAdminAccess()) return;
-    if (!await window.guiConfirm('delete this share code?', 'confirm deletion')) return;
-    try {
-        await Devicals.api(`/admin/shares/${encodeURIComponent(code)}`, { method: 'DELETE' });
-        loadAdminShareCodes();
-    } catch (e) {
-        guiAlert(Devicals.escapeHTML(e.message || 'delete failed.'), 'error');
     }
 };
 
@@ -393,7 +338,7 @@ async function loadAdminAnnouncements() {
         if (anns.length > 0) {
             list.innerHTML = anns.map(a => `
                 <div class="admin-card admin-card-row">
-                    <span style="font-size:14px; line-height:1.6;">${Devicals.escapeHTML(a.content)}</span>
+                    <div class="markdown-body" style="font-size:14px; line-height:1.6; min-width:0; flex:1;">${Devicals.renderMarkdown(a.content || '')}</div>
                     <button type="button" class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-ann="${Devicals.escapeHTML(String(a.id))}">${Devicals.icons.del(13)}</button>
                 </div>
             `).join('');

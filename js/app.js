@@ -411,6 +411,7 @@ function applyActiveNavPos() {
         document.documentElement.setAttribute('data-nav-pos', pos);
     }
     syncIframeTheme();
+    if (window.syncBgRect) requestAnimationFrame(window.syncBgRect);
 }
 
 window.setNavPositionOption = function (idx) {
@@ -732,8 +733,12 @@ function recordValidRoute(routeHash) {
     }
 }
 
+function safeDecodeHash(str) {
+    try { return decodeURIComponent(str || ''); } catch (e) { return str || ''; }
+}
+
 window.goBackFromNotFound = function () {
-    const currentRaw = decodeURIComponent(window.location.hash.substring(1));
+    const currentRaw = safeDecodeHash(window.location.hash.substring(1));
     while (validRouteHistory.length && validRouteHistory[validRouteHistory.length - 1] === currentRaw) {
         validRouteHistory.pop();
     }
@@ -756,8 +761,6 @@ function setIframeUrlNoHistory(iframe, relUrl) {
 }
 
 window.isOwner = false;
-window.escapeAttr = window.Devicals.escapeHTML;
-window.getDeviceId = window.Devicals.getDeviceId;
 
 function updateReadingProgressBar(el) {
     const fill = document.getElementById('reading-progress-fill');
@@ -865,7 +868,6 @@ function getLocalSettingsSnapshot() {
         preset_toggle: getPresetToggleConfig(),
         merged_theme: getStoredMergedTheme(),
         inbox_last_checked: Number(localStorage.getItem('inbox_last_checked_ts') || 0),
-        tierlists: safeParseJsonArray('local_tierlists'),
         worldclocks: safeParseJsonArray('user_world_clocks'),
         birthdays: safeParseJsonArray('user_birthdays'),
         events: safeParseJsonArray('user_events'),
@@ -933,7 +935,6 @@ function mergeSettingsWithLocal(serverSettings) {
         preset_toggle: mergedPresetToggle,
         merged_theme: resolvedMerged,
         inbox_last_checked: inboxLastChecked,
-        tierlists: mergeArrayByNameOrId(s.tierlists, local.tierlists),
         worldclocks: mergeStringArray(s.worldclocks, local.worldclocks),
         birthdays: mergeArrayByNameOrId(s.birthdays, local.birthdays),
         events: mergeArrayByNameOrId(s.events, local.events),
@@ -985,7 +986,6 @@ function applySettingsToLocalStorage(settings) {
             const next = Math.max(cur, Number(settings.inbox_last_checked) || 0);
             if (next > 0) localStorage.setItem('inbox_last_checked_ts', String(next));
         }
-        if (settings.tierlists) localStorage.setItem('local_tierlists', JSON.stringify(settings.tierlists));
         if (settings.worldclocks) localStorage.setItem('user_world_clocks', JSON.stringify(settings.worldclocks));
         if (settings.birthdays) localStorage.setItem('user_birthdays', JSON.stringify(settings.birthdays));
         if (settings.events) localStorage.setItem('user_events', JSON.stringify(settings.events));
@@ -1223,8 +1223,6 @@ window.guiForm = function (fields, title = 'input required') {
         };
     });
 };
-
-window.authorTagHTML = window.Devicals.authorTag;
 
 function isHolidayThemesEnabled() {
     if (window.DevicalsTheme && window.DevicalsTheme.isHolidayThemesEnabled) {
@@ -1677,7 +1675,6 @@ window.syncSettingsToServer = async function () {
                 Number(currentSettings.inbox_last_checked || 0),
                 Number(localStorage.getItem('inbox_last_checked_ts') || 0)
             ),
-            tierlists: safeParseJsonArray('local_tierlists'),
             worldclocks: safeParseJsonArray('user_world_clocks'),
             birthdays: safeParseJsonArray('user_birthdays'),
             events: safeParseJsonArray('user_events'),
@@ -2307,7 +2304,7 @@ function renderCommandPaletteList(query, selectCurrent = false) {
     if (clearBtn) clearBtn.classList.toggle('is-visible', isSearching);
 
     const all = getCommandPaletteEntries();
-    const currentHash = decodeURIComponent(window.location.hash.substring(1)).split('?')[0].replace(/\s+/g, '_');
+    const currentHash = safeDecodeHash(window.location.hash.substring(1)).split('?')[0].replace(/\s+/g, '_');
 
     if (!isSearching) {
         cmdPaletteItems = all;
@@ -2679,12 +2676,12 @@ function setRouteHash(rawPath) {
 }
 
 function findNodeByHash(hash) {
-    const cleanHash = decodeURIComponent(hash).replace(/\s+/g, '_');
+    const cleanHash = safeDecodeHash(hash).replace(/\s+/g, '_');
     return flatNodes.find(n => (n.path || '').replace(/\s+/g, '_') === cleanHash);
 }
 
 function highlightNav() {
-    const hash = decodeURIComponent(window.location.hash.substring(1)).split('?')[0].replace(/\s+/g, '_');
+    const hash = safeDecodeHash(window.location.hash.substring(1)).split('?')[0].replace(/\s+/g, '_');
     document.querySelectorAll('.nav-item').forEach(el => {
         el.classList.remove('active');
         const nodePath = (el.getAttribute('data-path') || el.getAttribute('data-folder-path') || '').replace(/\s+/g, '_');
@@ -2709,7 +2706,7 @@ function isPathInStructure(relPath) {
 async function handleRoute() {
     window.handleRoute = handleRoute;
     const routeToken = ++activeRouteToken;
-    let rawHash = decodeURIComponent(window.location.hash.substring(1));
+    let rawHash = safeDecodeHash(window.location.hash.substring(1));
     if (!rawHash) {
         window.history.replaceState(null, null, '#Index/Home');
         rawHash = 'Index/Home';
@@ -3229,6 +3226,12 @@ async function bootApp() {
                     iwin.__devicalsKeyBridge = true;
                     iwin.addEventListener('keydown', function (ev) {
                         if (ev.defaultPrevented) return;
+                        if (idoc) {
+                            const openModals = idoc.querySelectorAll('.modal, .lightbox-modal');
+                            for (let i = 0; i < openModals.length; i++) {
+                                if (openModals[i].style.display === 'flex') return;
+                            }
+                        }
                         window.handleGlobalKeydown(ev);
                     });
                 }

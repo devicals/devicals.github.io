@@ -1726,11 +1726,11 @@
                     if (totalHours <= 1) {
                         const mins = Math.max(1, Math.ceil(totalMins));
                         label = mins === 1 ? 'in 1 minute' : `in ${mins} minutes`;
-                        daysUntil = 0.05;
+                        daysUntil = Math.max(0.0001, diffMs / (1000 * 60 * 60 * 24));
                     } else if (totalHours <= 5) {
                         const hrs = Math.ceil(totalHours);
                         label = hrs === 1 ? 'in 1 hour' : `in ${hrs} hours`;
-                        daysUntil = 0.1;
+                        daysUntil = Math.max(0.0001, diffMs / (1000 * 60 * 60 * 24));
                     } else {
                         const midToday = pNow.set({ hour: 0, minute: 0, second: 0, millisecond: 0 });
                         const dayDiff = Math.round((nextStart.set({ hour: 0, minute: 0, second: 0, millisecond: 0 }).toMillis() - midToday.toMillis()) / (1000 * 60 * 60 * 24));
@@ -1751,21 +1751,25 @@
                 };
             }
 
+            function makeClampedDate(year, month, day) {
+                return new Date(year, month - 1, Math.min(day, daysInMonth(month, year)));
+            }
+
             function getEventTiming(startDay, startMonth, endDay, endMonth) {
                 const now = new Date();
                 const curYear = now.getFullYear();
                 const today = new Date(curYear, now.getMonth(), now.getDate());
 
-                let startDate = new Date(curYear, startMonth - 1, startDay);
-                let endDate = (endDay && endMonth) ? new Date(curYear, endMonth - 1, endDay) : new Date(curYear, startMonth - 1, startDay);
+                let startDate = makeClampedDate(curYear, startMonth, startDay);
+                let endDate = (endDay && endMonth) ? makeClampedDate(curYear, endMonth, endDay) : makeClampedDate(curYear, startMonth, startDay);
 
                 if (endDate < startDate) {
-                    endDate = new Date(curYear + 1, endMonth - 1, endDay);
+                    endDate = makeClampedDate(curYear + 1, endMonth, endDay);
                 }
 
                 if (endDay && endMonth && endMonth < startMonth) {
-                    const prevStart = new Date(curYear - 1, startMonth - 1, startDay);
-                    const prevEnd = new Date(curYear, endMonth - 1, endDay);
+                    const prevStart = makeClampedDate(curYear - 1, startMonth, startDay);
+                    const prevEnd = makeClampedDate(curYear, endMonth, endDay);
                     if (today >= prevStart && today <= prevEnd) {
                         return { daysUntil: 0, isOngoing: true };
                     }
@@ -1776,10 +1780,10 @@
                 }
 
                 if (startDate < today && endDate < today) {
-                    startDate = new Date(curYear + 1, startMonth - 1, startDay);
-                    endDate = (endDay && endMonth) ? new Date(curYear + 1, endMonth - 1, endDay) : new Date(curYear + 1, startMonth - 1, startDay);
+                    startDate = makeClampedDate(curYear + 1, startMonth, startDay);
+                    endDate = (endDay && endMonth) ? makeClampedDate(curYear + 1, endMonth, endDay) : makeClampedDate(curYear + 1, startMonth, startDay);
                     if (endDate < startDate) {
-                        endDate = new Date(curYear + 2, endMonth - 1, endDay);
+                        endDate = makeClampedDate(curYear + 2, endMonth, endDay);
                     }
                 }
 
@@ -2069,11 +2073,16 @@
                 const raw = document.getElementById('bulk-edit-event-input').value;
                 const lines = raw.split('\n');
                 const newEvents = [];
+                const invalidLines = [];
                 const remainingOld = [...events];
 
-                lines.forEach(line => {
+                lines.forEach((line, idx) => {
+                    if (!line.trim()) return;
                     const parsed = parseEventLine(line);
-                    if (!parsed) return;
+                    if (!parsed) {
+                        invalidLines.push(idx + 1);
+                        return;
+                    }
                     const existingIndex = remainingOld.findIndex(e => e.name.trim().toLowerCase() === parsed.name.toLowerCase());
                     if (existingIndex !== -1) {
                         const matched = remainingOld.splice(existingIndex, 1)[0];
@@ -2082,6 +2091,11 @@
                         newEvents.push(parsed);
                     }
                 });
+
+                if (invalidLines.length) {
+                    Devicals.alertAction(`invalid event format on line(s): ${invalidLines.join(', ')}. fix or remove them before saving.`, 'invalid format');
+                    return;
+                }
 
                 events = newEvents;
                 await syncAllToServer();
@@ -2217,11 +2231,16 @@
                 const raw = document.getElementById('bulk-edit-input').value;
                 const lines = raw.split('\n');
                 const newBirthdays = [];
+                const invalidLines = [];
                 const remainingOld = [...birthdays];
 
-                lines.forEach(line => {
+                lines.forEach((line, idx) => {
+                    if (!line.trim()) return;
                     const parsed = parseBirthdayLine(line);
-                    if (!parsed) return;
+                    if (!parsed) {
+                        invalidLines.push(idx + 1);
+                        return;
+                    }
                     const existingIndex = remainingOld.findIndex(b => b.name.trim().toLowerCase() === parsed.name.toLowerCase());
                     if (existingIndex !== -1) {
                         const matched = remainingOld.splice(existingIndex, 1)[0];
@@ -2230,6 +2249,11 @@
                         newBirthdays.push(parsed);
                     }
                 });
+
+                if (invalidLines.length) {
+                    Devicals.alertAction(`invalid birthday format on line(s): ${invalidLines.join(', ')}. fix or remove them before saving.`, 'invalid format');
+                    return;
+                }
 
                 birthdays = newBirthdays;
                 await syncAllToServer();
@@ -2368,10 +2392,17 @@
                 const raw = document.getElementById('bulk-edit-people-input').value;
                 const lines = raw.split('\n');
                 const newPeople = [];
-                lines.forEach(l => {
+                const invalidLines = [];
+                lines.forEach((l, idx) => {
+                    if (!l.trim()) return;
                     const parsed = parsePersonLine(l);
                     if (parsed) newPeople.push(parsed);
+                    else invalidLines.push(idx + 1);
                 });
+                if (invalidLines.length) {
+                    Devicals.alertAction(`invalid person format on line(s): ${invalidLines.join(', ')}. fix or remove them before saving.`, 'invalid format');
+                    return;
+                }
                 trackedPeople = normalizePeople(newPeople);
                 toggleEditPeopleBox();
                 renderTrackedPeople();
@@ -2856,10 +2887,15 @@
 
             document.addEventListener('keydown', e => {
                 if (e.key === 'Escape') {
-                    closeEventModal();
-                    closeEditBirthdayModal();
-                    closeClockModal();
-                    closePersonModal();
+                    const anyOpen = ['event-modal', 'edit-birthday-modal', 'clock-modal', 'person-modal']
+                        .some(id => document.getElementById(id)?.style.display === 'flex');
+                    if (anyOpen) {
+                        e.preventDefault();
+                        closeEventModal();
+                        closeEditBirthdayModal();
+                        closeClockModal();
+                        closePersonModal();
+                    }
                 } else if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
                     if (document.getElementById('event-modal').style.display === 'flex') {
                         e.preventDefault();

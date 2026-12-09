@@ -398,7 +398,6 @@ html:root .latest-blog-window,
 html:root .proj-card,
 html:root .code-app-win,
 html:root .ev-window,
-html:root .dl-card,
 html:root .fx-search-win,
 html:root .tweet-card {
     border: none;
@@ -423,8 +422,7 @@ html:root .flat-list-item,
 html:root .admin-card,
 html:root .admin-user-card,
 html:root .bday-card,
-html:root .proj-card,
-html:root .dl-card {
+html:root .proj-card {
     contain: layout style;
 }
 
@@ -752,7 +750,6 @@ html:root[data-merged-theme="1"] .latest-blog-window,
 html:root[data-merged-theme="1"] .proj-card,
 html:root[data-merged-theme="1"] .code-app-win,
 html:root[data-merged-theme="1"] .ev-window,
-html:root[data-merged-theme="1"] .dl-card,
 html:root[data-merged-theme="1"] .flat-list-item,
 html:root[data-merged-theme="1"] .commit-card {
     background: var(--m-card-bg);

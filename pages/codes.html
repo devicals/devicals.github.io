@@ -287,12 +287,14 @@
                                     l = l.trim();
                                     if (!l) continue;
                                     if (l === '><') out += String.fromCharCode(65 + ptr);
-                                    else {
-                                        const right = (l.match(/>/g) || []).length;
-                                        const left = (l.match(/</g) || []).length;
-                                        if (right > 0 && left === 0) ptr = (ptr + right) % 26;
-                                        else if (left > 0 && right === 0) ptr = ((ptr - left) % 26 + 26) % 26;
+                                    else if (/^>+$/.test(l)) {
+                                        ptr = (ptr + l.length) % 26;
                                         out += String.fromCharCode(65 + ptr);
+                                    } else if (/^<+$/.test(l)) {
+                                        ptr = ((ptr - l.length) % 26 + 26) % 26;
+                                        out += String.fromCharCode(65 + ptr);
+                                    } else {
+                                        throw new Error(`Invalid pointer token "${l}".`);
                                     }
                                 }
                             }
@@ -425,6 +427,9 @@
                     if (isNaN(fromB) || isNaN(toB) || fromB < 2 || fromB > 62 || toB < 2 || toB > 62) {
                         throw new Error('Bases must be between 2 and 62.');
                     }
+                    const isNeg = val.startsWith('-');
+                    if (isNeg) val = val.slice(1);
+                    if (!val) throw new Error('Enter a number to convert.');
                     if (fromB <= 36) val = val.toUpperCase();
                     let num = 0n;
                     const bFrom = BigInt(fromB);
@@ -439,7 +444,7 @@
                     if (num === 0n) { document.getElementById('base-out').value = BASE_CHARSET[0]; return; }
                     let res = '';
                     while (num > 0n) { res = BASE_CHARSET[Number(num % bTo)] + res; num /= bTo; }
-                    document.getElementById('base-out').value = res;
+                    document.getElementById('base-out').value = (isNeg ? '-' : '') + res;
                 } catch (e) { setWarn('base-warn', e.message || String(e)); }
             }
 

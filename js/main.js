@@ -139,10 +139,6 @@
             libs: ['marked', 'dompurify'],
             body: ['bg-canvas.js', 'effects.js', 'sounds.js']
         },
-        downloads: {
-            libs: [],
-            body: ['bg-canvas.js', 'effects.js', 'sounds.js']
-        },
         projects: {
             libs: [],
             body: ['bg-canvas.js', 'effects.js', 'sounds.js']
@@ -158,10 +154,6 @@
         fxtwitter: {
             libs: [],
             body: ['bg-canvas.js', 'effects.js', 'sounds.js']
-        },
-        ranking: {
-            libs: [],
-            body: ['bg-canvas.js', 'effects.js', 'sounds.js', 'custom-select.js']
         }
     };
 
@@ -761,7 +753,6 @@
         if (!ident.user || !ident.token) return Promise.resolve();
         var prev = ident.user.settings || {};
         var merged = Object.assign({}, prev, {
-            tierlists: safeParseArray('local_tierlists'),
             worldclocks: safeParseArray('user_world_clocks'),
             birthdays: safeParseArray('user_birthdays'),
             events: safeParseArray('user_events'),
@@ -905,7 +896,6 @@
         var lastSegment = segments[segments.length - 1];
         var dirPath = segments.length > 1 ? '/' + segments.slice(0, -1).join('/') : '';
         var hasHtmlExt = /\.html?$/i.test(lastSegment);
-        var hasAnyExt = /\.[a-z0-9]+$/i.test(lastSegment);
         var baseName = lastSegment.replace(/\.html?$/i, '');
 
         if (dirPath === '' && (baseName.toLowerCase() === '404' || baseName.toLowerCase() === 'index')) {
@@ -917,7 +907,7 @@
                 var reqRel = segments.join('/').toLowerCase();
                 var reqBaseLower = ((segments.length > 1 ? segments.slice(0, -1).join('/') + '/' : '') + baseName).toLowerCase();
                 var targets = [];
-                if (hasHtmlExt || hasAnyExt) targets.push(reqRel);
+                if (hasHtmlExt) targets.push(reqRel);
                 targets.push(reqBaseLower + '.html');
                 targets.push(reqBaseLower + '.htm');
                 if (!hasHtmlExt) {
@@ -1018,6 +1008,10 @@
         window.__devicalsKeyBridge = true;
         window.addEventListener('keydown', function (e) {
             if (e.defaultPrevented) return;
+            var openModals = document.querySelectorAll('.modal, .lightbox-modal');
+            for (var i = 0; i < openModals.length; i++) {
+                if (openModals[i].style.display === 'flex') return;
+            }
             try {
                 if (window.parent && typeof window.parent.handleGlobalKeydown === 'function') {
                     window.parent.handleGlobalKeydown(e);
