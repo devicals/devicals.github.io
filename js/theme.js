@@ -14,6 +14,7 @@
         'obsidian', 'phosphor', 'redshift', 'cobalt', 'copper', 'sakura', 'monochrome', 'abyss', 'solar'
     ].concat(HOLIDAY_THEMES);
 
+    var VALID_STYLES = ['default', 'win95', 'aero', 'terminal'];
     var VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
     var VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
     var VALID_EFFECTS = [
@@ -22,6 +23,13 @@
         'pride-sparkles', 'pride-confetti',
         'snow', 'christmas', 'halloween', 'easter', 'newyears'
     ];
+
+    var STYLE_SWATCHES = {
+        'default': 'linear-gradient(90deg, #16151c 0% 34%, #2a2632 34% 38%, #09080c 38% 82%, #e2a94b 82% 100%)',
+        'win95': 'linear-gradient(180deg, #000080 0% 26%, #c0c0c0 26% 78%, #808080 78% 100%)',
+        'aero': 'linear-gradient(180deg, rgba(255,255,255,0.85) 0%, #68c8ff 46%, #1f7cc4 52%, #7ee8ff 100%)',
+        'terminal': 'repeating-linear-gradient(90deg, #060907 0px 4px, #6ed48c 4px 6px)'
+    };
 
     var THEME_SWATCHES = {
         'primary': 'linear-gradient(90deg, #16151c 0% 35%, #e2a94b 35% 75%, #cf6f5e 75% 100%)',
@@ -597,15 +605,86 @@
         } catch (e) {}
     }
 
+    function getEffectiveNavPos(styleName) {
+        var st = (styleName || localStorage.getItem('site-style') || 'default').trim() || 'default';
+        if (VALID_STYLES.indexOf(st) === -1) st = 'default';
+        var taskbarOn = localStorage.getItem('taskbar-enabled') !== 'false';
+        if ((st === 'win95' || st === 'aero') && taskbarOn) {
+            return localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom';
+        }
+        return localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
+    }
+
+    function applyNavPos(styleName, explicitPos) {
+        var pos = explicitPos || getEffectiveNavPos(styleName);
+        document.documentElement.setAttribute('data-nav-pos', pos);
+        return pos;
+    }
+
+    function applyStartBtn(enabled) {
+        var on = enabled === undefined ? (localStorage.getItem('start-btn-enabled') !== 'false') : !!enabled;
+        if (on) {
+            document.documentElement.removeAttribute('data-start-btn');
+        } else {
+            document.documentElement.setAttribute('data-start-btn', 'off');
+        }
+        return on;
+    }
+
+    function applyTopbar(enabled) {
+        var on = enabled === undefined ? (localStorage.getItem('topbar-enabled') !== 'false') : !!enabled;
+        if (on) {
+            document.documentElement.removeAttribute('data-topbar');
+        } else {
+            document.documentElement.setAttribute('data-topbar', 'off');
+        }
+        return on;
+    }
+
+    function applyTaskbar(enabled) {
+        var on = enabled === undefined ? (localStorage.getItem('taskbar-enabled') !== 'false') : !!enabled;
+        if (on) {
+            document.documentElement.removeAttribute('data-taskbar');
+        } else {
+            document.documentElement.setAttribute('data-taskbar', 'off');
+        }
+        return on;
+    }
+
+    function applyStyle(styleName) {
+        var clean = (styleName || 'default').trim() || 'default';
+        if (VALID_STYLES.indexOf(clean) === -1) clean = 'default';
+        if (clean === 'default') {
+            document.documentElement.removeAttribute('data-style');
+        } else {
+            document.documentElement.setAttribute('data-style', clean);
+        }
+        applyTopbar();
+        applyTaskbar();
+        applyStartBtn();
+        applyNavPos(clean);
+        return clean;
+    }
+
     function sync() {
         var effective = null;
         var fontVal = null;
+        var styleVal = null;
+        var navPosVal = null;
+        var startBtnVal = null;
+        var topbarVal = null;
+        var taskbarVal = null;
         if (window.self !== window.top) {
             try {
                 var pDoc = window.parent && window.parent.document.documentElement;
                 if (pDoc) {
                     effective = pDoc.getAttribute('data-theme');
                     fontVal = pDoc.getAttribute('data-font');
+                    styleVal = pDoc.getAttribute('data-style') || 'default';
+                    navPosVal = pDoc.getAttribute('data-nav-pos');
+                    startBtnVal = pDoc.getAttribute('data-start-btn');
+                    topbarVal = pDoc.getAttribute('data-topbar');
+                    taskbarVal = pDoc.getAttribute('data-taskbar');
                 }
             } catch (e) {}
         }
@@ -615,6 +694,14 @@
         }
         applyDomAttributes(effective);
         applyFont(fontVal || localStorage.getItem('site-font') || 'default');
+        var appliedStyle = applyStyle(styleVal || localStorage.getItem('site-style') || 'default');
+        if (navPosVal) applyNavPos(appliedStyle, navPosVal);
+        if (startBtnVal === 'off') applyStartBtn(false);
+        else if (window.self !== window.top && startBtnVal === null) applyStartBtn(true);
+        if (topbarVal === 'off') applyTopbar(false);
+        else if (window.self !== window.top && topbarVal === null) applyTopbar(true);
+        if (taskbarVal === 'off') applyTaskbar(false);
+        else if (window.self !== window.top && taskbarVal === null) applyTaskbar(true);
         if (window.self === window.top) {
             applyFilter(localStorage.getItem('screen-filter') || 'none');
         }
@@ -728,6 +815,10 @@
         return THEME_SWATCHES[clean] || THEME_SWATCHES['primary'];
     }
 
+    function getStyleSwatch(styleName) {
+        return STYLE_SWATCHES[styleName] || STYLE_SWATCHES['default'];
+    }
+
     function getBgSwatch(bgName) {
         return BG_SWATCHES[bgName] || BG_SWATCHES['particles'];
     }
@@ -744,10 +835,12 @@
         PRIDE_THEMES: PRIDE_THEMES,
         HOLIDAY_THEMES: HOLIDAY_THEMES,
         BASE_LIGHT_THEMES: BASE_LIGHT_THEMES,
+        VALID_STYLES: VALID_STYLES,
         VALID_BG_MODES: VALID_BG_MODES,
         VALID_FILTERS: VALID_FILTERS,
         VALID_EFFECTS: VALID_EFFECTS,
         BG_PALETTES: BG_PALETTES,
+        STYLE_SWATCHES: STYLE_SWATCHES,
         THEME_SWATCHES: THEME_SWATCHES,
         BG_SWATCHES: BG_SWATCHES,
         FILTER_SWATCHES: FILTER_SWATCHES,
@@ -777,15 +870,22 @@
         getDefaultEffectForTheme: getDefaultEffectForTheme,
         resolveEffectiveEffect: resolveEffectiveEffect,
         getPrideColors: getPrideColors,
+        getEffectiveNavPos: getEffectiveNavPos,
+        applyNavPos: applyNavPos,
+        applyStartBtn: applyStartBtn,
+        applyTopbar: applyTopbar,
+        applyTaskbar: applyTaskbar,
         sync: sync,
         apply: sync,
         preview: preview,
         getBgPalette: getBgPalette,
         getSwatch: getSwatch,
+        getStyleSwatch: getStyleSwatch,
         getBgSwatch: getBgSwatch,
         getFilterSwatch: getFilterSwatch,
         getEffectSwatch: getEffectSwatch,
         isFontAvailable: isFontAvailable,
+        applyStyle: applyStyle,
         applyFont: applyFont,
         applyFilter: applyFilter
     };
@@ -793,7 +893,7 @@
     sync();
 
     window.addEventListener('storage', function (e) {
-        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-holiday' || e.key === 'seasonal-override-pride' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter') {
+        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-holiday' || e.key === 'seasonal-override-pride' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter' || e.key === 'site-style' || e.key === 'sidebar-pos' || e.key === 'taskbar-pos' || e.key === 'start-btn-enabled' || e.key === 'topbar-enabled' || e.key === 'taskbar-enabled') {
             sync();
             if (window.refreshBgTheme) window.refreshBgTheme();
             if (window.refreshSiteEffect) window.refreshSiteEffect();

@@ -103,7 +103,7 @@
                 if (!isAdminLocal) return;
                 const result = await Devicals.formPrompt([
                     { key: 'title', label: 'blog title' },
-                    { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10 }
+                    { key: 'content', label: 'content', type: 'textarea', rows: 10, markdown: true }
                 ], 'new blog post');
                 if (!result || !result.title || !result.title.trim()) return;
 
@@ -130,7 +130,7 @@
                 }
                 const result = await Devicals.formPrompt([
                     { key: 'title', label: 'blog title', value: b.title },
-                    { key: 'content', label: 'content (markdown, multi-line supported)', type: 'textarea', rows: 10, value: b.content }
+                    { key: 'content', label: 'content', type: 'textarea', rows: 10, value: b.content, markdown: true }
                 ], 'edit blog post');
                 if (!result || !result.title || !result.title.trim()) return;
 

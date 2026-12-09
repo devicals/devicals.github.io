@@ -1287,6 +1287,12 @@
                     `;
                 }
 
+                fieldsEl.querySelectorAll('textarea').forEach(ta => {
+                    if (window.Devicals && window.Devicals.enhanceMarkdownEditor) {
+                        window.Devicals.enhanceMarkdownEditor(ta);
+                    }
+                });
+
                 document.getElementById('edit-section-modal').style.display = 'flex';
             };
 

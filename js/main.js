@@ -13,6 +13,11 @@
         var effective = null;
         var flagAttr = null;
         var savedFont = null;
+        var savedStyle = null;
+        var savedNavPos = null;
+        var savedStartBtn = null;
+        var savedTopbar = null;
+        var savedTaskbar = null;
         if (window.self !== window.top) {
             try {
                 var pDoc = window.parent && window.parent.document.documentElement;
@@ -20,6 +25,11 @@
                     effective = pDoc.getAttribute('data-theme');
                     flagAttr = pDoc.getAttribute('data-flag-theme');
                     savedFont = pDoc.getAttribute('data-font');
+                    savedStyle = pDoc.getAttribute('data-style') || 'default';
+                    savedNavPos = pDoc.getAttribute('data-nav-pos');
+                    savedStartBtn = pDoc.getAttribute('data-start-btn');
+                    savedTopbar = pDoc.getAttribute('data-topbar');
+                    savedTaskbar = pDoc.getAttribute('data-taskbar');
                 }
             } catch (e) {}
         }
@@ -42,6 +52,44 @@
             document.documentElement.setAttribute('data-flag-theme', '1');
         } else {
             document.documentElement.removeAttribute('data-flag-theme');
+        }
+
+        savedStyle = savedStyle || localStorage.getItem('site-style') || 'default';
+        if (savedStyle === 'editorial') savedStyle = 'default';
+        if (savedStyle && savedStyle !== 'default') {
+            document.documentElement.setAttribute('data-style', savedStyle);
+        } else {
+            document.documentElement.removeAttribute('data-style');
+        }
+
+        var taskbarOff = savedTaskbar === 'off' || (savedTaskbar === null && localStorage.getItem('taskbar-enabled') === 'false');
+        var topbarOff = savedTopbar === 'off' || (savedTopbar === null && localStorage.getItem('topbar-enabled') === 'false');
+
+        if (!savedNavPos) {
+            if ((savedStyle === 'win95' || savedStyle === 'aero') && !taskbarOff) {
+                savedNavPos = localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom';
+            } else {
+                savedNavPos = localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
+            }
+        }
+        document.documentElement.setAttribute('data-nav-pos', savedNavPos);
+
+        if (savedStartBtn === 'off' || (savedStartBtn === null && localStorage.getItem('start-btn-enabled') === 'false')) {
+            document.documentElement.setAttribute('data-start-btn', 'off');
+        } else {
+            document.documentElement.removeAttribute('data-start-btn');
+        }
+
+        if (topbarOff) {
+            document.documentElement.setAttribute('data-topbar', 'off');
+        } else {
+            document.documentElement.removeAttribute('data-topbar');
+        }
+
+        if (taskbarOff) {
+            document.documentElement.setAttribute('data-taskbar', 'off');
+        } else {
+            document.documentElement.removeAttribute('data-taskbar');
         }
 
         savedFont = savedFont || localStorage.getItem('site-font') || 'default';
@@ -133,8 +181,6 @@
     };
 
     var manifest = MANIFESTS[pageName] || { libs: [], body: ['bg-canvas.js', 'effects.js', 'sounds.js'] };
-
-    var manifest = MANIFESTS[pageName] || { libs: [], body: ['bg-canvas.js', 'effects.js'] };
     var readyCallbacks = [];
     var isBootComplete = false;
     var markedConfigured = false;
@@ -182,11 +228,426 @@
             window.marked.use({ breaks: true, gfm: true });
             markedConfigured = true;
         }
-        var parsed = window.marked.parse(raw);
+        var normalized = raw.replace(/(^|[\s\n])(data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+)/gi, '$1![image]($2)');
+        var parsed = window.marked.parse(normalized);
         if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-            return window.DOMPurify.sanitize(parsed, { ADD_TAGS: ['center'] });
+            return window.DOMPurify.sanitize(parsed, {
+                ADD_TAGS: ['center'],
+                ADD_DATA_URI_TAGS: ['img']
+            });
         }
         return parsed;
+    }
+
+    function compressImageFile(file, options) {
+        var opts = options || {};
+        var maxDim = opts.maxDim || 1000;
+        var quality = opts.quality || 0.80;
+        var maxGifBytes = opts.maxGifBytes || 768000;
+        return new Promise(function (resolve, reject) {
+            if (!file) {
+                reject(new Error('no file'));
+                return;
+            }
+            if (file.type === 'image/gif' && file.size <= maxGifBytes) {
+                var gifReader = new FileReader();
+                gifReader.onload = function () { resolve(gifReader.result); };
+                gifReader.onerror = function () { reject(new Error('failed to read gif')); };
+                gifReader.readAsDataURL(file);
+                return;
+            }
+            var reader = new FileReader();
+            reader.onerror = function () { reject(new Error('failed to read image')); };
+            reader.onload = function () {
+                var img = new Image();
+                img.onerror = function () { reject(new Error('invalid image')); };
+                img.onload = function () {
+                    var w = img.naturalWidth || img.width;
+                    var h = img.naturalHeight || img.height;
+                    if (w > maxDim || h > maxDim) {
+                        var scale = Math.min(maxDim / w, maxDim / h);
+                        w = Math.max(1, Math.round(w * scale));
+                        h = Math.max(1, Math.round(h * scale));
+                    }
+                    var c = document.createElement('canvas');
+                    c.width = w;
+                    c.height = h;
+                    var ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    var webp = c.toDataURL('image/webp', quality);
+                    if (webp && webp.indexOf('data:image/webp') === 0) {
+                        resolve(webp);
+                        return;
+                    }
+                    resolve(c.toDataURL('image/png'));
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function enhanceMarkdownEditor(textareaEl, options) {
+        if (!textareaEl || textareaEl.dataset.mdEditorBound === '1') return;
+        textareaEl.dataset.mdEditorBound = '1';
+
+        var opts = options || {};
+        var desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+        var doc = textareaEl.ownerDocument || document;
+        var win = doc.defaultView || window;
+        var imgTokenRegex = /!\[([^\]]*)\]\((data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+)\)|(^|[\s\n])(data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+)/gi;
+        var validDataImgRegex = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+        var wrap = doc.createElement('div');
+        wrap.className = 'md-editor-wrap';
+
+        var editor = doc.createElement('div');
+        editor.className = 'md-inline-editor ui-input';
+        editor.contentEditable = 'true';
+        editor.spellcheck = true;
+        editor.setAttribute('data-placeholder', textareaEl.placeholder || 'write markdown or paste images inline...');
+        var rows = parseInt(textareaEl.getAttribute('rows') || '4', 10) || 4;
+        editor.style.minHeight = Math.max(90, rows * 22) + 'px';
+
+        var bar = doc.createElement('div');
+        bar.className = 'md-editor-bar';
+
+        var hint = doc.createElement('span');
+        hint.textContent = 'markdown · paste or drop images inline';
+
+        var fileInput = doc.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.multiple = true;
+        fileInput.style.display = 'none';
+
+        var pickBtn = doc.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'ui-btn md-editor-img-btn';
+        pickBtn.textContent = '+ image';
+
+        bar.appendChild(hint);
+        bar.appendChild(pickBtn);
+        bar.appendChild(fileInput);
+
+        wrap.appendChild(editor);
+        wrap.appendChild(bar);
+
+        textareaEl.style.display = 'none';
+        textareaEl.parentNode.insertBefore(wrap, textareaEl.nextSibling);
+
+        function createImageChip(src, alt) {
+            var cleanAlt = (alt || 'image').replace(/[\[\]]/g, '').trim() || 'image';
+            var chip = doc.createElement('span');
+            chip.className = 'md-inline-img-chip';
+            chip.contentEditable = 'false';
+            chip.setAttribute('data-md-src', src);
+            chip.setAttribute('data-md-alt', cleanAlt);
+
+            var img = doc.createElement('img');
+            img.src = src;
+            img.alt = cleanAlt;
+
+            var delBtn = doc.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'md-inline-img-del';
+            delBtn.title = 'remove image';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                chip.remove();
+                ensureTrailingSentinel();
+                syncToTextarea();
+                editor.focus();
+            });
+
+            chip.appendChild(img);
+            chip.appendChild(delBtn);
+            return chip;
+        }
+
+        function serializeNode(node) {
+            if (!node) return '';
+            if (node.nodeType === 3) {
+                return (node.nodeValue || '').replace(/\u200B/g, '');
+            }
+            if (node.nodeType !== 1) return '';
+            if (node.hasAttribute('data-md-sentinel') || node.classList.contains('md-inline-img-loading')) {
+                return '';
+            }
+            if (node.classList.contains('md-inline-img-chip')) {
+                var src = node.getAttribute('data-md-src') || '';
+                var alt = (node.getAttribute('data-md-alt') || 'image').replace(/[\[\]]/g, '');
+                return src ? '![' + alt + '](' + src + ')' : '';
+            }
+            if (node.tagName === 'IMG') {
+                var imgSrc = node.getAttribute('src') || '';
+                if (validDataImgRegex.test(imgSrc)) {
+                    var imgAlt = (node.getAttribute('alt') || 'image').replace(/[\[\]]/g, '');
+                    return '![' + imgAlt + '](' + imgSrc + ')';
+                }
+                return '';
+            }
+            if (node.tagName === 'BR') {
+                return '\n';
+            }
+            var out = '';
+            for (var i = 0; i < node.childNodes.length; i++) {
+                var child = node.childNodes[i];
+                var chunk = serializeNode(child);
+                if (child.nodeType === 1 && (child.tagName === 'DIV' || child.tagName === 'P')) {
+                    if (out.length > 0 && out.charAt(out.length - 1) !== '\n') {
+                        out += '\n';
+                    }
+                    out += chunk;
+                } else {
+                    out += chunk;
+                }
+            }
+            return out;
+        }
+
+        function serializeEditor() {
+            return serializeNode(editor);
+        }
+
+        function syncToTextarea() {
+            desc.set.call(textareaEl, serializeEditor());
+        }
+
+        function ensureTrailingSentinel() {
+            var oldSentinels = editor.querySelectorAll('[data-md-sentinel="1"]');
+            for (var i = 0; i < oldSentinels.length; i++) {
+                oldSentinels[i].remove();
+            }
+            var rawText = serializeEditor();
+            if (!rawText) {
+                editor.innerHTML = '';
+                return;
+            }
+            if (rawText.charAt(rawText.length - 1) === '\n') {
+                var br = doc.createElement('br');
+                br.setAttribute('data-md-sentinel', '1');
+                editor.appendChild(br);
+            }
+        }
+
+        function buildNodesFromMarkdown(mdStr) {
+            var nodes = [];
+            var normalized = (mdStr || '').toString().replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            imgTokenRegex.lastIndex = 0;
+            var lastIdx = 0;
+            var m;
+            while ((m = imgTokenRegex.exec(normalized)) !== null) {
+                if (m.index > lastIdx) {
+                    nodes.push(doc.createTextNode(normalized.slice(lastIdx, m.index)));
+                }
+                if (m[2]) {
+                    nodes.push(createImageChip(m[2], m[1] || 'image'));
+                } else if (m[4]) {
+                    if (m[3]) nodes.push(doc.createTextNode(m[3]));
+                    nodes.push(createImageChip(m[4], 'image'));
+                }
+                lastIdx = imgTokenRegex.lastIndex;
+            }
+            if (lastIdx < normalized.length) {
+                nodes.push(doc.createTextNode(normalized.slice(lastIdx)));
+            }
+            return nodes;
+        }
+
+        function renderMarkdownToEditor(mdStr) {
+            editor.innerHTML = '';
+            var nodes = buildNodesFromMarkdown(mdStr);
+            for (var i = 0; i < nodes.length; i++) {
+                editor.appendChild(nodes[i]);
+            }
+            ensureTrailingSentinel();
+        }
+
+        function getSafeRange() {
+            var sel = win.getSelection();
+            if (sel && sel.rangeCount > 0) {
+                var r = sel.getRangeAt(0);
+                if (editor.contains(r.commonAncestorContainer)) {
+                    return r;
+                }
+            }
+            var fallback = doc.createRange();
+            var sentinel = editor.querySelector('[data-md-sentinel="1"]');
+            if (sentinel) {
+                fallback.setStartBefore(sentinel);
+            } else {
+                fallback.selectNodeContents(editor);
+                fallback.collapse(false);
+            }
+            return fallback;
+        }
+
+        function insertNodesAtSelection(nodes) {
+            if (!nodes || !nodes.length) return;
+            var sel = win.getSelection();
+            var range = getSafeRange();
+            range.deleteContents();
+            var lastInserted = null;
+            for (var i = 0; i < nodes.length; i++) {
+                var n = nodes[i];
+                range.insertNode(n);
+                range.setStartAfter(n);
+                range.collapse(true);
+                lastInserted = n;
+            }
+            if (sel && lastInserted) {
+                var afterRange = doc.createRange();
+                afterRange.setStartAfter(lastInserted);
+                afterRange.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(afterRange);
+            }
+            ensureTrailingSentinel();
+            syncToTextarea();
+        }
+
+        function handleImageFiles(files) {
+            var list = [];
+            for (var i = 0; i < files.length; i++) {
+                if (files[i] && files[i].type && files[i].type.indexOf('image/') === 0) {
+                    list.push(files[i]);
+                }
+            }
+            if (!list.length) return;
+            list.forEach(function (file) {
+                var placeholder = doc.createElement('span');
+                placeholder.className = 'md-inline-img-loading';
+                placeholder.contentEditable = 'false';
+                placeholder.textContent = 'loading image...';
+                insertNodesAtSelection([placeholder]);
+
+                compressImageFile(file, opts).then(function (dataUrl) {
+                    if (!placeholder.isConnected) return;
+                    if (typeof dataUrl === 'string' && validDataImgRegex.test(dataUrl)) {
+                        var chip = createImageChip(dataUrl, 'image');
+                        placeholder.parentNode.replaceChild(chip, placeholder);
+                        var sel = win.getSelection();
+                        if (sel) {
+                            var r = doc.createRange();
+                            r.setStartAfter(chip);
+                            r.collapse(true);
+                            sel.removeAllRanges();
+                            sel.addRange(r);
+                        }
+                    } else {
+                        placeholder.remove();
+                    }
+                    ensureTrailingSentinel();
+                    syncToTextarea();
+                }).catch(function () {
+                    if (placeholder.isConnected) placeholder.remove();
+                    ensureTrailingSentinel();
+                    syncToTextarea();
+                });
+            });
+        }
+
+        editor.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                insertNodesAtSelection([doc.createTextNode('\n')]);
+            }
+        });
+
+        editor.addEventListener('paste', function (e) {
+            var cd = e.clipboardData;
+            if (!cd) return;
+            var imageFiles = [];
+            if (cd.items && cd.items.length) {
+                for (var i = 0; i < cd.items.length; i++) {
+                    var item = cd.items[i];
+                    if (item.kind === 'file' && item.type && item.type.indexOf('image/') === 0) {
+                        var f = item.getAsFile();
+                        if (f) imageFiles.push(f);
+                    }
+                }
+            }
+            if (!imageFiles.length && cd.files && cd.files.length) {
+                for (var j = 0; j < cd.files.length; j++) {
+                    if (cd.files[j].type && cd.files[j].type.indexOf('image/') === 0) {
+                        imageFiles.push(cd.files[j]);
+                    }
+                }
+            }
+            e.preventDefault();
+            if (imageFiles.length) {
+                handleImageFiles(imageFiles);
+                return;
+            }
+            var text = cd.getData('text/plain') || '';
+            if (text) {
+                insertNodesAtSelection(buildNodesFromMarkdown(text));
+            }
+        });
+
+        editor.addEventListener('dragover', function (e) {
+            if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1) {
+                e.preventDefault();
+                editor.classList.add('is-drag-over');
+            }
+        });
+
+        editor.addEventListener('dragleave', function () {
+            editor.classList.remove('is-drag-over');
+        });
+
+        editor.addEventListener('drop', function (e) {
+            editor.classList.remove('is-drag-over');
+            var dt = e.dataTransfer;
+            if (!dt || !dt.files || !dt.files.length) return;
+            var hasImg = false;
+            for (var i = 0; i < dt.files.length; i++) {
+                if (dt.files[i].type && dt.files[i].type.indexOf('image/') === 0) {
+                    hasImg = true;
+                    break;
+                }
+            }
+            if (!hasImg) return;
+            e.preventDefault();
+            editor.focus();
+            handleImageFiles(dt.files);
+        });
+
+        editor.addEventListener('input', function () {
+            ensureTrailingSentinel();
+            syncToTextarea();
+        });
+
+        pickBtn.addEventListener('click', function () {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function () {
+            if (fileInput.files && fileInput.files.length) {
+                editor.focus();
+                handleImageFiles(fileInput.files);
+                fileInput.value = '';
+            }
+        });
+
+        Object.defineProperty(textareaEl, 'value', {
+            get: function () {
+                var val = serializeEditor();
+                desc.set.call(textareaEl, val);
+                return val;
+            },
+            set: function (val) {
+                var str = val == null ? '' : String(val);
+                desc.set.call(textareaEl, str);
+                renderMarkdownToEditor(str);
+            },
+            configurable: true
+        });
+
+        renderMarkdownToEditor(desc.get.call(textareaEl) || '');
     }
 
     function readStoredSession() {
@@ -590,6 +1051,8 @@
         getDeviceId: getDeviceId,
         escapeHTML: escapeHTML,
         renderMarkdown: renderMarkdown,
+        compressImageFile: compressImageFile,
+        enhanceMarkdownEditor: enhanceMarkdownEditor,
         copyText: copyText,
         icons: icons,
         getContent: getContent,

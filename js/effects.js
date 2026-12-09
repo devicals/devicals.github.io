@@ -1836,6 +1836,9 @@
         } else {
             scanInteractiveBoxes(performance.now());
         }
+        if (typeof window.syncSettingsToServer === 'function') {
+            window.syncSettingsToServer();
+        }
     };
 
     var interactEl = document.getElementById('effect-interact-toggle');

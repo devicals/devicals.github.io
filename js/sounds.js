@@ -33,7 +33,7 @@
             var labelWithCheck = t.closest('label');
             if (labelWithCheck && labelWithCheck.querySelector('input[type="checkbox"]')) return;
 
-            if (t.closest('.ui-icon-del, .btn-del, .tl-item-remove, .anon-image-remove')) {
+            if (t.closest('.ui-icon-del, .btn-del, .tl-item-remove, .anon-image-remove, .md-inline-img-del, .style-tab-close')) {
                 playFn('del');
                 return;
             }
@@ -53,7 +53,7 @@
                 return;
             }
 
-            if (t.closest('#settings-trigger, #cmd-trigger')) {
+            if (t.closest('#settings-trigger, #cmd-trigger, .style-start-btn')) {
                 playFn('open');
                 return;
             }
@@ -95,7 +95,7 @@
                 return;
             }
 
-            if (t.closest('.folder-toc-row, .doc-nav-btn, .cmd-palette-item, .latest-blog-window')) {
+            if (t.closest('.folder-toc-row, .doc-nav-btn, .cmd-palette-item, .latest-blog-window, .style-tab')) {
                 playFn('nav');
                 return;
             }
@@ -146,7 +146,7 @@
                         if (parts.join('+') === cfg.keybind) {
                             var tag2 = (e.target && e.target.tagName || '').toUpperCase();
                             var hasMod = e.ctrlKey || e.altKey || e.metaKey;
-                            if (hasMod || (tag2 !== 'INPUT' && tag2 !== 'TEXTAREA' && tag2 !== 'SELECT')) {
+                            if (hasMod || (tag2 !== 'INPUT' && tag2 !== 'TEXTAREA' && tag2 !== 'SELECT' && !(e.target && e.target.isContentEditable))) {
                                 playFn('preset');
                             }
                         }
@@ -564,6 +564,18 @@
         if (wrapEl) wrapEl.classList.toggle('is-disabled', !on);
     }
 
+    var soundSyncTimer = null;
+
+    function queueSoundSettingsSync() {
+        if (soundSyncTimer) clearTimeout(soundSyncTimer);
+        soundSyncTimer = setTimeout(function () {
+            soundSyncTimer = null;
+            if (typeof window.syncSettingsToServer === 'function') {
+                window.syncSettingsToServer();
+            }
+        }, 350);
+    }
+
     function setEnabled(val) {
         var on = !!val;
         localStorage.setItem(ENABLED_KEY, on ? 'true' : 'false');
@@ -575,6 +587,7 @@
         } else {
             stopAmbient(0.45);
         }
+        queueSoundSettingsSync();
     }
 
     function setVolume(pct) {
@@ -587,12 +600,14 @@
             if (activeAmbient) updateAmbientVolume();
             else syncAmbient(currentAmbientMode);
         }
+        queueSoundSettingsSync();
     }
 
     window.DevicalsSound = {
         play: play,
         unlock: unlockAudio,
         syncAmbient: syncAmbient,
+        syncControls: syncControlsUI,
         isEnabled: isEnabled,
         setEnabled: setEnabled,
         getVolume: getVolumePct,

@@ -167,6 +167,10 @@ window.renderAdminSection = async function (section) {
             </div>
             <div id="admin-ann-list" class="flat-list-container">loading...</div>
         `;
+        const annTextarea = document.getElementById('admin-ann-text');
+        if (annTextarea && window.Devicals && window.Devicals.enhanceMarkdownEditor) {
+            window.Devicals.enhanceMarkdownEditor(annTextarea);
+        }
         const postBtn = document.getElementById('admin-ann-post-btn');
         if (postBtn) postBtn.addEventListener('click', postAdminAnnouncement);
         loadAdminAnnouncements();

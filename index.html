@@ -14,6 +14,10 @@
             <div class="app-layout">
                 <div id="sidebar-overlay" class="sidebar-overlay" onclick="document.body.classList.remove('sidebar-open')"></div>
                 <div class="sidebar left-sidebar">
+                    <div class="style-win-bar style-win-bar--sidebar">
+                        <span class="style-win-title">explorer - devicals</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
                     <div id="nav-tree" class="nav-tree"></div>
 
                     <div class="sidebar-bottom-actions">
@@ -35,6 +39,10 @@
                 </div>
 
                 <div class="main-content">
+                    <div class="style-win-bar style-win-bar--main">
+                        <span class="style-win-title" id="style-main-title">devicals</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
                     <div class="top-bar">
                         <button class="mobile-nav-toggle" id="mobile-nav-toggle" onclick="document.body.classList.toggle('sidebar-open')" aria-label="toggle navigation">
                             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
@@ -45,6 +53,17 @@
                         <div class="reading-progress" id="reading-progress"><div class="reading-progress-fill" id="reading-progress-fill"></div></div>
                         <iframe id="iframe-workspace" class="workspace-frame" style="display:none;"></iframe>
                         <div id="page-content" class="page-content markdown-body" style="display:none;"></div>
+                    </div>
+                </div>
+
+                <div class="style-taskbar" id="style-taskbar">
+                    <button type="button" class="style-start-btn" id="style-start-btn" onclick="handleStyleStartClick()">
+                        <span class="style-start-label">start</span>
+                    </button>
+                    <div class="style-taskbar-sep" aria-hidden="true"></div>
+                    <div class="style-taskbar-tabs" id="style-taskbar-tabs"></div>
+                    <div class="style-taskbar-tray">
+                        <span class="style-tray-clock" id="style-tray-clock">00:00</span>
                     </div>
                 </div>
             </div>
@@ -74,6 +93,42 @@
                                 <div class="settings-mode-toggle">
                                     <button type="button" id="mode-dark-btn" class="settings-mode-btn" onclick="setDarkMode(true)">dark mode</button>
                                     <button type="button" id="mode-light-btn" class="settings-mode-btn" onclick="setDarkMode(false)">light mode</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <label>style</label>
+                                <select id="style-selector" class="ui-input" data-cselect-preview="style">
+                                    <optgroup label="site styles">
+                                        <option value="default">default (classic)</option>
+                                        <option value="win95">windows 95</option>
+                                        <option value="aero">frutiger aero</option>
+                                        <option value="terminal">terminal</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <div class="settings-group" id="nav-pos-group">
+                                <label id="nav-pos-label">sidebar position</label>
+                                <div class="settings-mode-toggle">
+                                    <button type="button" id="nav-pos-btn-a" class="settings-mode-btn" onclick="setNavPositionOption(0)">left</button>
+                                    <button type="button" id="nav-pos-btn-b" class="settings-mode-btn" onclick="setNavPositionOption(1)">right</button>
+                                </div>
+                                <div id="style-bars-toggles" style="display:none; margin-top:10px; flex-direction:column; gap:8px;">
+                                    <label class="ui-checkbox-row" for="topbar-toggle" style="margin-bottom:0;">
+                                        <input type="checkbox" id="topbar-toggle" checked>
+                                        <span>show topbar</span>
+                                    </label>
+                                    <label class="ui-checkbox-row" for="taskbar-toggle" style="margin-bottom:0;">
+                                        <input type="checkbox" id="taskbar-toggle" checked>
+                                        <span>show taskbar</span>
+                                    </label>
+                                    <div id="start-btn-toggle-wrap" style="display:none;">
+                                        <label class="ui-checkbox-row" for="start-btn-toggle" style="margin-bottom:0;">
+                                            <input type="checkbox" id="start-btn-toggle" checked>
+                                            <span>show start button</span>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
 
@@ -266,9 +321,6 @@
                                 <span>restore default appearance</span>
                                 <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="resetAppearanceToDefaults()">reset defaults</button>
                             </div>
-                        </div>
-
-                        <div id="settings-panel-presets" class="settings-panel">
                         </div>
 
                         <div id="settings-panel-presets" class="settings-panel">
