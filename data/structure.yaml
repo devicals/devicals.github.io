@@ -20,12 +20,7 @@
       type: file
       fileType: html
       url: pages/projects.html
-
-    - name: Downloads
-      type: file
-      fileType: html
-      url: pages/downloads.html
-
+      
     - name: Writing
       type: folder
       children:
@@ -212,12 +207,3 @@
     - name: Commit History
       type: file
       fileType: commits
-
-    - name: Archive
-      type: folder
-      children:
-
-      - name: Tier List Maker
-        type: file
-        fileType: html
-        url: pages/ranking.html

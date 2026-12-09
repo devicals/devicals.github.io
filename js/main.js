@@ -13,11 +13,8 @@
         var effective = null;
         var flagAttr = null;
         var savedFont = null;
-        var savedStyle = null;
         var savedNavPos = null;
-        var savedStartBtn = null;
-        var savedTopbar = null;
-        var savedTaskbar = null;
+        var savedTilt = null;
         if (window.self !== window.top) {
             try {
                 var pDoc = window.parent && window.parent.document.documentElement;
@@ -25,11 +22,8 @@
                     effective = pDoc.getAttribute('data-theme');
                     flagAttr = pDoc.getAttribute('data-flag-theme');
                     savedFont = pDoc.getAttribute('data-font');
-                    savedStyle = pDoc.getAttribute('data-style') || 'default';
                     savedNavPos = pDoc.getAttribute('data-nav-pos');
-                    savedStartBtn = pDoc.getAttribute('data-start-btn');
-                    savedTopbar = pDoc.getAttribute('data-topbar');
-                    savedTaskbar = pDoc.getAttribute('data-taskbar');
+                    savedTilt = pDoc.getAttribute('data-tilt');
                 }
             } catch (e) {}
         }
@@ -54,43 +48,34 @@
             document.documentElement.removeAttribute('data-flag-theme');
         }
 
-        savedStyle = savedStyle || localStorage.getItem('site-style') || 'default';
-        if (savedStyle === 'editorial') savedStyle = 'default';
-        if (savedStyle && savedStyle !== 'default') {
-            document.documentElement.setAttribute('data-style', savedStyle);
-        } else {
-            document.documentElement.removeAttribute('data-style');
-        }
-
-        var taskbarOff = savedTaskbar === 'off' || (savedTaskbar === null && localStorage.getItem('taskbar-enabled') === 'false');
-        var topbarOff = savedTopbar === 'off' || (savedTopbar === null && localStorage.getItem('topbar-enabled') === 'false');
-
         if (!savedNavPos) {
-            if ((savedStyle === 'win95' || savedStyle === 'aero') && !taskbarOff) {
-                savedNavPos = localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom';
-            } else {
-                savedNavPos = localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
-            }
+            savedNavPos = localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
         }
         document.documentElement.setAttribute('data-nav-pos', savedNavPos);
 
-        if (savedStartBtn === 'off' || (savedStartBtn === null && localStorage.getItem('start-btn-enabled') === 'false')) {
-            document.documentElement.setAttribute('data-start-btn', 'off');
+        if (!savedTilt) {
+            savedTilt = localStorage.getItem('tilted-windows') === 'false' ? 'off' : 'on';
+        }
+        if (savedTilt === 'off') {
+            document.documentElement.setAttribute('data-tilt', 'off');
         } else {
-            document.documentElement.removeAttribute('data-start-btn');
+            document.documentElement.removeAttribute('data-tilt');
         }
 
-        if (topbarOff) {
-            document.documentElement.setAttribute('data-topbar', 'off');
-        } else {
-            document.documentElement.removeAttribute('data-topbar');
-        }
-
-        if (taskbarOff) {
-            document.documentElement.setAttribute('data-taskbar', 'off');
-        } else {
-            document.documentElement.removeAttribute('data-taskbar');
-        }
+        try {
+            var mergedRaw = localStorage.getItem('merged-theme-state');
+            if (mergedRaw) {
+                var merged = JSON.parse(mergedRaw);
+                if (merged && merged.vars && typeof merged.vars === 'object') {
+                    Object.keys(merged.vars).forEach(function (k) {
+                        document.documentElement.style.setProperty(k, merged.vars[k]);
+                    });
+                    document.documentElement.setAttribute('data-merged-theme', '1');
+                    if (merged.isFlag) document.documentElement.setAttribute('data-flag-theme', '1');
+                    else document.documentElement.removeAttribute('data-flag-theme');
+                }
+            }
+        } catch (e) {}
 
         savedFont = savedFont || localStorage.getItem('site-font') || 'default';
         if (savedFont && savedFont !== 'default') {
@@ -423,7 +408,9 @@
             }
             var rawText = serializeEditor();
             if (!rawText) {
-                editor.innerHTML = '';
+                if (!editor.querySelector('.md-inline-img-loading, .md-inline-img-chip')) {
+                    editor.innerHTML = '';
+                }
                 return;
             }
             if (rawText.charAt(rawText.length - 1) === '\n') {
@@ -1081,13 +1068,9 @@
         if (pageName !== 'index' && pageName !== '404') {
             setupSubpageBridge();
         }
-        var chain = Promise.resolve();
-        manifest.body.forEach(function (file) {
-            chain = chain.then(function () {
-                return loadScript(jsBase + file, false);
-            });
-        });
-        return chain;
+        return Promise.all(manifest.body.map(function (file) {
+            return loadScript(jsBase + file, false);
+        }));
     }).then(function () {
         isBootComplete = true;
         while (readyCallbacks.length) {

@@ -6,16 +6,41 @@
         <title>blogs</title>
         <link rel="stylesheet" href="../css/style.css">
         <script src="../js/main.js" data-page="blogs"></script>
+        <style>
+            .blog-card {
+                padding: 2px 20px 20px 20px !important;
+            }
+            .blog-card .win-titlebar {
+                margin: 0 -18px 14px -18px;
+                padding: 4px 8px 4px 12px;
+                min-height: 28px;
+                font-size: 11px;
+                gap: 8px;
+            }
+            .blog-win-meta {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+                min-width: 0;
+            }
+            .blog-win-actions {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                flex-shrink: 0;
+            }
+        </style>
     </head>
     <body class="page-body">
         <div class="page-shell">
             <div class="page-header">
                 <h1>blogs</h1>
                 <div id="admin-add-blog-btn" class="page-header-actions" style="display:none;">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="addBlogInline()">+ add blog</button>
+                    <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0; color:var(--accent) !important;" onclick="addBlogInline()">+ add blog</button>
                 </div>
             </div>
-            <div id="blogs-container" class="flat-list-container" style="gap:24px;">
+            <div id="blogs-container" class="flat-list-container" style="gap:20px;">
                 <span style="color:var(--fg-muted);">loading blogs...</span>
             </div>
         </div>
@@ -66,20 +91,24 @@
                 }
                 container.innerHTML = blogsList.map((b) => {
                     const canModify = canModifyBlog(b);
+                    const author = authorMap[b.author_id];
+                    const authorLabel = author ? (author.is_owner || (author.username || '').toLowerCase() === 'error dev' ? 'error dev' : (author.username || 'unnamed')) : '';
                     return `
-                        <div class="flat-list-item" id="blog-${Devicals.escapeHTML(String(b.id))}" data-id="${Devicals.escapeHTML(String(b.id))}" style="padding-bottom:24px; margin-bottom:0;">
-                            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                                <div class="flat-meta" style="margin-bottom:6px; display:flex; align-items:center; flex-wrap:wrap;">
-                                    <button type="button" class="post-id-btn" data-copy-blog="${Devicals.escapeHTML(String(b.id))}">id: #${Devicals.escapeHTML(String(b.id))}</button>
-                                    &nbsp;&middot; date: ${Devicals.escapeHTML(b.date)} ${Devicals.authorTag(authorMap[b.author_id])}
+                        <div class="flat-list-item blog-card" id="blog-${Devicals.escapeHTML(String(b.id))}" data-id="${Devicals.escapeHTML(String(b.id))}">
+                            <div class="win-titlebar">
+                                <div class="blog-win-meta">
+                                    <button type="button" class="post-id-btn" data-copy-blog="${Devicals.escapeHTML(String(b.id))}">post_${Devicals.escapeHTML(String(b.id))}.txt</button>
+                                    <span>&middot; ${Devicals.escapeHTML(b.date)}${authorLabel ? ' &middot; ' + Devicals.escapeHTML(authorLabel) : ''}</span>
                                 </div>
-                                ${canModify ? `<div style="display:flex; gap:6px;">
-                                    <button type="button" class="ui-btn ui-btn-sm ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-blog="${Devicals.escapeHTML(String(b.id))}">${Devicals.icons.edit(13)}</button>
-                                    <button type="button" class="ui-btn ui-btn-sm ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-blog="${Devicals.escapeHTML(String(b.id))}">${Devicals.icons.del(13)}</button>
-                                </div>` : ''}
+                                <div class="blog-win-actions">
+                                    ${canModify ? `
+                                        <button type="button" class="ui-btn ui-btn-xs ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-blog="${Devicals.escapeHTML(String(b.id))}">${Devicals.icons.edit(11)}</button>
+                                        <button type="button" class="ui-btn ui-btn-xs ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-blog="${Devicals.escapeHTML(String(b.id))}">${Devicals.icons.del(11)}</button>
+                                    ` : '<span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span></span>'}
+                                </div>
                             </div>
-                            <div class="flat-title" style="font-size:22px; margin-bottom:14px;">${Devicals.escapeHTML(b.title)}</div>
-                            <div class="flat-desc markdown-body" style="font-size:14px; line-height:1.7;">${Devicals.renderMarkdown(b.content || '')}</div>
+                            <div class="flat-title" style="font-size:21px; margin-bottom:10px;">${Devicals.escapeHTML(b.title)}</div>
+                            <div class="flat-desc markdown-body" style="font-size:14px; line-height:1.75;">${Devicals.renderMarkdown(b.content || '')}</div>
                         </div>
                     `;
                 }).join('');

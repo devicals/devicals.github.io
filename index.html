@@ -15,7 +15,7 @@
                 <div id="sidebar-overlay" class="sidebar-overlay" onclick="document.body.classList.remove('sidebar-open')"></div>
                 <div class="sidebar left-sidebar">
                     <div class="style-win-bar style-win-bar--sidebar">
-                        <span class="style-win-title">explorer - devicals</span>
+                        <span class="style-win-title">explorer.exe</span>
                         <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
                     </div>
                     <div id="nav-tree" class="nav-tree"></div>
@@ -49,21 +49,10 @@
                         </button>
                         <span class="mobile-bar-title">devicals</span>
                     </div>
-                    <div id="workspace" style="flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+                    <div id="workspace">
                         <div class="reading-progress" id="reading-progress"><div class="reading-progress-fill" id="reading-progress-fill"></div></div>
                         <iframe id="iframe-workspace" class="workspace-frame" style="display:none;"></iframe>
                         <div id="page-content" class="page-content markdown-body" style="display:none;"></div>
-                    </div>
-                </div>
-
-                <div class="style-taskbar" id="style-taskbar">
-                    <button type="button" class="style-start-btn" id="style-start-btn" onclick="handleStyleStartClick()">
-                        <span class="style-start-label">start</span>
-                    </button>
-                    <div class="style-taskbar-sep" aria-hidden="true"></div>
-                    <div class="style-taskbar-tabs" id="style-taskbar-tabs"></div>
-                    <div class="style-taskbar-tray">
-                        <span class="style-tray-clock" id="style-tray-clock">00:00</span>
                     </div>
                 </div>
             </div>
@@ -72,18 +61,35 @@
 
             <div id="settings-modal" class="modal" onclick="if(event.target===this) closeSettingsModal()">
                 <div class="modal-box settings-modal-box">
-                    <div class="settings-modal-head">
-                        <span class="settings-modal-title">settings</span>
-                        <div class="settings-head-right">
-                            <button type="button" id="settings-user-chip" class="settings-user-chip" onclick="switchSettingsTab('account')"></button>
-                            <button type="button" class="settings-close-x" onclick="closeSettingsModal()" aria-label="close">✕</button>
+                    <div class="settings-taskbar">
+                        <div class="settings-start-btn" aria-hidden="true">
+                            <svg class="settings-start-ico" viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            <span>settings</span>
                         </div>
-                    </div>
-
-                    <div class="settings-tab-bar" role="tablist">
-                        <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" onclick="switchSettingsTab('appearance')">appearance</button>
-                        <button type="button" class="settings-tab-btn" data-settings-tab="presets" onclick="switchSettingsTab('presets')">presets</button>
-                        <button type="button" class="settings-tab-btn" data-settings-tab="account" onclick="switchSettingsTab('account')">account</button>
+                        <div class="settings-taskbar-sep" aria-hidden="true"></div>
+                        <div class="settings-taskbar-windows" role="tablist">
+                            <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" onclick="switchSettingsTab('appearance')">
+                                <svg class="settings-win-ico" viewBox="0 0 14 12" width="13" height="11" aria-hidden="true"><rect x="0.75" y="0.75" width="12.5" height="10.5" fill="var(--bg-sunken)" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="1" width="12" height="3" fill="currentColor"/></svg>
+                                <span>appearance</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn" data-settings-tab="fun" onclick="switchSettingsTab('fun')">
+                                <svg class="settings-win-ico" viewBox="0 0 14 12" width="13" height="11" aria-hidden="true"><rect x="0.75" y="0.75" width="12.5" height="10.5" fill="var(--bg-sunken)" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="1" width="12" height="3" fill="currentColor"/></svg>
+                                <span>fun &amp; silly</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn" data-settings-tab="keybinds" onclick="switchSettingsTab('keybinds')">
+                                <svg class="settings-win-ico" viewBox="0 0 14 12" width="13" height="11" aria-hidden="true"><rect x="0.75" y="0.75" width="12.5" height="10.5" fill="var(--bg-sunken)" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="1" width="12" height="3" fill="currentColor"/></svg>
+                                <span>keybinds</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn" data-settings-tab="account" onclick="switchSettingsTab('account')">
+                                <svg class="settings-win-ico" viewBox="0 0 14 12" width="13" height="11" aria-hidden="true"><rect x="0.75" y="0.75" width="12.5" height="10.5" fill="var(--bg-sunken)" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="1" width="12" height="3" fill="currentColor"/></svg>
+                                <span>account</span>
+                            </button>
+                        </div>
+                        <div class="settings-taskbar-sep" aria-hidden="true"></div>
+                        <div class="settings-taskbar-tray">
+                            <button type="button" id="settings-user-chip" class="settings-user-chip" onclick="switchSettingsTab('account')"></button>
+                        </div>
+                        <button type="button" class="settings-close-x" onclick="closeSettingsModal()" aria-label="close">✕</button>
                     </div>
 
                     <div class="settings-modal-body">
@@ -96,39 +102,11 @@
                                 </div>
                             </div>
 
-                            <div class="settings-group">
-                                <label>style</label>
-                                <select id="style-selector" class="ui-input" data-cselect-preview="style">
-                                    <optgroup label="site styles">
-                                        <option value="default">default (classic)</option>
-                                        <option value="win95">windows 95</option>
-                                        <option value="aero">frutiger aero</option>
-                                        <option value="terminal">terminal</option>
-                                    </optgroup>
-                                </select>
-                            </div>
-
                             <div class="settings-group" id="nav-pos-group">
                                 <label id="nav-pos-label">sidebar position</label>
                                 <div class="settings-mode-toggle">
                                     <button type="button" id="nav-pos-btn-a" class="settings-mode-btn" onclick="setNavPositionOption(0)">left</button>
                                     <button type="button" id="nav-pos-btn-b" class="settings-mode-btn" onclick="setNavPositionOption(1)">right</button>
-                                </div>
-                                <div id="style-bars-toggles" style="display:none; margin-top:10px; flex-direction:column; gap:8px;">
-                                    <label class="ui-checkbox-row" for="topbar-toggle" style="margin-bottom:0;">
-                                        <input type="checkbox" id="topbar-toggle" checked>
-                                        <span>show topbar</span>
-                                    </label>
-                                    <label class="ui-checkbox-row" for="taskbar-toggle" style="margin-bottom:0;">
-                                        <input type="checkbox" id="taskbar-toggle" checked>
-                                        <span>show taskbar</span>
-                                    </label>
-                                    <div id="start-btn-toggle-wrap" style="display:none;">
-                                        <label class="ui-checkbox-row" for="start-btn-toggle" style="margin-bottom:0;">
-                                            <input type="checkbox" id="start-btn-toggle" checked>
-                                            <span>show start button</span>
-                                        </label>
-                                    </div>
                                 </div>
                             </div>
 
@@ -227,6 +205,40 @@
                                 </div>
 
                                 <div class="settings-group" style="margin-bottom:0;">
+                                    <label>font</label>
+                                    <select id="font-selector" class="ui-input" data-cselect-preview="font">
+                                        <optgroup label="site fonts">
+                                            <option value="default">default (noto + brass)</option>
+                                            <option value="Brass Mono">brass mono</option>
+                                            <option value="Brass Mono Code">brass mono code</option>
+                                            <option value="Noto Serif SC">noto serif sc</option>
+                                            <option value="OCR A Becker RUS-LAT">ocr a becker</option>
+                                        </optgroup>
+                                        <optgroup label="system presets">
+                                            <option value="Consolas">consolas</option>
+                                            <option value="Courier New">courier new</option>
+                                            <option value="Fira Code">fira code</option>
+                                            <option value="JetBrains Mono">jetbrains mono</option>
+                                            <option value="Cascadia Code">cascadia code</option>
+                                            <option value="Georgia">georgia</option>
+                                            <option value="Times New Roman">times new roman</option>
+                                            <option value="Verdana">verdana</option>
+                                            <option value="Trebuchet MS">trebuchet ms</option>
+                                            <option value="system-ui">system ui</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="settings-reset-row">
+                                <span>restore default appearance</span>
+                                <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="resetAppearanceToDefaults()">reset defaults</button>
+                            </div>
+                        </div>
+
+                        <div id="settings-panel-fun" class="settings-panel">
+                            <div class="settings-grid-2">
+                                <div class="settings-group" style="margin-bottom:0;">
                                     <label>effects</label>
                                     <select id="effect-selector" class="ui-input" data-cselect-preview="effect">
                                         <optgroup label="general">
@@ -253,9 +265,7 @@
                                         </optgroup>
                                     </select>
                                 </div>
-                            </div>
 
-                            <div class="settings-grid-2">
                                 <div class="settings-group" style="margin-bottom:0;">
                                     <label>screen filter / shader</label>
                                     <select id="filter-selector" class="ui-input" data-cselect-preview="filter">
@@ -272,31 +282,6 @@
                                         </optgroup>
                                     </select>
                                 </div>
-
-                                <div class="settings-group" style="margin-bottom:0;">
-                                    <label>font</label>
-                                    <select id="font-selector" class="ui-input" data-cselect-preview="font">
-                                        <optgroup label="site fonts">
-                                            <option value="default">default (noto + brass)</option>
-                                            <option value="Brass Mono">brass mono</option>
-                                            <option value="Brass Mono Code">brass mono code</option>
-                                            <option value="Noto Serif SC">noto serif sc</option>
-                                            <option value="OCR A Becker RUS-LAT">ocr a becker</option>
-                                        </optgroup>
-                                        <optgroup label="system presets">
-                                            <option value="Consolas">consolas</option>
-                                            <option value="Courier New">courier new</option>
-                                            <option value="Fira Code">fira code</option>
-                                            <option value="JetBrains Mono">jetbrains mono</option>
-                                            <option value="Cascadia Code">cascadia code</option>
-                                            <option value="Georgia">georgia</option>
-                                            <option value="Times New Roman">times new roman</option>
-                                            <option value="Verdana">verdana</option>
-                                            <option value="Trebuchet MS">trebuchet ms</option>
-                                            <option value="system-ui">system ui</option>
-                                        </optgroup>
-                                    </select>
-                                </div>
                             </div>
 
                             <div class="settings-interact-row">
@@ -306,35 +291,28 @@
                                 </label>
                             </div>
 
+                            <div class="settings-interact-row">
+                                <label class="ui-checkbox-row" for="tilted-windows-toggle" style="margin-bottom:0;">
+                                    <input type="checkbox" id="tilted-windows-toggle" checked>
+                                    <span>tilted windows</span>
+                                </label>
+                            </div>
+
                             <div class="settings-sound-row">
                                 <label class="ui-checkbox-row" for="ui-sounds-toggle" style="margin-bottom:0;">
                                     <input type="checkbox" id="ui-sounds-toggle" checked>
                                     <span>sound effects</span>
                                 </label>
                                 <div class="settings-volume-wrap" id="ui-volume-wrap">
-                                    <input type="range" id="ui-sounds-volume" min="0" max="100" value="75" aria-label="sound volume">
-                                    <span id="ui-sounds-vol-val" class="settings-volume-val">75%</span>
+                                    <input type="range" id="ui-sounds-volume" min="0" max="100" value="20" aria-label="sound volume">
+                                    <span id="ui-sounds-vol-val" class="settings-volume-val">20%</span>
                                 </div>
                             </div>
 
-                            <div class="settings-reset-row">
-                                <span>restore default appearance</span>
-                                <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="resetAppearanceToDefaults()">reset defaults</button>
-                            </div>
-                        </div>
-
-                        <div id="settings-panel-presets" class="settings-panel">
-                            <div class="settings-group" style="margin-bottom:0;">
-                                <label>preset toggle</label>
-                                <div class="preset-toggle-top">
-                                    <label class="ui-checkbox-row" for="preset-toggle-enabled" style="margin-bottom:0;">
-                                        <input type="checkbox" id="preset-toggle-enabled" checked>
-                                        <span>enable preset toggle</span>
-                                    </label>
-                                    <div style="display:flex; gap:6px; align-items:center;">
-                                        <button type="button" id="preset-keybind-btn" class="ui-btn ui-btn-sm preset-keybind-btn" title="click to change keybind">key: x</button>
-                                        <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" title="reset keybind to x" onclick="resetPresetKeybind()">reset</button>
-                                    </div>
+                            <div class="settings-group preset-toggle-group" style="margin-bottom:0;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+                                    <label style="margin-bottom:0;">presets</label>
+                                    <button type="button" class="settings-inline-link" style="margin-left:0;" onclick="switchSettingsTab('keybinds')">configure keybind</button>
                                 </div>
                                 <div class="preset-cards">
                                     <div class="preset-card" id="preset-card-1">
@@ -362,6 +340,59 @@
                                             </div>
                                         </div>
                                         <div class="preset-card-meta" id="preset-summary-2"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="settings-panel-keybinds" class="settings-panel">
+                            <div class="keybind-list">
+                                <div class="keybind-row">
+                                    <div class="keybind-info">
+                                        <label class="ui-checkbox-row" for="theme-cycle-enabled" style="margin-bottom:0;">
+                                            <input type="checkbox" id="theme-cycle-enabled" checked>
+                                            <span class="keybind-title">cycle themes</span>
+                                        </label>
+                                        <div class="keybind-sub">switch to the previous or next theme</div>
+                                    </div>
+                                    <div class="keybind-keys">
+                                        <kbd class="keybind-kbd">a</kbd>
+                                        <kbd class="keybind-kbd">d</kbd>
+                                    </div>
+                                </div>
+
+                                <div class="keybind-row">
+                                    <div class="keybind-info">
+                                        <label class="ui-checkbox-row" for="preset-toggle-enabled" style="margin-bottom:0;">
+                                            <input type="checkbox" id="preset-toggle-enabled" checked>
+                                            <span class="keybind-title">preset toggle</span>
+                                        </label>
+                                        <div class="keybind-sub">swap between preset 1 and preset 2</div>
+                                    </div>
+                                    <div class="keybind-keys">
+                                        <button type="button" id="preset-keybind-btn" class="ui-btn ui-btn-sm preset-keybind-btn" title="click to change keybind">key: x</button>
+                                        <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" title="reset keybind to x" onclick="resetPresetKeybind()">reset</button>
+                                    </div>
+                                </div>
+
+                                <div class="keybind-row">
+                                    <div class="keybind-info">
+                                        <span class="keybind-title">quick jump</span>
+                                        <div class="keybind-sub">open page and tool search palette</div>
+                                    </div>
+                                    <div class="keybind-keys">
+                                        <kbd class="keybind-kbd">ctrl+k</kbd>
+                                        <kbd class="keybind-kbd">/</kbd>
+                                    </div>
+                                </div>
+
+                                <div class="keybind-row">
+                                    <div class="keybind-info">
+                                        <span class="keybind-title">close modal / overlay</span>
+                                        <div class="keybind-sub">dismiss the active window or menu</div>
+                                    </div>
+                                    <div class="keybind-keys">
+                                        <kbd class="keybind-kbd">esc</kbd>
                                     </div>
                                 </div>
                             </div>

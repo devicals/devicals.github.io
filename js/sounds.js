@@ -7,9 +7,11 @@
     }
 
     function getVolumePct() {
-        var raw = Number(localStorage.getItem(VOLUME_KEY));
-        if (!Number.isFinite(raw)) return 75;
-        return Math.max(0, Math.min(100, Math.round(raw)));
+        var raw = localStorage.getItem(VOLUME_KEY);
+        if (raw === null || raw === '') return 20;
+        var num = Number(raw);
+        if (!Number.isFinite(num)) return 20;
+        return Math.max(0, Math.min(100, Math.round(num)));
     }
 
     function getVolumeGain() {
@@ -33,7 +35,7 @@
             var labelWithCheck = t.closest('label');
             if (labelWithCheck && labelWithCheck.querySelector('input[type="checkbox"]')) return;
 
-            if (t.closest('.ui-icon-del, .btn-del, .tl-item-remove, .anon-image-remove, .md-inline-img-del, .style-tab-close')) {
+            if (t.closest('.ui-icon-del, .btn-del, .tl-item-remove, .anon-image-remove, .md-inline-img-del')) {
                 playFn('del');
                 return;
             }
@@ -53,7 +55,7 @@
                 return;
             }
 
-            if (t.closest('#settings-trigger, #cmd-trigger, .style-start-btn')) {
+            if (t.closest('#settings-trigger, #cmd-trigger')) {
                 playFn('open');
                 return;
             }
@@ -69,7 +71,6 @@
 
             var presetActionBtn = t.closest('.preset-card-actions button');
             if (presetActionBtn && (presetActionBtn.textContent || '').trim().toLowerCase() === 'apply') {
-                playFn('preset');
                 return;
             }
 
@@ -95,7 +96,7 @@
                 return;
             }
 
-            if (t.closest('.folder-toc-row, .doc-nav-btn, .cmd-palette-item, .latest-blog-window, .style-tab')) {
+            if (t.closest('.folder-toc-row, .doc-nav-btn, .cmd-palette-item, .latest-blog-window')) {
                 playFn('nav');
                 return;
             }
@@ -131,27 +132,7 @@
                     if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !(e.target && e.target.isContentEditable)) {
                         playFn('open');
                     }
-                    return;
                 }
-                try {
-                    var cfg = JSON.parse(localStorage.getItem('preset-toggle-config') || 'null');
-                    if (cfg && cfg.enabled && cfg.keybind) {
-                        var parts = [];
-                        if (e.ctrlKey) parts.push('ctrl');
-                        if (e.altKey) parts.push('alt');
-                        if (e.shiftKey) parts.push('shift');
-                        if (e.metaKey) parts.push('meta');
-                        var kp = e.key === ' ' ? 'space' : (e.code && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : (e.key || '').toLowerCase());
-                        parts.push(kp);
-                        if (parts.join('+') === cfg.keybind) {
-                            var tag2 = (e.target && e.target.tagName || '').toUpperCase();
-                            var hasMod = e.ctrlKey || e.altKey || e.metaKey;
-                            if (hasMod || (tag2 !== 'INPUT' && tag2 !== 'TEXTAREA' && tag2 !== 'SELECT' && !(e.target && e.target.isContentEditable))) {
-                                playFn('preset');
-                            }
-                        }
-                    }
-                } catch (err) {}
             }, true);
         }
     }
@@ -255,13 +236,27 @@
         osc.stop(now + dur + 0.01);
     }
 
-    function noiseTick(c, dur, hpFreq, peak, dest) {
+    var shortNoiseBuf = null;
+
+    function getShortNoiseBuffer(c) {
+        if (shortNoiseBuf) return shortNoiseBuf;
+        var len = Math.max(1, Math.floor(c.sampleRate * 0.14));
+        var buf = c.createBuffer(1, len, c.sampleRate);
+        var ch = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) {
+            ch[i] = Math.random() * 2 - 1;
+        }
+        shortNoiseBuf = buf;
+        return buf;
+    }
+
+function noiseTick(c, dur, hpFreq, peak, dest) {
         var now = c.currentTime;
         var len = Math.max(1, Math.floor(c.sampleRate * dur));
         var buf = c.createBuffer(1, len, c.sampleRate);
         var ch = buf.getChannelData(0);
         for (var i = 0; i < len; i++) {
-            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+            ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
         }
         var src = c.createBufferSource();
         src.buffer = buf;
@@ -279,14 +274,8 @@
 
     function noisePatter(c, dur, bpFreq, q, peak, dest) {
         var now = c.currentTime;
-        var len = Math.max(1, Math.floor(c.sampleRate * dur));
-        var buf = c.createBuffer(1, len, c.sampleRate);
-        var ch = buf.getChannelData(0);
-        for (var i = 0; i < len; i++) {
-            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
-        }
         var src = c.createBufferSource();
-        src.buffer = buf;
+        src.buffer = getShortNoiseBuffer(c);
         var bp = c.createBiquadFilter();
         bp.type = 'bandpass';
         bp.frequency.setValueAtTime(bpFreq, now);
@@ -297,7 +286,7 @@
         src.connect(bp);
         bp.connect(gain);
         gain.connect(dest || c.destination);
-        src.start(now);
+        src.start(now, Math.random() * 0.06, dur + 0.005);
     }
 
     function play(name, force) {

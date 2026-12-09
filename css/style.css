@@ -43,7 +43,6 @@
     margin: 0;
     padding: 0;
     border-radius: 0;
-    text-transform: lowercase;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
     user-select: none !important;
@@ -56,6 +55,7 @@ select,
 [contenteditable="true"] {
     user-select: text !important;
     -webkit-user-select: text !important;
+    caret-color: var(--accent) !important;
 }
 
 *::-webkit-scrollbar {
@@ -88,6 +88,18 @@ html:not(.has-custom-cursor) .custom-cursor {
         cursor: none !important;
     }
 
+    html.has-custom-cursor input[type="text"],
+    html.has-custom-cursor input[type="password"],
+    html.has-custom-cursor input[type="number"],
+    html.has-custom-cursor input[type="search"],
+    html.has-custom-cursor input[type="url"],
+    html.has-custom-cursor input[type="email"],
+    html.has-custom-cursor textarea,
+    html.has-custom-cursor [contenteditable="true"],
+    html.has-custom-cursor [contenteditable="true"] * {
+        cursor: text !important;
+    }
+
     html.has-custom-cursor .custom-cursor {
         display: block;
     }
@@ -101,6 +113,10 @@ html:not(.has-custom-cursor) .custom-cursor {
 
 .custom-cursor.is-visible {
     opacity: 1;
+}
+
+.custom-cursor.is-text {
+    opacity: 0 !important;
 }
 
 .custom-cursor-dot {
@@ -180,11 +196,12 @@ body.page-body {
     padding-bottom: 16px;
 }
 
-.page-header h1 {
-    margin: 0;
+.page-header h1,
+.markdown-body .page-header h1 {
+    margin: 0 !important;
     font-size: 32px;
-    border-bottom: none;
-    padding-bottom: 0;
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
 }
 
 .page-header-actions {
@@ -211,10 +228,6 @@ a:not(.ui-btn):not(.folder-toc-row):hover {
 
 li a:not(.ui-btn) {
     display: inline-block;
-}
-
-li a:not(.ui-btn):hover {
-    transform: translateX(3px);
 }
 
 .markdown-body p a {
@@ -629,21 +642,27 @@ body.has-bg-canvas .main-content {
 
 .reading-progress-fill {
     height: 100%;
-    width: 0%;
+    width: 100%;
     background: var(--accent);
-    transition: width 0.08s linear;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.08s linear;
+    will-change: transform;
 }
 
 .workspace-frame {
     flex: 1;
+    min-height: 0;
     width: 100%;
     height: 100%;
+    display: block;
     border: none;
     background: transparent;
 }
 
 .page-content {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 40px 60px 100px 60px;
     max-width: var(--content-max-width);
@@ -3348,4 +3367,8 @@ input[type="range"]:active::-moz-range-thumb {
     overflow: hidden;
     opacity: 0;
     pointer-events: none;
+}
+
+.style-win-title {
+    text-transform: lowercase !important;
 }

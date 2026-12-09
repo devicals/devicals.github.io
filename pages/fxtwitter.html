@@ -517,48 +517,54 @@
                 </div>
             </div>
 
-            <div class="search-panel">
-                <input
-                    type="text"
-                    id="urlInput"
-                    class="ui-input"
-                    placeholder="paste post link (x.com or twitter.com)..."
-                    autocomplete="off"
-                    spellcheck="false"
-                >
-                <div class="view-actions" id="viewContainer">
-                    <button type="button" class="ui-btn btn-view" onclick="renderPost()">
-                        <span>view</span>
-                        <svg class="btn-dropdown-cue" viewBox="0 0 24 24">
-                            <path d="M3.543 8.96l1.414-1.42L12 14.59l7.043-7.05 1.414 1.42L12 17.41 3.543 8.96z"/>
-                        </svg>
-                    </button>
-                    <div class="links-popup" id="linksPopup">
-                        <div class="link-row">
-                            <div class="link-info">
-                                <strong>twitter (x):</strong><a id="twitterLink" href="#" target="_blank"></a>
+            <div class="fx-search-win">
+                <div class="win-titlebar">
+                    <span>fxtwitter.exe // link lookup</span>
+                    <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                </div>
+                <div class="search-panel">
+                    <input
+                        type="text"
+                        id="urlInput"
+                        class="ui-input"
+                        placeholder="paste post link (x.com or twitter.com)..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <div class="view-actions" id="viewContainer">
+                        <button type="button" class="ui-btn btn-view" onclick="renderPost()">
+                            <span>view</span>
+                            <svg class="btn-dropdown-cue" viewBox="0 0 24 24">
+                                <path d="M3.543 8.96l1.414-1.42L12 14.59l7.043-7.05 1.414 1.42L12 17.41 3.543 8.96z"/>
+                            </svg>
+                        </button>
+                        <div class="links-popup" id="linksPopup">
+                            <div class="link-row">
+                                <div class="link-info">
+                                    <strong>twitter (x):</strong><a id="twitterLink" href="#" target="_blank"></a>
+                                </div>
+                                <div style="display:flex; gap:6px;">
+                                    <a id="twitterOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
+                                    <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('twitterLink')">copy</button>
+                                </div>
                             </div>
-                            <div style="display:flex; gap:6px;">
-                                <a id="twitterOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
-                                <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('twitterLink')">copy</button>
+                            <div class="link-row">
+                                <div class="link-info">
+                                    <strong>fixupx:</strong><a id="fixupxLink" href="#" target="_blank"></a>
+                                </div>
+                                <div style="display:flex; gap:6px;">
+                                    <a id="fixupxOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
+                                    <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('fixupxLink')">copy</button>
+                                </div>
                             </div>
-                        </div>
-                        <div class="link-row">
-                            <div class="link-info">
-                                <strong>fixupx:</strong><a id="fixupxLink" href="#" target="_blank"></a>
-                            </div>
-                            <div style="display:flex; gap:6px;">
-                                <a id="fixupxOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
-                                <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('fixupxLink')">copy</button>
-                            </div>
-                        </div>
-                        <div class="link-row">
-                            <div class="link-info">
-                                <strong>fxtwitter:</strong><a id="fxtwitterLink" href="#" target="_blank"></a>
-                            </div>
-                            <div style="display:flex; gap:6px;">
-                                <a id="fxtwitterOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
-                                <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('fxtwitterLink')">copy</button>
+                            <div class="link-row">
+                                <div class="link-info">
+                                    <strong>fxtwitter:</strong><a id="fxtwitterLink" href="#" target="_blank"></a>
+                                </div>
+                                <div style="display:flex; gap:6px;">
+                                    <a id="fxtwitterOpenBtn" href="#" target="_blank" class="ui-btn btn-mini-action" style="text-decoration:none;">open</a>
+                                    <button type="button" class="ui-btn btn-mini-action" onclick="copyLink('fxtwitterLink')">copy</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -568,6 +574,10 @@
             <div class="status-alert" id="statusMessage"></div>
 
             <article class="tweet-card" id="tweetCard">
+                <div class="win-titlebar">
+                    <span>post viewer</span>
+                    <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                </div>
                 <div class="author-section">
                     <img id="userAvatar" class="user-avatar" src="" alt="">
                     <div class="author-info">

@@ -6,18 +6,110 @@
         <title>projects</title>
         <link rel="stylesheet" href="../css/style.css">
         <script src="../js/main.js" data-page="projects"></script>
+        <style>
+            .proj-tabs-bar {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-bottom: 24px;
+                padding-bottom: 12px;
+                border-bottom: 1px dashed var(--border-bright);
+            }
+            .proj-tab-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 30px;
+                padding: 0 13px;
+                color: var(--fg-muted);
+                font-family: var(--font-ui);
+                font-size: 12px;
+                cursor: pointer;
+            }
+            .proj-tab-btn:hover {
+                color: var(--fg-main);
+            }
+            .proj-tab-btn.active {
+                color: var(--accent);
+                font-weight: bold;
+            }
+            .proj-tab-count {
+                font-size: 10px;
+                opacity: 0.72;
+            }
+            .proj-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+                gap: 18px;
+                align-items: stretch;
+            }
+            .proj-card {
+                padding: 2px 16px 14px 16px;
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            .proj-card .win-titlebar {
+                margin: 0 -14px 12px -14px;
+                padding: 4px 8px 4px 10px;
+                min-height: 28px;
+                font-size: 11.5px;
+                gap: 8px;
+            }
+            .proj-win-title {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .proj-win-actions {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                flex-shrink: 0;
+            }
+            .proj-card-body {
+                flex: 1;
+                font-size: 13.5px;
+                line-height: 1.65;
+                color: var(--fg-main);
+                margin-bottom: 14px;
+                word-break: break-word;
+            }
+            .proj-card-foot {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding-top: 10px;
+                border-top: 1px dashed var(--border);
+            }
+            .proj-open-btn {
+                width: auto !important;
+                margin: 0 !important;
+                min-height: 26px !important;
+                height: 26px !important;
+                padding: 0 12px !important;
+                font-size: 11px !important;
+                color: var(--accent) !important;
+            }
+            @media (max-width: 768px) {
+                .proj-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
     </head>
     <body class="page-body">
         <div class="page-shell">
             <div class="page-header">
                 <h1>projects</h1>
                 <div id="admin-add-project-btn" class="page-header-actions" style="display:none;">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="manageTabsModal()">manage tabs</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="addProject()">+ add project</button>
+                    <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0;" onclick="manageTabsModal()">manage tabs</button>
+                    <button type="button" class="ui-btn ui-btn-sm" style="width:auto; margin:0; color:var(--accent) !important;" onclick="addProject()">+ add project</button>
                 </div>
             </div>
-            <div id="project-tabs" style="display:flex; gap:20px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:40px;"></div>
-            <div id="projects-grid" class="flat-list-container"></div>
+            <div id="project-tabs" class="proj-tabs-bar"></div>
+            <div id="projects-grid" class="proj-grid"></div>
         </div>
 
         <div id="tabs-modal" class="modal" onclick="if(event.target===this) closeTabsModal()">
@@ -28,7 +120,7 @@
                     <label style="font-size:11px; color:var(--fg-muted); display:block; margin-bottom:6px;">+ create new tab</label>
                     <div style="display:flex; gap:8px;">
                         <input type="text" id="new-tab-name-input" class="ui-input" placeholder="tab name..." style="margin:0; flex:1;" onkeydown="if(event.key==='Enter') addNewTabFromModal()">
-                        <button type="button" class="ui-btn" style="width:auto; margin:0; border-color:var(--accent); color:var(--accent);" onclick="addNewTabFromModal()">add tab</button>
+                        <button type="button" class="ui-btn" style="width:auto; margin:0; color:var(--accent) !important;" onclick="addNewTabFromModal()">add tab</button>
                     </div>
                 </div>
                 <button type="button" class="modal-close" onclick="closeTabsModal()">close</button>
@@ -125,11 +217,11 @@
                 updateTabUrl();
 
                 keys.forEach(k => {
+                    const count = (projectsData.tabs[k].projects || []).length;
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'ui-btn';
-                    btn.style.cssText = `width:auto; margin:0; border:none; border-bottom:2px solid transparent; background:transparent; font-size:16px; padding:0 0 4px 0; ${k === currentTabKey ? 'border-color:var(--accent); color:var(--accent);' : ''}`;
-                    btn.textContent = projectsData.tabs[k].display;
+                    btn.className = 'proj-tab-btn' + (k === currentTabKey ? ' active' : '');
+                    btn.innerHTML = `<span>${Devicals.escapeHTML(projectsData.tabs[k].display)}</span><span class="proj-tab-count">(${count})</span>`;
                     btn.onclick = () => { currentTabKey = k; renderTabs(); };
                     tabsEl.appendChild(btn);
                 });
@@ -143,19 +235,27 @@
                 if (!currentTabKey || !projectsData.tabs[currentTabKey]) return;
                 const list = projectsData.tabs[currentTabKey].projects || [];
 
+                if (!list.length) {
+                    grid.innerHTML = '<div style="color:var(--fg-muted); font-family:var(--font-ui); font-size:12px;">no projects in this tab yet.</div>';
+                    return;
+                }
+
                 grid.innerHTML = list.map((p, idx) => `
-                    <div class="flat-list-item" id="project-${Devicals.escapeHTML(String(p.id || idx))}" style="padding-bottom:30px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                            <a href="${Devicals.escapeHTML(p.link)}" target="_blank" class="flat-title" style="font-size:24px;">${Devicals.escapeHTML(p.name)} ↗</a>
-                            <div style="display:flex; gap:8px; align-items:center;">
-                                ${p.id ? `<button type="button" class="post-id-btn" data-copy-proj="${Devicals.escapeHTML(String(p.id))}">id: #${Devicals.escapeHTML(String(p.id))}</button>` : ''}
-                                ${isOwnerLocal ? `<div style="display:flex; gap:6px;">
-                                    <button type="button" class="ui-btn ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-proj="${idx}">${Devicals.icons.edit(14)}</button>
-                                    <button type="button" class="ui-btn ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-proj="${idx}">${Devicals.icons.del(14)}</button>
-                                </div>` : ''}
+                    <div class="proj-card" id="project-${Devicals.escapeHTML(String(p.id || idx))}">
+                        <div class="win-titlebar">
+                            <span class="proj-win-title">${Devicals.escapeHTML(p.name)}</span>
+                            <div class="proj-win-actions">
+                                ${isOwnerLocal ? `
+                                    <button type="button" class="ui-btn ui-btn-xs ui-icon-btn" style="width:auto; margin:0;" title="edit" aria-label="edit" data-edit-proj="${idx}">${Devicals.icons.edit(11)}</button>
+                                    <button type="button" class="ui-btn ui-btn-xs ui-icon-btn ui-icon-del" style="width:auto; margin:0;" title="delete" aria-label="delete" data-del-proj="${idx}">${Devicals.icons.del(11)}</button>
+                                ` : '<span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span></span>'}
                             </div>
                         </div>
-                        <div class="flat-desc" style="font-size:15px; margin-bottom:8px;">${Devicals.escapeHTML(p.description)}</div>
+                        <div class="proj-card-body">${Devicals.escapeHTML(p.description)}</div>
+                        <div class="proj-card-foot">
+                            ${p.id ? `<button type="button" class="post-id-btn" data-copy-proj="${Devicals.escapeHTML(String(p.id))}">id: #${Devicals.escapeHTML(String(p.id))}</button>` : '<span></span>'}
+                            <a href="${Devicals.escapeHTML(p.link)}" target="_blank" rel="noopener noreferrer" class="ui-btn proj-open-btn">open ↗</a>
+                        </div>
                     </div>
                 `).join('');
             }
@@ -198,7 +298,7 @@
                     projectsData = backup;
                     return;
                 }
-                renderGrid();
+                renderTabs();
             };
 
             window.editProject = async (idx) => {
@@ -238,7 +338,7 @@
                         projectsData = backup;
                         return;
                     }
-                    renderGrid();
+                    renderTabs();
                 }
             };
 

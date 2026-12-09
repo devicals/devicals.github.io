@@ -10,102 +10,227 @@
             input[type="text"] {
                 text-transform: none !important;
             }
+            .code-section-label {
+                font-family: var(--font-ui);
+                font-size: 13px;
+                color: var(--accent);
+                margin: 28px 0 14px 0;
+                padding-bottom: 6px;
+                border-bottom: 1px dashed var(--border-bright);
+                letter-spacing: 0.5px;
+            }
+            .code-section-label:first-of-type {
+                margin-top: 0;
+            }
+            .code-apps-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 20px;
+                align-items: start;
+            }
+            .code-app-win {
+                padding: 2px 14px 14px 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                transform-origin: 0 0;
+                outline: 1px solid transparent;
+            }
+            .code-app-win .win-titlebar {
+                margin: 0 -12px 6px -12px;
+                padding: 4px 8px 4px 10px;
+                min-height: 28px;
+                font-size: 11px;
+            }
+            .code-app-sub {
+                font-family: var(--font-ui);
+                font-size: 11px;
+                color: var(--fg-muted);
+                line-height: 1.45;
+            }
+            .code-app-win .ui-input {
+                margin-bottom: 0;
+            }
+            .code-app-bar {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .code-app-bar .ui-btn {
+                width: auto;
+                margin: 0;
+                height: 28px;
+                min-height: 28px;
+                padding: 0 12px;
+                font-size: 11px;
+            }
+            .code-app-warn {
+                color: var(--destructive);
+                font-family: var(--font-ui);
+                font-size: 11px;
+                min-height: 0;
+            }
+            .code-app-warn:empty {
+                display: none;
+            }
+            @media (min-width: 900px) {
+                html:not([data-tilt="off"]) .code-app-win--1 { transform: rotate(-1.25deg); }
+                html:not([data-tilt="off"]) .code-app-win--2 { transform: translateY(4px) rotate(1.1deg); }
+                html:not([data-tilt="off"]) .code-app-win--3 { transform: rotate(-0.4deg); }
+                html:not([data-tilt="off"]) .code-app-win--4 { transform: rotate(0.95deg); }
+                html:not([data-tilt="off"]) .code-app-win--5 { transform: translateY(-3px) rotate(-1.15deg); }
+                html:not([data-tilt="off"]) .code-app-win--6 { transform: translateY(3px) rotate(-0.8deg); }
+                html:not([data-tilt="off"]) .code-app-win--7 { transform: rotate(1.35deg); }
+            }
+            @media (max-width: 768px) {
+                .code-apps-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
         </style>
         <script src="../js/main.js" data-page="codes"></script>
     </head>
     <body class="page-body">
-        <div class="markdown-body page-shell">
-            <h1 style="margin-bottom:40px;">code translator</h1>
-
-            <h2>custom ciphers - by me :&rpar;</h2>
-
-            <div style="margin-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">pointa (doesnt support numbers, alphabet only and case insensitive dont even ask for anything else)</h3>
-                <textarea id="ptr-in" class="ui-input" rows="3" placeholder="text to encode or pointer sequence..."></textarea>
-                <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execPointer('encode')">encode</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execPointer('decode')">decode</button>
-                </div>
-                <div style="color:var(--destructive); font-size:11px;" id="ptr-warn"></div>
-                <textarea id="ptr-out" class="ui-input" rows="3" readonly></textarea>
+        <div class="markdown-body page-shell page-shell--wide">
+            <div class="page-header">
+                <h1>code translator</h1>
             </div>
 
-            <div style="margin-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">bracket (alphabet only too cuz it just is)</h3>
-                <textarea id="brk-in" class="ui-input" rows="3" placeholder="Text or bracket pairs..."></textarea>
-                <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execBracket('encode')">encode</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execBracket('decode')">decode</button>
+            <div class="code-section-label">custom ciphers - by me :)</div>
+            <div class="code-apps-grid">
+                <div class="code-app-win code-app-win--1">
+                    <div class="win-titlebar">
+                        <span>pointa.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <div class="code-app-sub">alphabet only, case insensitive (no numbers, dont even ask)</div>
+                    <textarea id="ptr-in" class="ui-input" rows="3" placeholder="text to encode or pointer sequence..."></textarea>
+                    <div class="code-app-bar">
+                        <button type="button" class="ui-btn" onclick="execPointer('encode')">encode</button>
+                        <button type="button" class="ui-btn" onclick="execPointer('decode')">decode</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('ptr-out')">copy</button>
+                    </div>
+                    <div class="code-app-warn" id="ptr-warn"></div>
+                    <textarea id="ptr-out" class="ui-input" rows="3" readonly placeholder="output..."></textarea>
                 </div>
-                <div style="color:var(--destructive); font-size:11px;" id="brk-warn"></div>
-                <textarea id="brk-out" class="ui-input" rows="3" readonly></textarea>
+
+                <div class="code-app-win code-app-win--2">
+                    <div class="win-titlebar">
+                        <span>bracket.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <div class="code-app-sub">alphabet only too cuz it just is</div>
+                    <textarea id="brk-in" class="ui-input" rows="3" placeholder="Text or bracket pairs..."></textarea>
+                    <div class="code-app-bar">
+                        <button type="button" class="ui-btn" onclick="execBracket('encode')">encode</button>
+                        <button type="button" class="ui-btn" onclick="execBracket('decode')">decode</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('brk-out')">copy</button>
+                    </div>
+                    <div class="code-app-warn" id="brk-warn"></div>
+                    <textarea id="brk-out" class="ui-input" rows="3" readonly placeholder="output..."></textarea>
+                </div>
+
+                <div class="code-app-win code-app-win--3" style="grid-column: 1 / -1;">
+                    <div class="win-titlebar">
+                        <span>river.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <div class="code-app-sub">this one can do a little numbers or math ig</div>
+                    <textarea id="uni-in" class="ui-input" rows="2" placeholder="Words, numbers, and basic math..."></textarea>
+                    <div class="code-app-bar">
+                        <button type="button" class="ui-btn" onclick="execUnified('encode')">encode stream</button>
+                        <button type="button" class="ui-btn" onclick="execUnified('decode')">decode stream</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('uni-out')">copy</button>
+                    </div>
+                    <div class="code-app-warn" id="uni-warn"></div>
+                    <textarea id="uni-out" class="ui-input" rows="2" readonly placeholder="output..."></textarea>
+                </div>
             </div>
 
-            <div style="margin-bottom: 40px; border-bottom: 1px dashed var(--border); padding-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">river (this one can do a little numbers or math ig)</h3>
-                <textarea id="uni-in" class="ui-input" rows="3" placeholder="Words, numbers, and basic math..."></textarea>
-                <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execUnified('encode')">encode Stream</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execUnified('decode')">decode Stream</button>
+            <div class="code-section-label">ascii &amp; bases</div>
+            <div class="code-apps-grid">
+                <div class="code-app-win code-app-win--4">
+                    <div class="win-titlebar">
+                        <span>base_conv.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <textarea id="base-in" class="ui-input" rows="2" placeholder="Value to convert..."></textarea>
+                    <div class="code-app-bar">
+                        <input type="number" id="base-from" class="ui-input" style="width:82px; height:28px;" value="10" min="2" max="62" title="from base">
+                        <span style="font-family:var(--font-ui); font-size:11px; color:var(--fg-muted);">→</span>
+                        <input type="number" id="base-to" class="ui-input" style="width:82px; height:28px;" value="16" min="2" max="62" title="to base">
+                        <button type="button" class="ui-btn" onclick="execBaseConvert()">convert</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('base-out')">copy</button>
+                    </div>
+                    <div class="code-app-warn" id="base-warn"></div>
+                    <textarea id="base-out" class="ui-input" rows="2" readonly placeholder="output..."></textarea>
                 </div>
-                <div style="color:var(--destructive); font-size:11px;" id="uni-warn"></div>
-                <textarea id="uni-out" class="ui-input" rows="3" readonly></textarea>
+
+                <div class="code-app-win code-app-win--5">
+                    <div class="win-titlebar">
+                        <span>ascii.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <textarea id="ascii-in" class="ui-input" rows="2" placeholder="Input string..."></textarea>
+                    <div class="code-app-bar">
+                        <select id="ascii-format" class="ui-input" style="width:120px; margin:0;">
+                            <option value="hex">hex</option>
+                            <option value="bin">bin</option>
+                            <option value="oct">oct</option>
+                            <option value="base64">base64</option>
+                        </select>
+                        <button type="button" class="ui-btn" onclick="execAscii('encode')">encode</button>
+                        <button type="button" class="ui-btn" onclick="execAscii('decode')">decode</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('ascii-out')">copy</button>
+                    </div>
+                    <div class="code-app-warn" id="ascii-warn"></div>
+                    <textarea id="ascii-out" class="ui-input" rows="2" readonly placeholder="output..."></textarea>
+                </div>
             </div>
 
-            <h2>ascii and stuff</h2>
-
-            <div style="margin-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">base converter</h3>
-                <textarea id="base-in" class="ui-input" rows="2" placeholder="Value to convert..."></textarea>
-                <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <input type="number" id="base-from" class="ui-input" style="width:120px; margin:0;" value="10" min="2" max="62" placeholder="From Base">
-                    <input type="number" id="base-to" class="ui-input" style="width:120px; margin:0;" value="16" min="2" max="62" placeholder="To Base">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execBaseConvert()">convert</button>
+            <div class="code-section-label">gen &amp; identify</div>
+            <div class="code-apps-grid">
+                <div class="code-app-win code-app-win--6">
+                    <div class="win-titlebar">
+                        <span>uuid_gen.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <div class="code-app-bar">
+                        <button type="button" class="ui-btn" onclick="genUUID()">gen uuid v4</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('gen-uuid')">copy</button>
+                    </div>
+                    <input type="text" id="gen-uuid" class="ui-input" readonly placeholder="generated uuid...">
                 </div>
-                <div style="color:var(--destructive); font-size:11px;" id="base-warn"></div>
-                <textarea id="base-out" class="ui-input" rows="2" readonly></textarea>
-            </div>
 
-            <div style="margin-bottom: 40px; border-bottom: 1px dashed var(--border); padding-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">ascii</h3>
-                <textarea id="ascii-in" class="ui-input" rows="2" placeholder="Input string..."></textarea>
-                <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <select id="ascii-format" class="ui-input" style="width:150px; margin:0;">
-                        <option value="hex">hex</option>
-                        <option value="bin">bin</option>
-                        <option value="oct">oct</option>
-                        <option value="base64">base64</option>
-                    </select>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execAscii('encode')">encode</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="execAscii('decode')">decode</button>
+                <div class="code-app-win code-app-win--7">
+                    <div class="win-titlebar">
+                        <span>secret_maker.exe</span>
+                        <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; font-family:var(--font-ui); font-size:11px; color:var(--fg-muted);">
+                        <span>length: <strong id="len-disp" style="color:var(--accent);">16</strong></span>
+                        <input type="range" id="gen-len" min="8" max="128" value="16" style="flex:1; margin:0;">
+                    </div>
+                    <div class="code-app-bar">
+                        <button type="button" class="ui-btn" onclick="genPassword()">password</button>
+                        <button type="button" class="ui-btn" onclick="genKey('hex')">hex key</button>
+                        <button type="button" class="ui-btn" onclick="genKey('base64')">b64 key</button>
+                        <button type="button" class="ui-btn" style="margin-left:auto;" onclick="copyField('gen-out')">copy</button>
+                    </div>
+                    <input type="text" id="gen-out" class="ui-input" readonly placeholder="generated secret...">
                 </div>
-                <div style="color:var(--destructive); font-size:11px;" id="ascii-warn"></div>
-                <textarea id="ascii-out" class="ui-input" rows="2" readonly></textarea>
-            </div>
-
-            <h2>gen &amp; identify</h2>
-
-            <div style="margin-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">identifiers</h3>
-                <button type="button" class="ui-btn" style="width:auto; margin-bottom:10px;" onclick="genUUID()">gen uuid v4</button>
-                <input type="text" id="gen-uuid" class="ui-input" readonly>
-            </div>
-
-            <div style="margin-bottom: 40px;">
-                <h3 style="color:var(--accent); font-size:15px; margin-bottom:10px;">secret maker</h3>
-                <div style="font-size:11px; margin-bottom:8px; color:var(--fg-muted);">length: <span id="len-disp">16</span></div>
-                <input type="range" id="gen-len" min="8" max="128" value="16" style="margin-bottom:16px; width:100%; accent-color:var(--accent);">
-                <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="genPassword()">gen password</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="genKey('hex')">gen hex key</button>
-                    <button type="button" class="ui-btn" style="width:auto; margin:0;" onclick="genKey('base64')">gen b64 key</button>
-                </div>
-                <input type="text" id="gen-out" class="ui-input" readonly>
             </div>
         </div>
 
         <script>
             function setWarn(id, msg) { document.getElementById(id).textContent = msg; }
+
+            function copyField(id) {
+                const el = document.getElementById(id);
+                if (!el || !el.value) return;
+                Devicals.copyText(el.value);
+            }
 
             function updateGenLenSlider() {
                 const slider = document.getElementById('gen-len');

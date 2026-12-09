@@ -14,7 +14,6 @@
         'obsidian', 'phosphor', 'redshift', 'cobalt', 'copper', 'sakura', 'monochrome', 'abyss', 'solar'
     ].concat(HOLIDAY_THEMES);
 
-    var VALID_STYLES = ['default', 'win95', 'aero', 'terminal'];
     var VALID_BG_MODES = ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
     var VALID_FILTERS = ['none', 'scanlines', 'phosphor-bloom', 'vhs', 'noir', 'sepia', 'invert'];
     var VALID_EFFECTS = [
@@ -23,13 +22,6 @@
         'pride-sparkles', 'pride-confetti',
         'snow', 'christmas', 'halloween', 'easter', 'newyears'
     ];
-
-    var STYLE_SWATCHES = {
-        'default': 'linear-gradient(90deg, #16151c 0% 34%, #2a2632 34% 38%, #09080c 38% 82%, #e2a94b 82% 100%)',
-        'win95': 'linear-gradient(180deg, #000080 0% 26%, #c0c0c0 26% 78%, #808080 78% 100%)',
-        'aero': 'linear-gradient(180deg, rgba(255,255,255,0.85) 0%, #68c8ff 46%, #1f7cc4 52%, #7ee8ff 100%)',
-        'terminal': 'repeating-linear-gradient(90deg, #060907 0px 4px, #6ed48c 4px 6px)'
-    };
 
     var THEME_SWATCHES = {
         'primary': 'linear-gradient(90deg, #16151c 0% 35%, #e2a94b 35% 75%, #cf6f5e 75% 100%)',
@@ -605,86 +597,296 @@
         } catch (e) {}
     }
 
-    function getEffectiveNavPos(styleName) {
-        var st = (styleName || localStorage.getItem('site-style') || 'default').trim() || 'default';
-        if (VALID_STYLES.indexOf(st) === -1) st = 'default';
-        var taskbarOn = localStorage.getItem('taskbar-enabled') !== 'false';
-        if ((st === 'win95' || st === 'aero') && taskbarOn) {
-            return localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom';
-        }
+    function getEffectiveNavPos() {
         return localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
     }
 
-    function applyNavPos(styleName, explicitPos) {
-        var pos = explicitPos || getEffectiveNavPos(styleName);
+    var MERGED_THEME_KEY = 'merged-theme-state';
+    var MERGED_CORE_VARS = [
+        '--bg-main', '--bg-sidebar', '--bg-workspace', '--bg-panel',
+        '--bg-elevated', '--bg-hover', '--bg-sunken',
+        '--fg-main', '--fg-muted', '--accent', '--accent-hover',
+        '--accent-dim', '--accent-red', '--border', '--border-bright',
+        '--edge-hi', '--edge-lo', '--destructive'
+    ];
+    var MERGED_FLAG_VARS = [
+        '--flag-v', '--flag-h', '--flag-h-bars', '--flag-v-bars', '--flag-d',
+        '--flag-nav-bg', '--flag-glow', '--flag-pip-glow', '--flag-active-fg',
+        '--flag-h1', '--flag-h2', '--flag-h3', '--flag-h4',
+        '--flag-link', '--flag-link-hover', '--flag-link-bg',
+        '--flag-code', '--flag-code-border', '--flag-toast-fg',
+        '--flag-ring-1', '--flag-ring-2', '--flag-ring-3', '--flag-ring-4'
+    ];
+    var MERGED_HOLIDAY_VARS = [
+        '--holiday-ring-1', '--holiday-ring-2', '--holiday-ring-3', '--holiday-ring-4'
+    ];
+    var MERGED_ELEMENT_VARS = [
+        '--m-sidebar-bar', '--m-sidebar-bar-end', '--m-sidebar-bar-fg',
+        '--m-main-bar', '--m-main-bar-end', '--m-main-bar-fg',
+        '--m-card-bar', '--m-card-bar-1', '--m-card-bar-2', '--m-card-bar-3',
+        '--m-card-bar-end', '--m-card-bar-fg',
+        '--m-sidebar-bg', '--m-nav-bg', '--m-main-bg',
+        '--m-nav-active-bg', '--m-nav-active-fg',
+        '--m-card-bg', '--m-input-bg', '--m-btn-bg', '--m-btn-fg',
+        '--m-h1', '--m-h2', '--m-h3',
+        '--m-link', '--m-link-hover',
+        '--m-header-line', '--m-header-grad',
+        '--m-badge-fg', '--m-badge-bg',
+        '--m-cursor', '--m-progress'
+    ];
+    var ALL_MERGED_VARS = MERGED_CORE_VARS.concat(MERGED_FLAG_VARS, MERGED_HOLIDAY_VARS, MERGED_ELEMENT_VARS);
+
+    function clearMergedThemeInline(docEl) {
+        var el = docEl || document.documentElement;
+        for (var i = 0; i < ALL_MERGED_VARS.length; i++) {
+            el.style.removeProperty(ALL_MERGED_VARS[i]);
+        }
+        el.removeAttribute('data-merged-theme');
+    }
+
+    function getMergedTheme() {
+        try {
+            var raw = localStorage.getItem(MERGED_THEME_KEY);
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.vars && typeof parsed.vars === 'object') return parsed;
+        } catch (e) {}
+        return null;
+    }
+
+    function applyMergedThemeToDoc(merged, docEl) {
+        var el = docEl || document.documentElement;
+        clearMergedThemeInline(el);
+        if (!merged || !merged.vars || typeof merged.vars !== 'object') return false;
+        var keys = Object.keys(merged.vars);
+        for (var i = 0; i < keys.length; i++) {
+            el.style.setProperty(keys[i], merged.vars[keys[i]]);
+        }
+        el.setAttribute('data-merged-theme', '1');
+        if (merged.isFlag) el.setAttribute('data-flag-theme', '1');
+        else el.removeAttribute('data-flag-theme');
+        return true;
+    }
+
+    function applyMergedTheme(merged) {
+        if (!merged || !merged.vars) return clearMergedTheme();
+        try { localStorage.setItem(MERGED_THEME_KEY, JSON.stringify(merged)); } catch (e) {}
+        applyMergedThemeToDoc(merged, document.documentElement);
+        return merged;
+    }
+
+    function clearMergedTheme() {
+        try { localStorage.removeItem(MERGED_THEME_KEY); } catch (e) {}
+        clearMergedThemeInline(document.documentElement);
+    }
+
+    function sampleThemeVars(dataTheme) {
+        var out = {};
+        var probe = document.createElement('div');
+        probe.style.display = 'none';
+        probe.setAttribute('data-theme', dataTheme);
+        if (isFlagTheme(dataTheme)) probe.setAttribute('data-flag-theme', '1');
+        (document.body || document.documentElement).appendChild(probe);
+        var cs = window.getComputedStyle(probe);
+        var baseList = MERGED_CORE_VARS.concat(MERGED_FLAG_VARS, MERGED_HOLIDAY_VARS);
+        for (var i = 0; i < baseList.length; i++) {
+            var key = baseList[i];
+            var val = (cs.getPropertyValue(key) || '').trim();
+            if (val) out[key] = val;
+        }
+        probe.remove();
+        return out;
+    }
+
+    function makeBalancedPicks(count) {
+        var arr = [];
+        var half = Math.floor(count / 2);
+        var i;
+        for (i = 0; i < count; i++) {
+            arr.push(i < half ? 0 : (i < half * 2 ? 1 : (Math.random() < 0.5 ? 0 : 1)));
+        }
+        for (i = arr.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+        }
+        return arr;
+    }
+
+    function createMergedTheme(themeA, themeB) {
+        var isDark = localStorage.getItem('dark-mode') !== 'false';
+        var resolvedA = resolveDataTheme(themeA || 'primary', isDark);
+        var resolvedB = resolveDataTheme(themeB || 'primary', isDark);
+        if (resolvedA === resolvedB) {
+            var altBase = (themeA || 'primary') === 'primary' ? 'devicals' : 'primary';
+            resolvedB = resolveDataTheme(altBase, isDark);
+        }
+
+        clearMergedThemeInline(document.documentElement);
+        var varsA = sampleThemeVars(resolvedA);
+        var varsB = sampleThemeVars(resolvedB);
+        var flagA = isFlagTheme(resolvedA);
+        var flagB = isFlagTheme(resolvedB);
+        var mergedVars = {};
+        var i, k;
+
+        var corePicks = makeBalancedPicks(MERGED_CORE_VARS.length);
+        for (i = 0; i < MERGED_CORE_VARS.length; i++) {
+            k = MERGED_CORE_VARS[i];
+            var chosen = corePicks[i] === 0 ? (varsA[k] || varsB[k]) : (varsB[k] || varsA[k]);
+            if (chosen) mergedVars[k] = chosen;
+        }
+
+        var accentsA = [varsA['--accent'], varsA['--accent-hover'], varsA['--accent-red'], varsA['--flag-h1'], varsA['--flag-h2'], varsA['--flag-h3'], varsA['--flag-h4']].filter(Boolean);
+        var accentsB = [varsB['--accent'], varsB['--accent-hover'], varsB['--accent-red'], varsB['--flag-h1'], varsB['--flag-h2'], varsB['--flag-h3'], varsB['--flag-h4']].filter(Boolean);
+        var pickFrom = function (side, listA, listB) {
+            var src = side === 0 ? listA : listB;
+            if (!src.length) src = side === 0 ? listB : listA;
+            return src[Math.floor(Math.random() * src.length)] || '#e2a94b';
+        };
+
+        var elSlots = [
+            '--m-sidebar-bar', '--m-main-bar', '--m-card-bar',
+            '--m-card-bar-1', '--m-card-bar-2', '--m-card-bar-3',
+            '--m-nav-active-bg', '--m-h1', '--m-h2', '--m-h3',
+            '--m-link', '--m-link-hover', '--m-badge-fg', '--m-cursor', '--m-progress'
+        ];
+        var elPicks = makeBalancedPicks(elSlots.length);
+        for (i = 0; i < elSlots.length; i++) {
+            var slot = elSlots[i];
+            var side = elPicks[i];
+            if (slot === '--m-sidebar-bar' || slot === '--m-main-bar' || slot === '--m-card-bar' || slot === '--m-card-bar-1' || slot === '--m-card-bar-2' || slot === '--m-card-bar-3' || slot === '--m-nav-active-bg') {
+                mergedVars[slot] = side === 0 ? (varsA['--accent'] || pickFrom(0, accentsA, accentsB)) : (varsB['--accent'] || pickFrom(1, accentsA, accentsB));
+            } else if (slot === '--m-h1') {
+                mergedVars[slot] = side === 0 ? (varsA['--flag-h1'] || varsA['--accent'] || varsA['--fg-main']) : (varsB['--flag-h1'] || varsB['--accent'] || varsB['--fg-main']);
+            } else if (slot === '--m-h2') {
+                mergedVars[slot] = side === 0 ? (varsA['--flag-h2'] || varsA['--accent-red'] || varsA['--fg-main']) : (varsB['--flag-h2'] || varsB['--accent-red'] || varsB['--fg-main']);
+            } else if (slot === '--m-h3') {
+                mergedVars[slot] = side === 0 ? (varsA['--flag-h3'] || varsA['--accent-hover'] || varsA['--fg-main']) : (varsB['--flag-h3'] || varsB['--accent-hover'] || varsB['--fg-main']);
+            } else if (slot === '--m-link') {
+                mergedVars[slot] = side === 0 ? (varsA['--flag-link'] || varsA['--accent']) : (varsB['--flag-link'] || varsB['--accent']);
+            } else if (slot === '--m-link-hover') {
+                mergedVars[slot] = side === 0 ? (varsA['--flag-link-hover'] || varsA['--accent-hover']) : (varsB['--flag-link-hover'] || varsB['--accent-hover']);
+            } else {
+                mergedVars[slot] = pickFrom(side, accentsA, accentsB);
+            }
+        }
+
+        if (mergedVars['--m-sidebar-bar'] === mergedVars['--m-main-bar']) {
+            mergedVars['--m-main-bar'] = mergedVars['--m-sidebar-bar'] === varsA['--accent'] ? varsB['--accent'] : varsA['--accent'];
+        }
+        if (mergedVars['--m-card-bar-1'] === mergedVars['--m-card-bar-2']) {
+            mergedVars['--m-card-bar-2'] = mergedVars['--m-card-bar-1'] === varsA['--accent'] ? varsB['--accent'] : varsA['--accent'];
+        }
+
+        var surfPicks = makeBalancedPicks(10);
+        mergedVars['--m-sidebar-bar-end'] = surfPicks[0] === 0 ? varsA['--bg-sunken'] : varsB['--bg-sunken'];
+        mergedVars['--m-main-bar-end'] = surfPicks[1] === 0 ? varsA['--bg-sunken'] : varsB['--bg-sunken'];
+        mergedVars['--m-card-bar-end'] = surfPicks[2] === 0 ? varsA['--bg-sunken'] : varsB['--bg-sunken'];
+        mergedVars['--m-sidebar-bar-fg'] = varsA['--bg-main'];
+        mergedVars['--m-main-bar-fg'] = varsB['--bg-main'];
+        mergedVars['--m-card-bar-fg'] = surfPicks[3] === 0 ? varsA['--bg-main'] : varsB['--bg-main'];
+        mergedVars['--m-nav-active-fg'] = surfPicks[4] === 0 ? varsA['--bg-main'] : varsB['--bg-main'];
+        mergedVars['--m-sidebar-bg'] = surfPicks[5] === 0 ? varsA['--bg-elevated'] : varsB['--bg-elevated'];
+        mergedVars['--m-nav-bg'] = surfPicks[6] === 0 ? varsA['--bg-sunken'] : varsB['--bg-sunken'];
+        mergedVars['--m-main-bg'] = surfPicks[7] === 0 ? varsA['--bg-elevated'] : varsB['--bg-elevated'];
+        mergedVars['--m-card-bg'] = surfPicks[8] === 0 ? varsA['--bg-elevated'] : varsB['--bg-elevated'];
+        mergedVars['--m-input-bg'] = surfPicks[9] === 0 ? varsA['--bg-sunken'] : varsB['--bg-sunken'];
+        mergedVars['--m-btn-bg'] = Math.random() < 0.5 ? varsA['--bg-elevated'] : varsB['--bg-elevated'];
+        mergedVars['--m-btn-fg'] = Math.random() < 0.5 ? varsA['--fg-main'] : varsB['--fg-main'];
+        mergedVars['--m-badge-bg'] = Math.random() < 0.5 ? varsA['--bg-elevated'] : varsB['--bg-elevated'];
+        mergedVars['--m-header-line'] = Math.random() < 0.5 ? varsA['--border-bright'] : varsB['--border-bright'];
+
+        var headerGradA = varsA['--flag-h'] || ('linear-gradient(90deg, ' + varsA['--accent'] + ', ' + varsA['--border-bright'] + ')');
+        var headerGradB = varsB['--flag-h'] || ('linear-gradient(90deg, ' + varsB['--accent'] + ', ' + varsB['--border-bright'] + ')');
+        mergedVars['--m-header-grad'] = Math.random() < 0.5 ? headerGradA : headerGradB;
+
+        var mergedIsFlag = !!(flagA || flagB);
+        if (mergedIsFlag) {
+            var flagPicks = makeBalancedPicks(MERGED_FLAG_VARS.length);
+            for (i = 0; i < MERGED_FLAG_VARS.length; i++) {
+                k = MERGED_FLAG_VARS[i];
+                var fa = varsA[k];
+                var fb = varsB[k];
+                if (fa && fb) {
+                    mergedVars[k] = flagPicks[i] === 0 ? fa : fb;
+                } else {
+                    var onlyVal = fa || fb;
+                    var nonFlagSide = flagA ? varsB : varsA;
+                    if (k === '--flag-v' || k === '--flag-h' || k === '--flag-h-bars' || k === '--flag-v-bars' || k === '--flag-d') {
+                        var nfCol = nonFlagSide['--accent'] || mergedVars['--accent'];
+                        mergedVars[k] = flagPicks[i] === 0 ? onlyVal : ('linear-gradient(90deg, ' + nfCol + ', ' + (nonFlagSide['--accent-hover'] || nfCol) + ')');
+                    } else if (k === '--flag-nav-bg' || k === '--flag-link-bg') {
+                        mergedVars[k] = flagPicks[i] === 0 ? onlyVal : (nonFlagSide['--accent-dim'] || mergedVars['--accent-dim']);
+                    } else if (k === '--flag-glow' || k === '--flag-pip-glow') {
+                        mergedVars[k] = flagPicks[i] === 0 ? onlyVal : (nonFlagSide['--accent'] || mergedVars['--accent']);
+                    } else if (k === '--flag-ring-1' || k === '--flag-ring-2' || k === '--flag-ring-3' || k === '--flag-ring-4') {
+                        mergedVars[k] = flagPicks[i] === 0 ? onlyVal : pickFrom(flagA ? 1 : 0, accentsA, accentsB);
+                    } else if (onlyVal) {
+                        mergedVars[k] = onlyVal;
+                    }
+                }
+            }
+        }
+
+        for (i = 0; i < MERGED_HOLIDAY_VARS.length; i++) {
+            k = MERGED_HOLIDAY_VARS[i];
+            var ha = varsA[k];
+            var hb = varsB[k];
+            if (ha && hb) mergedVars[k] = Math.random() < 0.5 ? ha : hb;
+            else if (ha || hb) mergedVars[k] = ha || hb;
+        }
+
+        var palA = BG_PALETTES[resolvedA] || BG_PALETTES['primary'];
+        var palB = BG_PALETTES[resolvedB] || BG_PALETTES['primary'];
+        var bgKeys = ['bg', 'oxy', 'oxyBright', 'rust', 'amber', 'hot', 'dark', 'starWarm', 'starCool', 'starWhite', 'isLight', 'spectrumMode'];
+        var bgPicks = makeBalancedPicks(bgKeys.length);
+        var mergedBg = {};
+        for (i = 0; i < bgKeys.length; i++) {
+            var bk = bgKeys[i];
+            mergedBg[bk] = bgPicks[i] === 0 ? palA[bk] : palB[bk];
+        }
+
+        return {
+            v: 2,
+            from: [resolvedA, resolvedB],
+            isFlag: mergedIsFlag,
+            vars: mergedVars,
+            bgPalette: mergedBg
+        };
+    }
+
+    function isTiltedWindowsEnabled() {
+        return localStorage.getItem('tilted-windows') !== 'false';
+    }
+
+    function applyTilt(explicitTilt) {
+        var on = explicitTilt === undefined ? isTiltedWindowsEnabled() : (explicitTilt !== false && explicitTilt !== 'off' && explicitTilt !== 'false');
+        if (on) document.documentElement.removeAttribute('data-tilt');
+        else document.documentElement.setAttribute('data-tilt', 'off');
+        return on;
+    }
+
+    function applyNavPos(explicitPos) {
+        var pos = explicitPos === 'right' ? 'right' : (explicitPos === 'left' ? 'left' : getEffectiveNavPos());
         document.documentElement.setAttribute('data-nav-pos', pos);
         return pos;
-    }
-
-    function applyStartBtn(enabled) {
-        var on = enabled === undefined ? (localStorage.getItem('start-btn-enabled') !== 'false') : !!enabled;
-        if (on) {
-            document.documentElement.removeAttribute('data-start-btn');
-        } else {
-            document.documentElement.setAttribute('data-start-btn', 'off');
-        }
-        return on;
-    }
-
-    function applyTopbar(enabled) {
-        var on = enabled === undefined ? (localStorage.getItem('topbar-enabled') !== 'false') : !!enabled;
-        if (on) {
-            document.documentElement.removeAttribute('data-topbar');
-        } else {
-            document.documentElement.setAttribute('data-topbar', 'off');
-        }
-        return on;
-    }
-
-    function applyTaskbar(enabled) {
-        var on = enabled === undefined ? (localStorage.getItem('taskbar-enabled') !== 'false') : !!enabled;
-        if (on) {
-            document.documentElement.removeAttribute('data-taskbar');
-        } else {
-            document.documentElement.setAttribute('data-taskbar', 'off');
-        }
-        return on;
-    }
-
-    function applyStyle(styleName) {
-        var clean = (styleName || 'default').trim() || 'default';
-        if (VALID_STYLES.indexOf(clean) === -1) clean = 'default';
-        if (clean === 'default') {
-            document.documentElement.removeAttribute('data-style');
-        } else {
-            document.documentElement.setAttribute('data-style', clean);
-        }
-        applyTopbar();
-        applyTaskbar();
-        applyStartBtn();
-        applyNavPos(clean);
-        return clean;
     }
 
     function sync() {
         var effective = null;
         var fontVal = null;
-        var styleVal = null;
         var navPosVal = null;
-        var startBtnVal = null;
-        var topbarVal = null;
-        var taskbarVal = null;
+        var tiltVal = null;
         if (window.self !== window.top) {
             try {
                 var pDoc = window.parent && window.parent.document.documentElement;
                 if (pDoc) {
                     effective = pDoc.getAttribute('data-theme');
                     fontVal = pDoc.getAttribute('data-font');
-                    styleVal = pDoc.getAttribute('data-style') || 'default';
                     navPosVal = pDoc.getAttribute('data-nav-pos');
-                    startBtnVal = pDoc.getAttribute('data-start-btn');
-                    topbarVal = pDoc.getAttribute('data-topbar');
-                    taskbarVal = pDoc.getAttribute('data-taskbar');
+                    tiltVal = pDoc.getAttribute('data-tilt') === 'off' ? false : true;
                 }
             } catch (e) {}
         }
@@ -693,15 +895,16 @@
             cacheEffectiveTheme(effective);
         }
         applyDomAttributes(effective);
+        var merged = getMergedTheme();
+        if (merged) applyMergedThemeToDoc(merged, document.documentElement);
+        else clearMergedThemeInline(document.documentElement);
         applyFont(fontVal || localStorage.getItem('site-font') || 'default');
-        var appliedStyle = applyStyle(styleVal || localStorage.getItem('site-style') || 'default');
-        if (navPosVal) applyNavPos(appliedStyle, navPosVal);
-        if (startBtnVal === 'off') applyStartBtn(false);
-        else if (window.self !== window.top && startBtnVal === null) applyStartBtn(true);
-        if (topbarVal === 'off') applyTopbar(false);
-        else if (window.self !== window.top && topbarVal === null) applyTopbar(true);
-        if (taskbarVal === 'off') applyTaskbar(false);
-        else if (window.self !== window.top && taskbarVal === null) applyTaskbar(true);
+        applyNavPos(navPosVal);
+        applyTilt(tiltVal === null ? undefined : tiltVal);
+        document.documentElement.removeAttribute('data-style');
+        document.documentElement.removeAttribute('data-start-btn');
+        document.documentElement.removeAttribute('data-topbar');
+        document.documentElement.removeAttribute('data-taskbar');
         if (window.self === window.top) {
             applyFilter(localStorage.getItem('screen-filter') || 'none');
         }
@@ -710,12 +913,17 @@
 
     function preview(themeName) {
         if (!themeName) return;
+        clearMergedThemeInline(document.documentElement);
         var dataTheme = resolveDataTheme(themeName, localStorage.getItem('dark-mode') !== 'false');
         applyDomAttributes(dataTheme);
         return dataTheme;
     }
 
     function getBgPalette(theme) {
+        if (document.documentElement.getAttribute('data-merged-theme') === '1') {
+            var merged = getMergedTheme();
+            if (merged && merged.bgPalette) return merged.bgPalette;
+        }
         return BG_PALETTES[theme] || BG_PALETTES['primary'];
     }
 
@@ -815,10 +1023,6 @@
         return THEME_SWATCHES[clean] || THEME_SWATCHES['primary'];
     }
 
-    function getStyleSwatch(styleName) {
-        return STYLE_SWATCHES[styleName] || STYLE_SWATCHES['default'];
-    }
-
     function getBgSwatch(bgName) {
         return BG_SWATCHES[bgName] || BG_SWATCHES['particles'];
     }
@@ -835,17 +1039,16 @@
         PRIDE_THEMES: PRIDE_THEMES,
         HOLIDAY_THEMES: HOLIDAY_THEMES,
         BASE_LIGHT_THEMES: BASE_LIGHT_THEMES,
-        VALID_STYLES: VALID_STYLES,
         VALID_BG_MODES: VALID_BG_MODES,
         VALID_FILTERS: VALID_FILTERS,
         VALID_EFFECTS: VALID_EFFECTS,
         BG_PALETTES: BG_PALETTES,
-        STYLE_SWATCHES: STYLE_SWATCHES,
         THEME_SWATCHES: THEME_SWATCHES,
         BG_SWATCHES: BG_SWATCHES,
         FILTER_SWATCHES: FILTER_SWATCHES,
         EFFECT_SWATCHES: EFFECT_SWATCHES,
         SITE_FONTS: SITE_FONTS,
+        ALL_MERGED_VARS: ALL_MERGED_VARS,
         hexToRgba: hexToRgba,
         isFlagTheme: isFlagTheme,
         getHolidayEventsForYear: getHolidayEventsForYear,
@@ -872,20 +1075,23 @@
         getPrideColors: getPrideColors,
         getEffectiveNavPos: getEffectiveNavPos,
         applyNavPos: applyNavPos,
-        applyStartBtn: applyStartBtn,
-        applyTopbar: applyTopbar,
-        applyTaskbar: applyTaskbar,
+        isTiltedWindowsEnabled: isTiltedWindowsEnabled,
+        applyTilt: applyTilt,
+        getMergedTheme: getMergedTheme,
+        applyMergedTheme: applyMergedTheme,
+        applyMergedThemeToDoc: applyMergedThemeToDoc,
+        clearMergedTheme: clearMergedTheme,
+        clearMergedThemeInline: clearMergedThemeInline,
+        createMergedTheme: createMergedTheme,
         sync: sync,
         apply: sync,
         preview: preview,
         getBgPalette: getBgPalette,
         getSwatch: getSwatch,
-        getStyleSwatch: getStyleSwatch,
         getBgSwatch: getBgSwatch,
         getFilterSwatch: getFilterSwatch,
         getEffectSwatch: getEffectSwatch,
         isFontAvailable: isFontAvailable,
-        applyStyle: applyStyle,
         applyFont: applyFont,
         applyFilter: applyFilter
     };
@@ -893,7 +1099,7 @@
     sync();
 
     window.addEventListener('storage', function (e) {
-        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-holiday' || e.key === 'seasonal-override-pride' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter' || e.key === 'site-style' || e.key === 'sidebar-pos' || e.key === 'taskbar-pos' || e.key === 'start-btn-enabled' || e.key === 'topbar-enabled' || e.key === 'taskbar-enabled') {
+        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'seasonal-override-holiday' || e.key === 'seasonal-override-pride' || e.key === 'seasonal-override-event' || e.key === 'site-font' || e.key === 'screen-filter' || e.key === 'sidebar-pos' || e.key === 'tilted-windows' || e.key === MERGED_THEME_KEY) {
             sync();
             if (window.refreshBgTheme) window.refreshBgTheme();
             if (window.refreshSiteEffect) window.refreshSiteEffect();

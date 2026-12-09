@@ -41,12 +41,8 @@ let showChangePassForm = false;
 let authVerifiedWithServer = false;
 let authSyncStatus = 'local';
 let authCheckInFlight = false;
-let prevIndicatorLeft = null;
-let indicatorSwapTimer = null;
 let activeRouteToken = 0;
 let validRouteHistory = [];
-let openStyleTabs = [];
-let activeStyleTabHash = '';
 let cmdPaletteIndex = 0;
 let cmdPaletteItems = [];
 let isRecordingPresetKeybind = false;
@@ -55,10 +51,6 @@ let presetSelectorsInitialized = false;
 let activeConfirmResolve = null;
 let activePromptResolve = null;
 let activeFormResolve = null;
-
-function getValidStyles() {
-    return (window.DevicalsTheme && window.DevicalsTheme.VALID_STYLES) || ['default', 'win95', 'aero', 'terminal'];
-}
 
 function getValidBgModes() {
     return (window.DevicalsTheme && window.DevicalsTheme.VALID_BG_MODES) || ['particles', 'static', 'starfield', 'matrix', 'constellation', 'aurora', 'none'];
@@ -70,10 +62,6 @@ function getValidFilters() {
 
 function getValidEffects() {
     return (window.DevicalsTheme && window.DevicalsTheme.VALID_EFFECTS) || ['none', 'auto'];
-}
-
-function normalizeSiteStyle(val) {
-    return getValidStyles().indexOf(val) !== -1 ? val : 'default';
 }
 
 function normalizeBgEffect(val) {
@@ -286,10 +274,61 @@ window.resetPresetKeybind = function () {
     savePresetToggleConfig(cfg, true);
 };
 
+let presetSpamTimestamps = [];
+let presetSpamLockUntil = 0;
+let themeCycleSyncTimer = null;
+
+function isThemeCycleEnabled() {
+    return localStorage.getItem('theme-cycle-enabled') !== 'false';
+}
+
+function updateThemeCycleUI() {
+    const el = document.getElementById('theme-cycle-enabled');
+    if (el) el.checked = isThemeCycleEnabled();
+}
+
+function updateTiltedWindowsUI() {
+    const el = document.getElementById('tilted-windows-toggle');
+    if (el) el.checked = localStorage.getItem('tilted-windows') !== 'false';
+}
+
+function applyActiveTilt() {
+    const on = localStorage.getItem('tilted-windows') !== 'false';
+    if (window.DevicalsTheme && window.DevicalsTheme.applyTilt) {
+        window.DevicalsTheme.applyTilt(on);
+    } else if (on) {
+        document.documentElement.removeAttribute('data-tilt');
+    } else {
+        document.documentElement.setAttribute('data-tilt', 'off');
+    }
+    syncIframeTheme();
+}
+
+function clearActiveMergedTheme() {
+    if (window.DevicalsTheme && window.DevicalsTheme.clearMergedTheme) {
+        window.DevicalsTheme.clearMergedTheme();
+    } else {
+        try { localStorage.removeItem('merged-theme-state'); } catch (e) {}
+    }
+}
+
+function getStoredMergedTheme() {
+    if (window.DevicalsTheme && window.DevicalsTheme.getMergedTheme) {
+        return window.DevicalsTheme.getMergedTheme();
+    }
+    try {
+        const raw = localStorage.getItem('merged-theme-state');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.vars && typeof parsed.vars === 'object') return parsed;
+    } catch (e) {}
+    return null;
+}
+
 window.switchSettingsTab = function (tab) {
-    const valid = ['appearance', 'presets', 'account'];
+    const valid = ['appearance', 'fun', 'keybinds', 'account'];
     const next = valid.includes(tab) ? tab : 'appearance';
-    if (next !== 'presets') stopRecordingPresetKeybind();
+    if (next !== 'keybinds') stopRecordingPresetKeybind();
     activeSettingsTab = next;
 
     document.querySelectorAll('.settings-tab-btn[data-settings-tab]').forEach(btn => {
@@ -304,7 +343,16 @@ window.switchSettingsTab = function (tab) {
         updateDarkModeUI();
         updateNavPosUI();
         updateSeasonalThemeStatus();
-    } else if (next === 'presets') {
+    } else if (next === 'fun') {
+        const interactToggle = document.getElementById('effect-interact-toggle');
+        if (interactToggle) interactToggle.checked = localStorage.getItem('effect-interact') !== 'false';
+        updateTiltedWindowsUI();
+        updatePresetToggleUI();
+        if (window.DevicalsSound && window.DevicalsSound.syncControls) {
+            window.DevicalsSound.syncControls();
+        }
+    } else if (next === 'keybinds') {
+        updateThemeCycleUI();
         updatePresetToggleUI();
     } else if (next === 'account') {
         renderAuthModal();
@@ -312,11 +360,12 @@ window.switchSettingsTab = function (tab) {
 };
 
 window.openSettingsModal = function (tab) {
-    closeStartMenu();
     const modal = document.getElementById('settings-modal');
     if (!modal) return;
     updateDarkModeUI();
     updateNavPosUI();
+    updateTiltedWindowsUI();
+    updateThemeCycleUI();
     updateSeasonalThemeStatus();
     updatePresetToggleUI();
     updateAuthStatusIndicators();
@@ -339,123 +388,47 @@ function updateDarkModeUI() {
 }
 
 window.setDarkMode = function (isDark) {
+    clearActiveMergedTheme();
     localStorage.setItem('dark-mode', isDark ? 'true' : 'false');
     updateDarkModeUI();
     applyActiveTheme();
     syncSettingsToServer();
 };
 
-function getNavPosSpec(styleVal) {
-    const st = normalizeSiteStyle(styleVal || localStorage.getItem('site-style'));
-    if (st === 'win95' || st === 'aero') {
-        return {
-            label: 'taskbar position',
-            storageKey: 'taskbar-pos',
-            optA: { val: 'bottom', text: 'bottom' },
-            optB: { val: 'top', text: 'top' },
-            current: localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom'
-        };
-    }
-    return {
-        label: 'sidebar position',
-        storageKey: 'sidebar-pos',
-        optA: { val: 'left', text: 'left' },
-        optB: { val: 'right', text: 'right' },
-        current: localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left'
-    };
-}
-
-function getNavPosSpec(styleVal) {
-    const st = normalizeSiteStyle(styleVal || localStorage.getItem('site-style'));
-    const taskbarOn = localStorage.getItem('taskbar-enabled') !== 'false';
-    if ((st === 'win95' || st === 'aero') && taskbarOn) {
-        return {
-            label: 'taskbar position',
-            storageKey: 'taskbar-pos',
-            optA: { val: 'bottom', text: 'bottom' },
-            optB: { val: 'top', text: 'top' },
-            current: localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom'
-        };
-    }
-    return {
-        label: 'sidebar position',
-        storageKey: 'sidebar-pos',
-        optA: { val: 'left', text: 'left' },
-        optB: { val: 'right', text: 'right' },
-        current: localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left'
-    };
-}
-
-function updateNavPosUI(styleOverride) {
-    const st = normalizeSiteStyle(styleOverride || localStorage.getItem('site-style'));
-    const spec = getNavPosSpec(st);
-    const labelEl = document.getElementById('nav-pos-label');
+function updateNavPosUI() {
+    const current = localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
     const btnA = document.getElementById('nav-pos-btn-a');
     const btnB = document.getElementById('nav-pos-btn-b');
-    if (labelEl) labelEl.textContent = spec.label;
-    if (btnA) {
-        btnA.textContent = spec.optA.text;
-        btnA.classList.toggle('is-active', spec.current === spec.optA.val);
-    }
-    if (btnB) {
-        btnB.textContent = spec.optB.text;
-        btnB.classList.toggle('is-active', spec.current === spec.optB.val);
-    }
+    if (btnA) btnA.classList.toggle('is-active', current === 'left');
+    if (btnB) btnB.classList.toggle('is-active', current === 'right');
+}
 
-    const hasChromeBars = st === 'win95' || st === 'aero' || st === 'terminal';
-    const taskbarOn = localStorage.getItem('taskbar-enabled') !== 'false';
-    const topbarOn = localStorage.getItem('topbar-enabled') !== 'false';
-    const barsWrap = document.getElementById('style-bars-toggles');
-    const topbarToggle = document.getElementById('topbar-toggle');
-    const taskbarToggle = document.getElementById('taskbar-toggle');
-    const startWrap = document.getElementById('start-btn-toggle-wrap');
-    const startToggle = document.getElementById('start-btn-toggle');
-
-    if (barsWrap) barsWrap.style.display = hasChromeBars ? 'flex' : 'none';
-    if (topbarToggle) topbarToggle.checked = topbarOn;
-    if (taskbarToggle) taskbarToggle.checked = taskbarOn;
-    if (startWrap) startWrap.style.display = ((st === 'win95' || st === 'aero') && taskbarOn) ? 'block' : 'none';
-    if (startToggle) startToggle.checked = localStorage.getItem('start-btn-enabled') !== 'false';
+function applyActiveNavPos() {
+    const pos = localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left';
+    if (window.DevicalsTheme && window.DevicalsTheme.applyNavPos) {
+        window.DevicalsTheme.applyNavPos(pos);
+    } else {
+        document.documentElement.setAttribute('data-nav-pos', pos);
+    }
+    syncIframeTheme();
 }
 
 window.setNavPositionOption = function (idx) {
-    const spec = getNavPosSpec();
-    const chosen = idx === 1 ? spec.optB.val : spec.optA.val;
-    localStorage.setItem(spec.storageKey, chosen);
-    applyActiveStyle();
+    localStorage.setItem('sidebar-pos', idx === 1 ? 'right' : 'left');
+    applyActiveNavPos();
     updateNavPosUI();
     syncSettingsToServer();
 };
 
-function isHorizontalNavMode() {
-    return false;
-}
-
-function closeNavDropdowns() {
-    document.querySelectorAll('#nav-tree > div.nav-dropdown-open').forEach(el => {
-        el.classList.remove('nav-dropdown-open');
-    });
-}
-
-function closeStartMenu() {
-    document.body.classList.remove('start-menu-open');
-    const startBtn = document.getElementById('style-start-btn');
-    if (startBtn) startBtn.classList.remove('is-open');
-}
-
 window.resetAppearanceToDefaults = async function () {
     const ok = await window.guiConfirm(
-        'reset style, sidebar position, theme, color mode, background, effects, screen filter, and font back to site defaults?',
+        'reset sidebar position, theme, color mode, background, effects, screen filter, and font back to site defaults?',
         'reset appearance'
     );
     if (!ok) return;
 
-    localStorage.setItem('site-style', 'default');
+    clearActiveMergedTheme();
     localStorage.setItem('sidebar-pos', 'left');
-    localStorage.setItem('taskbar-pos', 'bottom');
-    localStorage.setItem('start-btn-enabled', 'true');
-    localStorage.setItem('topbar-enabled', 'true');
-    localStorage.setItem('taskbar-enabled', 'true');
     localStorage.setItem('theme', SITE_DEFAULT_PRESET.theme);
     localStorage.setItem('dark-mode', 'true');
     localStorage.setItem('bg-effect', SITE_DEFAULT_PRESET.bg_effect);
@@ -612,6 +585,7 @@ function updateAutoOverridesForChosenTheme(chosen) {
 }
 
 window.applyPresetByNumber = function (num) {
+    clearActiveMergedTheme();
     const targetNum = num === 2 ? 2 : 1;
     const cfg = getPresetToggleConfig();
     const preset = cfg.presets[targetNum];
@@ -635,14 +609,79 @@ window.applyPresetByNumber = function (num) {
     loadSettingsLocally();
     if (window.setBgEffect) window.setBgEffect(preset.bg_effect);
     if (window.setSiteEffect) window.setSiteEffect(preset.site_effect);
+    if (window.DevicalsSound && window.DevicalsSound.play) {
+        window.DevicalsSound.play('preset');
+    }
     syncSettingsToServer();
 };
+
+function triggerMergedPresetTheme(cfg) {
+    if (!window.DevicalsTheme || !window.DevicalsTheme.createMergedTheme) return;
+    const merged = window.DevicalsTheme.createMergedTheme(cfg.presets[1].theme, cfg.presets[2].theme);
+    window.DevicalsTheme.applyMergedTheme(merged);
+    syncIframeTheme();
+    if (window.refreshBgTheme) window.refreshBgTheme();
+    if (window.refreshSiteEffect) window.refreshSiteEffect();
+    if (window.DevicalsSound && window.DevicalsSound.play) {
+        window.DevicalsSound.play('preset');
+    }
+    syncSettingsToServer();
+}
 
 function togglePresetViaKeybind() {
     const cfg = getPresetToggleConfig();
     if (!cfg.enabled) return;
+
+    const now = Date.now();
+    if (now < presetSpamLockUntil) return;
+
+    if (getStoredMergedTheme()) {
+        presetSpamTimestamps = [];
+        const target = getNextToggleTarget(cfg);
+        window.applyPresetByNumber(target);
+        return;
+    }
+
+    presetSpamTimestamps.push(now);
+    presetSpamTimestamps = presetSpamTimestamps.filter(t => (now - t) <= 2200);
+
+    if (presetSpamTimestamps.length >= 8) {
+        presetSpamTimestamps = [];
+        presetSpamLockUntil = now + 2000;
+        triggerMergedPresetTheme(cfg);
+        return;
+    }
+
     const target = getNextToggleTarget(cfg);
     window.applyPresetByNumber(target);
+}
+
+function cycleThemeByDelta(delta) {
+    const sel = document.getElementById('theme-selector');
+    if (!sel || !sel.options || !sel.options.length) return;
+    const values = Array.from(sel.options).map(o => o.value).filter(Boolean);
+    if (!values.length) return;
+
+    clearActiveMergedTheme();
+    const cur = localStorage.getItem('theme') || 'primary';
+    const curIdx = values.indexOf(cur);
+    const nextIdx = curIdx === -1
+        ? 0
+        : (curIdx + delta + values.length) % values.length;
+    const chosen = values[nextIdx];
+
+    localStorage.setItem('theme', chosen);
+    updateAutoOverridesForChosenTheme(chosen);
+    syncLastUsedIntoPreset1(true);
+    applyActiveTheme();
+    if (window.DevicalsSound && window.DevicalsSound.play) {
+        window.DevicalsSound.play('click');
+    }
+    if (themeCycleSyncTimer) clearTimeout(themeCycleSyncTimer);
+    themeCycleSyncTimer = setTimeout(() => {
+        themeCycleSyncTimer = null;
+        syncSettingsToServer();
+    }, 450);
 }
 
 function extractCanonicalKey(e) {
@@ -685,87 +724,6 @@ function updateStyleChromeTitle(label) {
     if (mainTitle) mainTitle.textContent = text;
 }
 
-function registerOpenTab(hash, title) {
-    const cleanHash = (hash || '').split('?')[0].replace(/\s+/g, '_');
-    if (!cleanHash) return;
-    const existing = openStyleTabs.find(t => t.hash === cleanHash);
-    if (existing) {
-        if (title) existing.title = title;
-    } else {
-        openStyleTabs.push({ hash: cleanHash, title: title || cleanHash });
-    }
-    activeStyleTabHash = cleanHash;
-    renderStyleTabs();
-}
-
-function clearActiveStyleTab() {
-    activeStyleTabHash = '';
-    renderStyleTabs();
-}
-
-function closeStyleTab(hash) {
-    const idx = openStyleTabs.findIndex(t => t.hash === hash);
-    if (idx === -1) return;
-    if (openStyleTabs.length === 1 && hash === 'Index/Home') return;
-
-    const wasActive = activeStyleTabHash === hash;
-    openStyleTabs.splice(idx, 1);
-
-    if (wasActive) {
-        if (openStyleTabs.length > 0) {
-            const nextTab = openStyleTabs[Math.min(idx, openStyleTabs.length - 1)];
-            window.location.hash = nextTab.hash;
-        } else {
-            window.location.hash = 'Index/Home';
-        }
-    } else {
-        renderStyleTabs();
-    }
-}
-
-function renderStyleTabs() {
-    const container = document.getElementById('style-taskbar-tabs');
-    if (!container) return;
-
-    container.innerHTML = openStyleTabs.map(tab => {
-        const isActive = tab.hash === activeStyleTabHash;
-        const canClose = !(openStyleTabs.length === 1 && tab.hash === 'Index/Home');
-        const safeHash = Devicals.escapeHTML(tab.hash);
-        const safeTitle = Devicals.escapeHTML(tab.title);
-        return `
-            <div class="style-tab ${isActive ? 'is-active' : ''}" data-tab-hash="${safeHash}" title="${safeTitle}">
-                <span class="style-tab-title">${safeTitle}</span>
-                ${canClose ? `<button type="button" class="style-tab-close" data-close-tab="${safeHash}" title="close tab" aria-label="close tab">×</button>` : ''}
-            </div>
-        `;
-    }).join('');
-}
-
-function updateStyleTrayClock() {
-    const el = document.getElementById('style-tray-clock');
-    if (!el) return;
-    const now = new Date();
-    const h = String(now.getHours()).padStart(2, '0');
-    const m = String(now.getMinutes()).padStart(2, '0');
-    el.textContent = `${h}:${m}`;
-}
-
-window.handleStyleStartClick = function () {
-    const st = document.documentElement.getAttribute('data-style') || 'default';
-    if (window.innerWidth <= 768) {
-        document.body.classList.toggle('sidebar-open');
-        return;
-    }
-    if (st === 'win95' || st === 'aero') {
-        const isOpen = document.body.classList.toggle('start-menu-open');
-        const startBtn = document.getElementById('style-start-btn');
-        if (startBtn) startBtn.classList.toggle('is-open', isOpen);
-        if (isOpen) requestAnimationFrame(updateNavIndicator);
-        return;
-    }
-    window.openCommandPalette();
-};
-
 function recordValidRoute(routeHash) {
     if (!routeHash) return;
     if (validRouteHistory[validRouteHistory.length - 1] !== routeHash) {
@@ -805,12 +763,12 @@ function updateReadingProgressBar(el) {
     const fill = document.getElementById('reading-progress-fill');
     if (!fill) return;
     if (!el) {
-        fill.style.width = '0%';
+        fill.style.transform = 'scaleX(0)';
         return;
     }
     const max = el.scrollHeight - el.clientHeight;
-    const pct = max > 0 ? Math.min(100, Math.max(0, (el.scrollTop / max) * 100)) : 0;
-    fill.style.width = pct + '%';
+    const pct = max > 0 ? Math.min(1, Math.max(0, el.scrollTop / max)) : 0;
+    fill.style.transform = 'scaleX(' + pct + ')';
 }
 
 function triggerRouteEnterAnimation(el) {
@@ -838,78 +796,6 @@ function renderNotFoundView(container, routeStr) {
             </div>
         </div>
     `;
-}
-
-function updateNavIndicator() {
-    const tree = document.getElementById('nav-tree');
-    const indicator = document.getElementById('nav-indicator');
-    if (!tree || !indicator) return;
-
-    const active = tree.querySelector('.nav-item.active');
-    if (!active || active.offsetParent === null) {
-        if (indicatorSwapTimer) {
-            clearTimeout(indicatorSwapTimer);
-            indicatorSwapTimer = null;
-        }
-        indicator.style.opacity = '0';
-        indicator.style.transform = 'translateX(-8px)';
-        prevIndicatorLeft = null;
-        return;
-    }
-
-    const treeRect = tree.getBoundingClientRect();
-    const activeRect = active.getBoundingClientRect();
-    const newTop = (activeRect.top - treeRect.top) + tree.scrollTop;
-    const newHeight = activeRect.height;
-    const newLeft = activeRect.left - treeRect.left;
-
-    if (indicatorSwapTimer) {
-        clearTimeout(indicatorSwapTimer);
-        indicatorSwapTimer = null;
-    }
-
-    if (prevIndicatorLeft === null) {
-        indicator.style.transition = 'none';
-        indicator.style.top = newTop + 'px';
-        indicator.style.height = newHeight + 'px';
-        indicator.style.left = newLeft + 'px';
-        indicator.style.opacity = '0';
-        indicator.style.transform = 'translateX(-8px)';
-        void indicator.offsetWidth;
-        indicator.style.transition = '';
-        indicator.style.opacity = '1';
-        indicator.style.transform = 'translateX(0)';
-        prevIndicatorLeft = newLeft;
-        return;
-    }
-
-    if (Math.abs(newLeft - prevIndicatorLeft) < 2) {
-        indicator.style.transition = '';
-        indicator.style.top = newTop + 'px';
-        indicator.style.height = newHeight + 'px';
-        indicator.style.left = newLeft + 'px';
-        indicator.style.opacity = '1';
-        indicator.style.transform = 'translateX(0)';
-        prevIndicatorLeft = newLeft;
-    } else {
-        indicator.style.transition = '';
-        indicator.style.opacity = '0';
-        indicator.style.transform = 'translateX(-8px)';
-        indicatorSwapTimer = setTimeout(() => {
-            indicatorSwapTimer = null;
-            indicator.style.transition = 'none';
-            indicator.style.top = newTop + 'px';
-            indicator.style.height = newHeight + 'px';
-            indicator.style.left = newLeft + 'px';
-            indicator.style.opacity = '0';
-            indicator.style.transform = 'translateX(-8px)';
-            void indicator.offsetWidth;
-            indicator.style.transition = '';
-            indicator.style.opacity = '1';
-            indicator.style.transform = 'translateX(0)';
-            prevIndicatorLeft = newLeft;
-        }, 150);
-    }
 }
 
 function mergeArrayByNameOrId(serverArr, localArr) {
@@ -958,15 +844,13 @@ function safeParseJsonArray(key) {
 }
 
 function getLocalSettingsSnapshot() {
-    const volRaw = Number(localStorage.getItem('ui-sounds-volume'));
-    const vol = Number.isFinite(volRaw) ? Math.max(0, Math.min(100, Math.round(volRaw))) : 75;
+    const volStr = localStorage.getItem('ui-sounds-volume');
+    const volRaw = volStr === null || volStr === '' ? NaN : Number(volStr);
+    const vol = Number.isFinite(volRaw) ? Math.max(0, Math.min(100, Math.round(volRaw))) : 20;
     return {
-        site_style: normalizeSiteStyle(localStorage.getItem('site-style')),
         sidebar_pos: localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left',
-        taskbar_pos: localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom',
-        start_btn_enabled: localStorage.getItem('start-btn-enabled') !== 'false',
-        topbar_enabled: localStorage.getItem('topbar-enabled') !== 'false',
-        taskbar_enabled: localStorage.getItem('taskbar-enabled') !== 'false',
+        tilted_windows: localStorage.getItem('tilted-windows') !== 'false',
+        theme_cycle_enabled: localStorage.getItem('theme-cycle-enabled') !== 'false',
         theme: localStorage.getItem('theme') || 'primary',
         dark_mode: localStorage.getItem('dark-mode') !== 'false',
         bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
@@ -979,6 +863,7 @@ function getLocalSettingsSnapshot() {
         screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
         font: localStorage.getItem('site-font') || 'default',
         preset_toggle: getPresetToggleConfig(),
+        merged_theme: getStoredMergedTheme(),
         inbox_last_checked: Number(localStorage.getItem('inbox_last_checked_ts') || 0),
         tierlists: safeParseJsonArray('local_tierlists'),
         worldclocks: safeParseJsonArray('user_world_clocks'),
@@ -999,12 +884,9 @@ function mergeSettingsWithLocal(serverSettings) {
     );
 
     const rawBg = s.bg_effect || local.bg_effect || 'particles';
-    const resolvedStyle = normalizeSiteStyle(s.site_style || local.site_style);
     const resolvedSidebarPos = s.sidebar_pos === 'right' || s.sidebar_pos === 'left' ? s.sidebar_pos : local.sidebar_pos;
-    const resolvedTaskbarPos = s.taskbar_pos === 'top' || s.taskbar_pos === 'bottom' ? s.taskbar_pos : local.taskbar_pos;
-    const resolvedStartBtn = s.start_btn_enabled !== undefined && s.start_btn_enabled !== null ? (s.start_btn_enabled !== false && s.start_btn_enabled !== 'false') : local.start_btn_enabled;
-    const resolvedTopbar = s.topbar_enabled !== undefined && s.topbar_enabled !== null ? (s.topbar_enabled !== false && s.topbar_enabled !== 'false') : local.topbar_enabled;
-    const resolvedTaskbar = s.taskbar_enabled !== undefined && s.taskbar_enabled !== null ? (s.taskbar_enabled !== false && s.taskbar_enabled !== 'false') : local.taskbar_enabled;
+    const resolvedTilt = s.tilted_windows !== undefined && s.tilted_windows !== null ? (s.tilted_windows !== false && s.tilted_windows !== 'false') : local.tilted_windows;
+    const resolvedCycle = s.theme_cycle_enabled !== undefined && s.theme_cycle_enabled !== null ? (s.theme_cycle_enabled !== false && s.theme_cycle_enabled !== 'false') : local.theme_cycle_enabled;
     const resolvedDark = s.dark_mode !== undefined && s.dark_mode !== null ? (s.dark_mode !== false && s.dark_mode !== 'false') : local.dark_mode;
     const resolvedTheme = s.theme || local.theme || 'primary';
     const resolvedBg = normalizeBgEffect(rawBg);
@@ -1016,6 +898,7 @@ function mergeSettingsWithLocal(serverSettings) {
         : local.ui_sounds_volume;
     const resolvedFilter = normalizeFilter(s.screen_filter || local.screen_filter);
     const resolvedFont = s.font || local.font || 'default';
+    const resolvedMerged = s.merged_theme !== undefined ? (s.merged_theme && s.merged_theme.vars ? s.merged_theme : null) : local.merged_theme;
     const resolvedAppearance = {
         theme: resolvedTheme,
         bg_effect: resolvedBg,
@@ -1029,12 +912,9 @@ function mergeSettingsWithLocal(serverSettings) {
         : normalizePresetToggleConfig(local.preset_toggle, resolvedAppearance);
 
     return {
-        site_style: resolvedStyle,
         sidebar_pos: resolvedSidebarPos,
-        taskbar_pos: resolvedTaskbarPos,
-        start_btn_enabled: resolvedStartBtn,
-        topbar_enabled: resolvedTopbar,
-        taskbar_enabled: resolvedTaskbar,
+        tilted_windows: resolvedTilt,
+        theme_cycle_enabled: resolvedCycle,
         theme: resolvedTheme,
         dark_mode: resolvedDark,
         bg_effect: resolvedBg,
@@ -1051,6 +931,7 @@ function mergeSettingsWithLocal(serverSettings) {
         screen_filter: resolvedFilter,
         font: resolvedFont,
         preset_toggle: mergedPresetToggle,
+        merged_theme: resolvedMerged,
         inbox_last_checked: inboxLastChecked,
         tierlists: mergeArrayByNameOrId(s.tierlists, local.tierlists),
         worldclocks: mergeStringArray(s.worldclocks, local.worldclocks),
@@ -1063,17 +944,12 @@ function mergeSettingsWithLocal(serverSettings) {
 function applySettingsToLocalStorage(settings) {
     if (!settings) return;
     try {
-        if (settings.site_style) localStorage.setItem('site-style', normalizeSiteStyle(settings.site_style));
         if (settings.sidebar_pos) localStorage.setItem('sidebar-pos', settings.sidebar_pos === 'right' ? 'right' : 'left');
-        if (settings.taskbar_pos) localStorage.setItem('taskbar-pos', settings.taskbar_pos === 'top' ? 'top' : 'bottom');
-        if (settings.start_btn_enabled !== undefined && settings.start_btn_enabled !== null) {
-            localStorage.setItem('start-btn-enabled', settings.start_btn_enabled ? 'true' : 'false');
+        if (settings.tilted_windows !== undefined && settings.tilted_windows !== null) {
+            localStorage.setItem('tilted-windows', settings.tilted_windows ? 'true' : 'false');
         }
-        if (settings.topbar_enabled !== undefined && settings.topbar_enabled !== null) {
-            localStorage.setItem('topbar-enabled', settings.topbar_enabled ? 'true' : 'false');
-        }
-        if (settings.taskbar_enabled !== undefined && settings.taskbar_enabled !== null) {
-            localStorage.setItem('taskbar-enabled', settings.taskbar_enabled ? 'true' : 'false');
+        if (settings.theme_cycle_enabled !== undefined && settings.theme_cycle_enabled !== null) {
+            localStorage.setItem('theme-cycle-enabled', settings.theme_cycle_enabled ? 'true' : 'false');
         }
         if (settings.theme) localStorage.setItem('theme', settings.theme);
         if (settings.dark_mode !== undefined && settings.dark_mode !== null) localStorage.setItem('dark-mode', String(settings.dark_mode));
@@ -1098,6 +974,11 @@ function applySettingsToLocalStorage(settings) {
         if (settings.font) localStorage.setItem('site-font', settings.font);
         if (settings.preset_toggle) {
             localStorage.setItem(PRESET_TOGGLE_STORAGE_KEY, JSON.stringify(normalizePresetToggleConfig(settings.preset_toggle)));
+        }
+        if (settings.merged_theme && settings.merged_theme.vars) {
+            localStorage.setItem('merged-theme-state', JSON.stringify(settings.merged_theme));
+        } else if (settings.merged_theme === null) {
+            localStorage.removeItem('merged-theme-state');
         }
         if (settings.inbox_last_checked) {
             const cur = Number(localStorage.getItem('inbox_last_checked_ts') || 0);
@@ -1373,26 +1254,28 @@ window.syncIframeTheme = function syncIframeTheme() {
         const theme = docEl.getAttribute('data-theme');
         const flagAttr = docEl.getAttribute('data-flag-theme');
         const fontAttr = docEl.getAttribute('data-font');
-        const styleAttr = docEl.getAttribute('data-style');
         const navPosAttr = docEl.getAttribute('data-nav-pos');
-        const startBtnAttr = docEl.getAttribute('data-start-btn');
-        const topbarAttr = docEl.getAttribute('data-topbar');
-        const taskbarAttr = docEl.getAttribute('data-taskbar');
+        const tiltAttr = docEl.getAttribute('data-tilt');
+        const isMerged = docEl.getAttribute('data-merged-theme') === '1';
         try {
             const idoc = iframe.contentWindow.document.documentElement;
             idoc.setAttribute('data-theme', theme);
             if (flagAttr) idoc.setAttribute('data-flag-theme', flagAttr);
             else idoc.removeAttribute('data-flag-theme');
-            if (styleAttr && styleAttr !== 'default') idoc.setAttribute('data-style', styleAttr);
-            else idoc.removeAttribute('data-style');
             if (navPosAttr) idoc.setAttribute('data-nav-pos', navPosAttr);
             else idoc.removeAttribute('data-nav-pos');
-            if (startBtnAttr === 'off') idoc.setAttribute('data-start-btn', 'off');
-            else idoc.removeAttribute('data-start-btn');
-            if (topbarAttr === 'off') idoc.setAttribute('data-topbar', 'off');
-            else idoc.removeAttribute('data-topbar');
-            if (taskbarAttr === 'off') idoc.setAttribute('data-taskbar', 'off');
-            else idoc.removeAttribute('data-taskbar');
+            if (tiltAttr) idoc.setAttribute('data-tilt', tiltAttr);
+            else idoc.removeAttribute('data-tilt');
+            if (window.DevicalsTheme) {
+                if (isMerged) {
+                    const merged = getStoredMergedTheme();
+                    if (merged && window.DevicalsTheme.applyMergedThemeToDoc) {
+                        window.DevicalsTheme.applyMergedThemeToDoc(merged, idoc);
+                    }
+                } else if (window.DevicalsTheme.clearMergedThemeInline) {
+                    window.DevicalsTheme.clearMergedThemeInline(idoc);
+                }
+            }
             if (fontAttr && fontAttr !== 'default') {
                 idoc.setAttribute('data-font', fontAttr);
                 idoc.style.setProperty('--font-text', docEl.style.getPropertyValue('--font-text'));
@@ -1406,22 +1289,6 @@ window.syncIframeTheme = function syncIframeTheme() {
         try { if (iframe.contentWindow.refreshBgTheme) iframe.contentWindow.refreshBgTheme(); } catch (e) {}
     }
 };
-
-function applyActiveStyle(overrideVal) {
-    const val = normalizeSiteStyle(overrideVal || localStorage.getItem('site-style'));
-    if (window.DevicalsTheme && window.DevicalsTheme.applyStyle) {
-        window.DevicalsTheme.applyStyle(val);
-    } else if (val === 'default') {
-        document.documentElement.removeAttribute('data-style');
-    } else {
-        document.documentElement.setAttribute('data-style', val);
-    }
-    closeNavDropdowns();
-    closeStartMenu();
-    updateNavPosUI(val);
-    syncIframeTheme();
-    requestAnimationFrame(updateNavIndicator);
-}
 
 function applyActiveFilter(overrideVal) {
     const val = normalizeFilter(overrideVal || localStorage.getItem('screen-filter'));
@@ -1441,14 +1308,6 @@ function applyActiveFont(overrideVal) {
     }
     syncIframeTheme();
 }
-
-window.previewStyleOption = function (val) {
-    applyActiveStyle(val);
-};
-
-window.cancelStylePreview = function () {
-    applyActiveStyle();
-};
 
 window.previewThemeOption = function (themeName) {
     if (!themeName) return;
@@ -1557,6 +1416,7 @@ function updateSeasonalThemeStatus() {
 
 window.makeSeasonalThemePermanent = function (themeKey, category) {
     if (!themeKey) return;
+    clearActiveMergedTheme();
     localStorage.setItem('theme', themeKey);
     if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
         window.DevicalsTheme.clearSeasonalOverride(category);
@@ -1567,6 +1427,7 @@ window.makeSeasonalThemePermanent = function (themeKey, category) {
 };
 
 window.reapplySeasonalTheme = function (category) {
+    clearActiveMergedTheme();
     if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
         window.DevicalsTheme.clearSeasonalOverride(category);
     }
@@ -1593,6 +1454,8 @@ function applyActiveTheme() {
 
     updateDarkModeUI();
     updateNavPosUI();
+    updateTiltedWindowsUI();
+    updateThemeCycleUI();
     updateSeasonalThemeStatus();
     updatePresetToggleUI();
     syncIframeTheme();
@@ -1601,11 +1464,6 @@ function applyActiveTheme() {
 }
 
 function loadSettingsLocally() {
-    const styleVal = normalizeSiteStyle(localStorage.getItem('site-style'));
-    localStorage.setItem('site-style', styleVal);
-    const styleSel = document.getElementById('style-selector');
-    if (styleSel) styleSel.value = styleVal;
-
     const bgEffect = normalizeBgEffect(localStorage.getItem('bg-effect'));
     const bgSel = document.getElementById('bg-effect-selector');
     if (bgSel) bgSel.value = bgEffect;
@@ -1627,78 +1485,29 @@ function loadSettingsLocally() {
     const interactToggle = document.getElementById('effect-interact-toggle');
     if (interactToggle) interactToggle.checked = localStorage.getItem('effect-interact') !== 'false';
 
+    updateTiltedWindowsUI();
+    updateThemeCycleUI();
+
     if (window.DevicalsSound && window.DevicalsSound.syncControls) {
         window.DevicalsSound.syncControls();
     }
+    if (window.DevicalsSound && window.DevicalsSound.syncAmbient) {
+        window.DevicalsSound.syncAmbient();
+    }
 
     applyActiveTheme();
-    applyActiveStyle(styleVal);
+    applyActiveNavPos();
+    applyActiveTilt();
     applyActiveFilter(filterVal);
     applyActiveFont(fontVal);
     if (window.setSiteEffect) window.setSiteEffect(siteEffect);
     updatePresetToggleUI();
 }
 
-const styleSelEl = document.getElementById('style-selector');
-if (styleSelEl) {
-    styleSelEl.onchange = (e) => {
-        const val = normalizeSiteStyle(e.target.value);
-        localStorage.setItem('site-style', val);
-        applyActiveStyle(val);
-        syncSettingsToServer();
-    };
-}
-
-const topbarToggleEl = document.getElementById('topbar-toggle');
-if (topbarToggleEl) {
-    topbarToggleEl.onchange = (e) => {
-        const on = !!e.target.checked;
-        localStorage.setItem('topbar-enabled', on ? 'true' : 'false');
-        if (window.DevicalsTheme && window.DevicalsTheme.applyTopbar) {
-            window.DevicalsTheme.applyTopbar(on);
-        } else if (on) {
-            document.documentElement.removeAttribute('data-topbar');
-        } else {
-            document.documentElement.setAttribute('data-topbar', 'off');
-        }
-        syncIframeTheme();
-        requestAnimationFrame(updateNavIndicator);
-        syncSettingsToServer();
-    };
-}
-
-const taskbarToggleEl = document.getElementById('taskbar-toggle');
-if (taskbarToggleEl) {
-    taskbarToggleEl.onchange = (e) => {
-        const on = !!e.target.checked;
-        localStorage.setItem('taskbar-enabled', on ? 'true' : 'false');
-        applyActiveStyle();
-        syncSettingsToServer();
-    };
-}
-
-const startBtnToggleEl = document.getElementById('start-btn-toggle');
-if (startBtnToggleEl) {
-    startBtnToggleEl.onchange = (e) => {
-        const on = !!e.target.checked;
-        localStorage.setItem('start-btn-enabled', on ? 'true' : 'false');
-        if (window.DevicalsTheme && window.DevicalsTheme.applyStartBtn) {
-            window.DevicalsTheme.applyStartBtn(on);
-        } else if (on) {
-            document.documentElement.removeAttribute('data-start-btn');
-        } else {
-            document.documentElement.setAttribute('data-start-btn', 'off');
-        }
-        closeStartMenu();
-        syncIframeTheme();
-        requestAnimationFrame(updateNavIndicator);
-        syncSettingsToServer();
-    };
-}
-
 const themeSelEl = document.getElementById('theme-selector');
 if (themeSelEl) {
     themeSelEl.onchange = (e) => {
+        clearActiveMergedTheme();
         const chosen = e.target.value;
         localStorage.setItem('theme', chosen);
         updateAutoOverridesForChosenTheme(chosen);
@@ -1711,6 +1520,7 @@ if (themeSelEl) {
 const seasonalHolidaysToggleEl = document.getElementById('seasonal-holidays-toggle');
 if (seasonalHolidaysToggleEl) {
     seasonalHolidaysToggleEl.onchange = (e) => {
+        clearActiveMergedTheme();
         localStorage.setItem('seasonal-holiday-themes', e.target.checked ? 'true' : 'false');
         if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
             window.DevicalsTheme.clearSeasonalOverride('holiday');
@@ -1723,6 +1533,7 @@ if (seasonalHolidaysToggleEl) {
 const seasonalToggleEl = document.getElementById('seasonal-themes-toggle');
 if (seasonalToggleEl) {
     seasonalToggleEl.onchange = (e) => {
+        clearActiveMergedTheme();
         localStorage.setItem('seasonal-pride-themes', e.target.checked ? 'true' : 'false');
         if (window.DevicalsTheme && window.DevicalsTheme.clearSeasonalOverride) {
             window.DevicalsTheme.clearSeasonalOverride('pride');
@@ -1783,6 +1594,23 @@ if (fontSelEl) {
     };
 }
 
+const tiltedToggleEl = document.getElementById('tilted-windows-toggle');
+if (tiltedToggleEl) {
+    tiltedToggleEl.onchange = (e) => {
+        localStorage.setItem('tilted-windows', e.target.checked ? 'true' : 'false');
+        applyActiveTilt();
+        syncSettingsToServer();
+    };
+}
+
+const themeCycleEl = document.getElementById('theme-cycle-enabled');
+if (themeCycleEl) {
+    themeCycleEl.onchange = (e) => {
+        localStorage.setItem('theme-cycle-enabled', e.target.checked ? 'true' : 'false');
+        syncSettingsToServer();
+    };
+}
+
 const presetEnabledEl = document.getElementById('preset-toggle-enabled');
 if (presetEnabledEl) {
     presetEnabledEl.onchange = (e) => {
@@ -1824,16 +1652,14 @@ window.syncSettingsToServer = async function () {
     settingsSyncInFlight = true;
     try {
         const currentSettings = currentProfile.settings || {};
-        const volRaw = Number(localStorage.getItem('ui-sounds-volume'));
-        const vol = Number.isFinite(volRaw) ? Math.max(0, Math.min(100, Math.round(volRaw))) : 75;
+        const volStr = localStorage.getItem('ui-sounds-volume');
+        const volRaw = volStr === null || volStr === '' ? NaN : Number(volStr);
+        const vol = Number.isFinite(volRaw) ? Math.max(0, Math.min(100, Math.round(volRaw))) : 20;
         const newSettings = {
             ...currentSettings,
-            site_style: normalizeSiteStyle(localStorage.getItem('site-style')),
             sidebar_pos: localStorage.getItem('sidebar-pos') === 'right' ? 'right' : 'left',
-            taskbar_pos: localStorage.getItem('taskbar-pos') === 'top' ? 'top' : 'bottom',
-            start_btn_enabled: localStorage.getItem('start-btn-enabled') !== 'false',
-            topbar_enabled: localStorage.getItem('topbar-enabled') !== 'false',
-            taskbar_enabled: localStorage.getItem('taskbar-enabled') !== 'false',
+            tilted_windows: localStorage.getItem('tilted-windows') !== 'false',
+            theme_cycle_enabled: localStorage.getItem('theme-cycle-enabled') !== 'false',
             theme: localStorage.getItem('theme') || 'primary',
             dark_mode: localStorage.getItem('dark-mode') !== 'false',
             bg_effect: normalizeBgEffect(localStorage.getItem('bg-effect')),
@@ -1846,6 +1672,7 @@ window.syncSettingsToServer = async function () {
             screen_filter: normalizeFilter(localStorage.getItem('screen-filter')),
             font: localStorage.getItem('site-font') || 'default',
             preset_toggle: getPresetToggleConfig(),
+            merged_theme: getStoredMergedTheme(),
             inbox_last_checked: Math.max(
                 Number(currentSettings.inbox_last_checked || 0),
                 Number(localStorage.getItem('inbox_last_checked_ts') || 0)
@@ -2564,7 +2391,6 @@ window.clearCommandPaletteSearch = function () {
 };
 
 window.openCommandPalette = function () {
-    closeStartMenu();
     const modal = document.getElementById('cmd-palette-modal');
     const input = document.getElementById('cmd-palette-input');
     if (!modal || !input) return;
@@ -2696,17 +2522,21 @@ window.handleGlobalKeydown = function (e) {
             closeSettingsModal();
             return true;
         }
-        if (document.body.classList.contains('start-menu-open')) {
-            e.preventDefault();
-            closeStartMenu();
-            return true;
-        }
     }
 
     if (e.key === '/' && !isCmdOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!isTextInputTarget(e.target)) {
             e.preventDefault();
             openCommandPalette();
+            return true;
+        }
+    }
+
+    if (!isCmdOpen && !isGuiFormOpen && !isGuiPromptOpen && !e.ctrlKey && !e.metaKey && !e.altKey && !isTextInputTarget(e.target)) {
+        const lowerKey = (e.key || '').toLowerCase();
+        if (isThemeCycleEnabled() && (lowerKey === 'a' || lowerKey === 'd')) {
+            e.preventDefault();
+            cycleThemeByDelta(lowerKey === 'a' ? -1 : 1);
             return true;
         }
     }
@@ -2769,9 +2599,8 @@ async function loadNavigation() {
 
 function renderNavigation() {
     const container = document.getElementById('nav-tree');
-    container.innerHTML = '<div class="nav-indicator" id="nav-indicator"></div>';
+    container.innerHTML = '';
     flatNodes = [];
-    prevIndicatorLeft = null;
 
     function buildTree(nodes, parentEl, pathPrefix = [], depth = 0) {
         nodes.forEach(node => {
@@ -2791,20 +2620,12 @@ function renderNavigation() {
 
                 openBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    closeNavDropdowns();
-                    closeStartMenu();
                     setRouteHash(currentPathHash);
                 });
 
                 itemRow.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (e.target.closest('.nav-folder-open')) return;
-                    if (isHorizontalNavMode() && depth === 0) {
-                        const wasOpen = el.classList.contains('nav-dropdown-open');
-                        closeNavDropdowns();
-                        if (!wasOpen) el.classList.add('nav-dropdown-open');
-                        return;
-                    }
                     const nowExp = childrenContainer.classList.toggle('expanded');
                     if (nowExp && !expandedFolders.includes(currentPathHash)) {
                         expandedFolders.push(currentPathHash);
@@ -2813,7 +2634,6 @@ function renderNavigation() {
                     }
                     localStorage.setItem('expandedFolders', JSON.stringify(expandedFolders));
                     itemRow.querySelector('.nav-chevron').textContent = nowExp ? 'v' : '>';
-                    requestAnimationFrame(updateNavIndicator);
                 });
 
                 el.appendChild(childrenContainer);
@@ -2833,8 +2653,6 @@ function renderNavigation() {
                 el.innerHTML = `<span style="width:11px; flex-shrink:0;"></span><span class="nav-label">${safeLabel}</span>`;
                 el.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    closeNavDropdowns();
-                    closeStartMenu();
                     setRouteHash(currentPathHash);
                 });
                 el.setAttribute('data-path', currentPathHash);
@@ -2876,7 +2694,6 @@ function highlightNav() {
     const inboxBtn = document.getElementById('inbox-trigger');
     if (adminBtn) adminBtn.classList.toggle('active', hash === 'admin');
     if (inboxBtn) inboxBtn.classList.toggle('active', hash === 'inbox');
-    requestAnimationFrame(updateNavIndicator);
 }
 
 function isPathInStructure(relPath) {
@@ -2892,8 +2709,6 @@ function isPathInStructure(relPath) {
 async function handleRoute() {
     window.handleRoute = handleRoute;
     const routeToken = ++activeRouteToken;
-    closeNavDropdowns();
-    closeStartMenu();
     let rawHash = decodeURIComponent(window.location.hash.substring(1));
     if (!rawHash) {
         window.history.replaceState(null, null, '#Index/Home');
@@ -2925,7 +2740,6 @@ async function handleRoute() {
             return;
         }
         updateStyleChromeTitle('admin dashboard');
-        registerOpenTab('admin', 'admin dashboard');
         iframe.style.display = 'none';
         setIframeUrlNoHistory(iframe, 'about:blank');
         mdContainer.style.display = 'block';
@@ -2944,7 +2758,6 @@ async function handleRoute() {
             return;
         }
         updateStyleChromeTitle('inbox');
-        registerOpenTab('inbox', 'inbox');
         iframe.style.display = 'none';
         setIframeUrlNoHistory(iframe, 'about:blank');
         mdContainer.style.display = 'block';
@@ -2960,7 +2773,6 @@ async function handleRoute() {
     if (node) {
         updateStyleChromeTitle(node.name || 'devicals');
         if (node.type === 'folder') {
-            clearActiveStyleTab();
             recordValidRoute(rawHash);
             iframe.style.display = 'none';
             setIframeUrlNoHistory(iframe, 'about:blank');
@@ -2994,7 +2806,6 @@ async function handleRoute() {
         }
 
         if (node.fileType === 'commits') {
-            registerOpenTab(node.path, node.name);
             recordValidRoute(rawHash);
             iframe.style.display = 'none';
             setIframeUrlNoHistory(iframe, 'about:blank');
@@ -3018,12 +2829,10 @@ async function handleRoute() {
                 setIframeUrlNoHistory(iframe, 'about:blank');
                 mdContainer.scrollTop = 0;
                 updateStyleChromeTitle('404 - not found');
-                clearActiveStyleTab();
                 renderNotFoundView(mdContainer, hash);
                 triggerRouteEnterAnimation(mdContainer);
                 return;
             }
-            registerOpenTab(node.path, node.name);
             recordValidRoute(rawHash);
             const pdfSrc = encodeURI(pdfUrl);
             iframe.style.display = 'none';
@@ -3057,12 +2866,10 @@ async function handleRoute() {
                 setIframeUrlNoHistory(iframe, 'about:blank');
                 mdContainer.scrollTop = 0;
                 updateStyleChromeTitle('404 - not found');
-                clearActiveStyleTab();
                 renderNotFoundView(mdContainer, hash);
                 triggerRouteEnterAnimation(mdContainer);
                 return;
             }
-            registerOpenTab(node.path, node.name);
             recordValidRoute(rawHash);
             mdContainer.style.display = 'none';
             mdContainer.innerHTML = '';
@@ -3082,12 +2889,10 @@ async function handleRoute() {
                 if (routeToken !== activeRouteToken) return;
                 if (!res.ok) {
                     updateStyleChromeTitle('404 - not found');
-                    clearActiveStyleTab();
                     renderNotFoundView(mdContainer, hash);
                 } else {
                     const text = await res.text();
                     if (routeToken !== activeRouteToken) return;
-                    registerOpenTab(node.path, node.name);
                     recordValidRoute(rawHash);
                     const parentKey = JSON.stringify(node.parentNames || []);
                     const siblings = flatNodes.filter(n =>
@@ -3119,7 +2924,6 @@ async function handleRoute() {
             } catch (e) {
                 if (routeToken !== activeRouteToken) return;
                 updateStyleChromeTitle('404 - not found');
-                clearActiveStyleTab();
                 renderNotFoundView(mdContainer, hash);
             }
             triggerRouteEnterAnimation(mdContainer);
@@ -3139,7 +2943,6 @@ async function handleRoute() {
         return;
     }
     updateStyleChromeTitle('404 - not found');
-    clearActiveStyleTab();
     renderNotFoundView(mdContainer, hash);
     triggerRouteEnterAnimation(mdContainer);
 }
@@ -3148,10 +2951,12 @@ async function renderCommitsPage(container, reset = false, expectedToken = activ
     if (reset) {
         commitsLoadedPage = 0;
         container.innerHTML = `
-            <h1>commit history</h1>
-            <div id="commits-error" style="color:var(--destructive); font-size:12px; font-family:var(--font-ui); margin-top:16px; display:none;"></div>
-            <div id="commits-list" style="margin-top:40px;"></div>
-            <button id="load-more-commits-btn" class="ui-btn" style="margin-top:20px;" onclick="loadMoreCommits()">load more commits</button>
+            <div class="page-header">
+                <h1>commit history</h1>
+            </div>
+            <div id="commits-error" style="color:var(--destructive); font-size:12px; font-family:var(--font-ui); margin-bottom:16px; display:none;"></div>
+            <div id="commits-list"></div>
+            <button id="load-more-commits-btn" class="ui-btn" style="margin-top:16px;" onclick="loadMoreCommits()">load more commits</button>
         `;
     }
 
@@ -3249,30 +3054,35 @@ async function renderCommitsPage(container, reset = false, expectedToken = activ
 
         const additions = c.stats?.additions || 0;
         const deletions = c.stats?.deletions || 0;
+        const hasStats = filesCreated > 0 || filesModified > 0 || filesDeleted > 0 || additions > 0 || deletions > 0;
 
-        const statsHtml = `
-            <div style="display:flex; gap:12px; font-size:11px; font-family:var(--font-ui); margin-top:8px; flex-wrap:wrap; align-items:center;">
-                ${filesCreated > 0 ? `<span style="color:#5bc98a; font-weight:bold;">+${filesCreated} created</span>` : ''}
-                ${filesModified > 0 ? `<span style="color:#e6b450; font-weight:bold;">~${filesModified} modified</span>` : ''}
-                ${filesDeleted > 0 ? `<span style="color:#cc5555; font-weight:bold;">-${filesDeleted} deleted</span>` : ''}
-                ${additions > 0 ? `<span style="color:#5bc98a; font-weight:bold;">+${additions} lines</span>` : ''}
-                ${deletions > 0 ? `<span style="color:#cc5555; font-weight:bold;">-${deletions} lines</span>` : ''}
+        const statsHtml = hasStats ? `
+            <div class="commit-stats">
+                ${filesCreated > 0 ? `<span class="commit-stat-pill" style="color:#5bc98a;">+${filesCreated} created</span>` : ''}
+                ${filesModified > 0 ? `<span class="commit-stat-pill" style="color:#e6b450;">~${filesModified} modified</span>` : ''}
+                ${filesDeleted > 0 ? `<span class="commit-stat-pill" style="color:#cc5555;">-${filesDeleted} deleted</span>` : ''}
+                ${additions > 0 ? `<span class="commit-stat-pill" style="color:#5bc98a;">+${additions} lines</span>` : ''}
+                ${deletions > 0 ? `<span class="commit-stat-pill" style="color:#cc5555;">-${deletions} lines</span>` : ''}
             </div>
-        `;
+        ` : '';
 
         return `
-            <div style="display: flex; gap: 15px; margin-bottom: 20px;">
-                <div style="width: 14px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">
-                    <div style="width: 2px; flex: 1; background: var(--border);"></div>
-                    <div style="color: var(--accent); font-weight: bold; line-height: 1; font-size: 16px;">&#9679;</div>
-                    <div style="width: 2px; flex: 1; background: var(--border);"></div>
+            <div class="commit-row">
+                <div class="commit-rail">
+                    <div class="commit-rail-line"></div>
+                    <div class="commit-node"></div>
+                    <div class="commit-rail-line"></div>
                 </div>
-                <div style="flex: 1; min-width: 0; padding-bottom: 20px; border-bottom: 1px dashed var(--border);">
-                    <div style="white-space: pre-wrap; word-break: break-word; color: var(--fg-main); font-size: 16px; font-weight: bold;">${message}</div>
-                    ${statsHtml}
-                    <div style="color: var(--fg-muted); font-size: 12px; margin-top: 10px;">
-                        <span style="color:var(--accent);">${sha}</span> &middot; ${author} &middot; ${dateDisplay}
+                <div class="admin-card commit-card">
+                    <div class="win-titlebar">
+                        <span>${sha} &middot; ${author}</span>
+                        <div class="commit-win-right">
+                            <span>${dateDisplay}</span>
+                            <span class="style-win-btns" aria-hidden="true"><span>_</span><span>□</span></span>
+                        </div>
                     </div>
+                    <div class="commit-msg">${message}</div>
+                    ${statsHtml}
                 </div>
             </div>
         `;
@@ -3393,55 +3203,12 @@ async function bootApp() {
     initPresetEditorSelectors();
     loadSettingsLocally();
     updateAuthStatusIndicators();
-    updateStyleTrayClock();
-    setInterval(updateStyleTrayClock, 15000);
     await loadNavigation();
-
-    const tabsEl = document.getElementById('style-taskbar-tabs');
-    if (tabsEl) {
-        tabsEl.addEventListener('click', (e) => {
-            const closeBtn = e.target.closest('[data-close-tab]');
-            if (closeBtn) {
-                e.stopPropagation();
-                closeStyleTab(closeBtn.dataset.closeTab);
-                return;
-            }
-            const tabEl = e.target.closest('[data-tab-hash]');
-            if (tabEl) {
-                closeStartMenu();
-                setRouteHash(tabEl.dataset.tabHash);
-            }
-        });
-        tabsEl.addEventListener('auxclick', (e) => {
-            if (e.button !== 1) return;
-            const tabEl = e.target.closest('[data-tab-hash]');
-            if (tabEl) {
-                e.preventDefault();
-                closeStyleTab(tabEl.dataset.tabHash);
-            }
-        });
-    }
-
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest || !e.target.closest('#nav-tree')) {
-            closeNavDropdowns();
-        }
-        if (document.body.classList.contains('start-menu-open')) {
-            if (!e.target.closest || (!e.target.closest('.sidebar') && !e.target.closest('#style-start-btn'))) {
-                closeStartMenu();
-            }
-        }
-    });
 
     window.addEventListener('hashchange', () => {
         document.body.classList.remove('sidebar-open');
         handleRoute();
     });
-    window.addEventListener('resize', () => {
-        closeNavDropdowns();
-        closeStartMenu();
-        requestAnimationFrame(updateNavIndicator);
-    }, { passive: true });
     window.addEventListener('online', () => {
         if (currentUser && !authVerifiedWithServer) {
             initAuth();
@@ -3472,17 +3239,13 @@ async function bootApp() {
                     idoc.head.appendChild(meta);
                 }
                 if (idoc) {
-                    idoc.addEventListener('pointerdown', function () {
-                        closeStartMenu();
-                        closeNavDropdowns();
-                    }, { passive: true });
                     idoc.addEventListener('scroll', function (ev) {
                         const target = ev.target === idoc ? (idoc.documentElement || idoc.body) : ev.target;
                         if (!target || target.scrollHeight <= target.clientHeight) return;
-                        const pct = Math.min(100, Math.max(0, (target.scrollTop / (target.scrollHeight - target.clientHeight)) * 100));
+                        const pct = Math.min(1, Math.max(0, target.scrollTop / (target.scrollHeight - target.clientHeight)));
                         const fill = document.getElementById('reading-progress-fill');
-                        if (fill) fill.style.width = pct + '%';
-                    }, true);
+                        if (fill) fill.style.transform = 'scaleX(' + pct + ')';
+                    }, { capture: true, passive: true });
                 }
             } catch (e) {}
         });
@@ -3490,7 +3253,7 @@ async function bootApp() {
 
     const pageEl = document.getElementById('page-content');
     if (pageEl) {
-        pageEl.addEventListener('scroll', () => updateReadingProgressBar(pageEl));
+        pageEl.addEventListener('scroll', () => updateReadingProgressBar(pageEl), { passive: true });
     }
 
     if (!window._globalBanWatcher) {

@@ -13,16 +13,28 @@
     }
 
     var lastTarget = null;
-    var lastHovering = false;
-    function isInteractiveTarget(target) {
-        if (target === lastTarget) return lastHovering;
+    var lastCursorMode = '';
+    function getCursorMode(target) {
+        if (target === lastTarget) return lastCursorMode;
         lastTarget = target;
         if (!target || !target.closest) {
-            lastHovering = false;
-            return false;
+            lastCursorMode = '';
+            return '';
         }
-        lastHovering = !!target.closest('a, button, input, select, textarea, label, .nav-item, .action-btn, .folder-toc-row, .icon-btn, .latest-blog-window, .tilt-wrapper, .cselect-trigger, .cselect-option, .cmd-palette-item, [onclick]');
-        return lastHovering;
+        var textEl = target.closest('textarea, [contenteditable="true"], input');
+        if (textEl) {
+            if (textEl.tagName === 'INPUT') {
+                var t = (textEl.type || 'text').toLowerCase();
+                if (t === 'checkbox' || t === 'radio' || t === 'range' || t === 'color' || t === 'button' || t === 'submit' || t === 'reset' || t === 'file') {
+                    lastCursorMode = 'hover';
+                    return 'hover';
+                }
+            }
+            lastCursorMode = 'text';
+            return 'text';
+        }
+        lastCursorMode = target.closest('a, button, select, label, .nav-item, .action-btn, .folder-toc-row, .icon-btn, .latest-blog-window, .tilt-wrapper, .cselect-trigger, .cselect-option, .cmd-palette-item, [onclick]') ? 'hover' : '';
+        return lastCursorMode;
     }
 
     if (window.self !== window.top) {
@@ -31,17 +43,17 @@
                 document.body.classList.add('has-bg-canvas');
                 var frame = window.frameElement;
                 var cachedRect = { left: 0, top: 0 };
-                var lastRectCheck = -1000;
+                var lastRectCheck = -2000;
                 function getFrameRect() {
                     if (!frame) return cachedRect;
                     var now = performance.now();
-                    if (now - lastRectCheck > 100) {
+                    if (now - lastRectCheck > 1500) {
                         cachedRect = frame.getBoundingClientRect();
                         lastRectCheck = now;
                     }
                     return cachedRect;
                 }
-                window.addEventListener('resize', function () { lastRectCheck = -1000; }, { passive: true });
+                window.addEventListener('resize', function () { lastRectCheck = -2000; }, { passive: true });
                 window.addEventListener('touchstart', function () {
                     lastTarget = null;
                     if (window.parent.__bgCanvasBridge.touch) window.parent.__bgCanvasBridge.touch();
@@ -49,14 +61,14 @@
                 }, { passive: true });
                 window.addEventListener('mousemove', function (e) {
                     var rect = getFrameRect();
-                    window.parent.__bgCanvasBridge.move(rect.left + e.clientX, rect.top + e.clientY, isInteractiveTarget(e.target));
+                    window.parent.__bgCanvasBridge.move(rect.left + e.clientX, rect.top + e.clientY, getCursorMode(e.target));
                 }, { passive: true });
                 window.addEventListener('mousedown', function () { window.parent.__bgCanvasBridge.down(); }, { passive: true });
                 window.addEventListener('mouseup', function () { window.parent.__bgCanvasBridge.up(); }, { passive: true });
                 document.addEventListener('mouseenter', function (e) {
-                    lastRectCheck = -1000;
+                    lastRectCheck = -2000;
                     var rect = getFrameRect();
-                    window.parent.__bgCanvasBridge.move(rect.left + e.clientX, rect.top + e.clientY, isInteractiveTarget(e.target));
+                    window.parent.__bgCanvasBridge.move(rect.left + e.clientX, rect.top + e.clientY, getCursorMode(e.target));
                 }, { passive: true });
                 document.addEventListener('mouseleave', function () {
                     lastTarget = null;
@@ -532,7 +544,7 @@
     var currentPalette = getThemePalettes();
 
     var lagBadFrames = 0, lagGoodFrames = 0, lastActiveFrameTs = 0, lagBootTs = performance.now(), lagPromptSent = false;
-    var cursorX = 0, cursorY = 0, cursorVisible = false, cursorHover = false, cursorDown = false, cursorDirty = false, lastTouchTime = 0;
+    var cursorVisible = false, cursorModeState = '', cursorDown = false, lastTouchTime = 0;
 
     var starfieldItems = [];
     var starfieldBgDots = [];
@@ -601,7 +613,7 @@
 
     function init2DSceneData() {
         starfieldItems = [];
-        for (var i = 0; i < 650; i++) {
+        for (var i = 0; i < 420; i++) {
             starfieldItems.push({
                 x: (Math.random() - 0.5) * 2.4,
                 y: (Math.random() - 0.5) * 2.4,
@@ -614,7 +626,7 @@
         }
 
         starfieldBgDots = [];
-        for (var d = 0; d < 320; d++) {
+        for (var d = 0; d < 200; d++) {
             starfieldBgDots.push({
                 x: hash12JS(d * 2.31, 11.7) * width,
                 y: hash12JS(d * 4.19, 63.3) * height,
@@ -784,7 +796,7 @@
             staticCtx.fillStyle = grad;
             staticCtx.beginPath();
             staticCtx.moveTo(0, height);
-            for (var x = 0; x <= width + 32; x += 32) {
+            for (var x = 0; x <= width + 48; x += 48) {
                 var y = height * bd.yBase + myOff +
                     Math.sin((x + mxOff) * bd.freq + elapsed * bd.speed + b * 1.7) * bd.amp +
                     Math.cos(x * bd.freq * 0.5 - elapsed * bd.speed * 0.7) * (bd.amp * 0.45);
@@ -933,19 +945,21 @@
 
     window.__bgCanvasBridge = {
         touch: handleTouchStart,
-        move: function (x, y, hovering) {
-            lastInteractionTime = performance.now();
+        move: function (x, y, cursorMode) {
+            var now = performance.now();
+            lastInteractionTime = now;
             if (!hasPointer) { mouseX = x; mouseY = y; hasPointer = true; }
             targetMouseX = x; targetMouseY = y;
-            if (cursorEl && performance.now() - lastTouchTime > 600) {
-                if (cursorX !== x || cursorY !== y) { cursorX = x; cursorY = y; cursorDirty = true; }
-                if (!cursorVisible) { cursorEl.classList.add('is-visible'); cursorVisible = true; cursorDirty = true; }
-                if (hovering !== cursorHover) {
-                    cursorEl.classList.toggle('is-hover', !!hovering);
-                    cursorHover = !!hovering;
+            if (cursorEl && now - lastTouchTime > 600) {
+                cursorEl.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+                if (!cursorVisible) { cursorEl.classList.add('is-visible'); cursorVisible = true; }
+                var nextMode = cursorMode === true ? 'hover' : (cursorMode || '');
+                if (nextMode !== cursorModeState) {
+                    cursorEl.classList.toggle('is-hover', nextMode === 'hover');
+                    cursorEl.classList.toggle('is-text', nextMode === 'text');
+                    cursorModeState = nextMode;
                 }
             }
-            if (cursorDirty) scheduleTick();
         },
         down: function () {
             if (cursorEl && !cursorDown && performance.now() - lastTouchTime > 600) {
@@ -960,6 +974,11 @@
             if (cursorEl) {
                 if (cursorVisible) { cursorEl.classList.remove('is-visible'); cursorVisible = false; }
                 if (cursorDown) { cursorEl.classList.remove('is-down'); cursorDown = false; }
+                if (cursorModeState) {
+                    cursorEl.classList.remove('is-hover');
+                    cursorEl.classList.remove('is-text');
+                    cursorModeState = '';
+                }
             }
         }
     };
@@ -976,6 +995,20 @@
         }
     }
 
+    var wsMount = document.getElementById('workspace');
+    var wsLeft = 0, wsTop = 0;
+
+    if (wsMount && root.parentNode !== wsMount) {
+        root.style.position = 'absolute';
+        root.style.inset = '0';
+        root.style.top = '0';
+        root.style.left = '0';
+        root.style.width = '100%';
+        root.style.height = '100%';
+        root.style.zIndex = '0';
+        wsMount.insertBefore(root, wsMount.firstChild);
+    }
+
     function applyMode() {
         var needsWebGL = mode === 'particles' || mode === 'static';
         if (needsWebGL) ensureWebGL();
@@ -987,15 +1020,29 @@
         canvas.style.display = isWebGLAnim ? 'block' : 'none';
         staticCanvas.style.display = (isStatic || is2DAnim) ? 'block' : 'none';
 
+        if (isWebGLAnim || isStatic) {
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+                syncWebGLSize();
+            }
+        } else if (canvas.width > 1 || canvas.height > 1) {
+            canvas.width = 1;
+            canvas.height = 1;
+        }
+
         if (is2DAnim && staticCtx) {
             staticCanvas.width = width;
             staticCanvas.height = height;
             staticCtx.fillStyle = currentPalette.bg;
             staticCtx.fillRect(0, 0, width, height);
             matrixLastTick = 0;
+        } else if (!isStatic && (staticCanvas.width > 1 || staticCanvas.height > 1)) {
+            staticCanvas.width = 1;
+            staticCanvas.height = 1;
         }
 
-        if (!isWebGLAnim && !is2DAnim && rafId && !cursorDirty) {
+        if (!isWebGLAnim && !is2DAnim && rafId) {
             cancelAnimationFrame(rafId);
             rafId = 0;
         }
@@ -1009,13 +1056,30 @@
     }
 
     function resize() {
-        var nw = Math.max(1, window.innerWidth);
-        var nh = Math.max(1, window.innerHeight);
+        var nw, nh;
+        if (wsMount) {
+            var r = wsMount.getBoundingClientRect();
+            wsLeft = r.left;
+            wsTop = r.top;
+            nw = Math.max(1, Math.round(r.width || wsMount.clientWidth || window.innerWidth));
+            nh = Math.max(1, Math.round(r.height || wsMount.clientHeight || window.innerHeight));
+        } else {
+            wsLeft = 0;
+            wsTop = 0;
+            nw = Math.max(1, window.innerWidth);
+            nh = Math.max(1, window.innerHeight);
+        }
         if (nw === width && nh === height) return;
         width = nw; height = nh;
-        canvas.width = width; canvas.height = height;
-        staticCanvas.width = width; staticCanvas.height = height;
-        var nebScale = Math.min(0.40, 800 / width, 450 / height);
+        var needsWebGL = mode === 'particles' || mode === 'static';
+        var needs2D = mode === 'static' || CANVAS_2D_ANIM_MODES.indexOf(mode) !== -1;
+        if (needsWebGL) {
+            canvas.width = width; canvas.height = height;
+        }
+        if (needs2D) {
+            staticCanvas.width = width; staticCanvas.height = height;
+        }
+        var nebScale = Math.min(0.24, 420 / width, 240 / height);
         nebW = Math.max(64, Math.floor(width * nebScale));
         nebH = Math.max(64, Math.floor(height * nebScale));
         var minDim = Math.max(1, Math.min(width, height));
@@ -1030,12 +1094,19 @@
         }
     }
 
+    if (wsMount && typeof ResizeObserver !== 'undefined') {
+        try {
+            var wsObs = new ResizeObserver(resize);
+            wsObs.observe(wsMount);
+        } catch (e) {}
+    }
+
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('mousemove', function (e) { window.__bgCanvasBridge.move(e.clientX, e.clientY, isInteractiveTarget(e.target)); }, { passive: true });
+    window.addEventListener('mousemove', function (e) { window.__bgCanvasBridge.move(e.clientX, e.clientY, getCursorMode(e.target)); }, { passive: true });
     window.addEventListener('mousedown', function () { window.__bgCanvasBridge.down(); }, { passive: true });
     window.addEventListener('mouseup', function () { window.__bgCanvasBridge.up(); }, { passive: true });
-    document.addEventListener('mouseenter', function (e) { window.__bgCanvasBridge.move(e.clientX, e.clientY, isInteractiveTarget(e.target)); }, { passive: true });
+    document.addEventListener('mouseenter', function (e) { window.__bgCanvasBridge.move(e.clientX, e.clientY, getCursorMode(e.target)); }, { passive: true });
     document.addEventListener('mouseleave', function () { window.__bgCanvasBridge.leave(); }, { passive: true });
     window.addEventListener('storage', function (e) {
         if (e.key === 'bg-effect') {
@@ -1043,7 +1114,7 @@
             mode = savedMode;
             applyMode();
         }
-        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes') applyTint();
+        if (e.key === 'theme' || e.key === 'dark-mode' || e.key === 'seasonal-holiday-themes' || e.key === 'seasonal-pride-themes' || e.key === 'merged-theme-state') applyTint();
     });
 
     window.setBgEffect = function (val) {
@@ -1073,27 +1144,25 @@
         rafId = 0;
         if (!running) return;
 
-        if (cursorDirty && cursorEl) {
-            cursorEl.style.transform = 'translate3d(' + cursorX + 'px,' + cursorY + 'px,0)';
-            cursorDirty = false;
-        }
-
         var ts = now || performance.now();
         var elapsed = (ts - startTime) * 0.001;
 
         if (hasPointer) {
-            var dx = targetMouseX - mouseX;
-            var dy = targetMouseY - mouseY;
-            mouseX = Math.abs(dx) < 0.05 ? targetMouseX : mouseX + dx * 0.08;
-            mouseY = Math.abs(dy) < 0.05 ? targetMouseY : mouseY + dy * 0.08;
+            var localTargetX = targetMouseX - wsLeft;
+            var localTargetY = targetMouseY - wsTop;
+            var dx = localTargetX - mouseX;
+            var dy = localTargetY - mouseY;
+            mouseX = Math.abs(dx) < 0.05 ? localTargetX : mouseX + dx * 0.12;
+            mouseY = Math.abs(dy) < 0.05 ? localTargetY : mouseY + dy * 0.12;
         } else {
             mouseX = width * 0.5;
             mouseY = height * 0.5;
         }
 
+        var isIdle = (ts - lastInteractionTime) > 800;
+
         if (mode === 'particles' && glReady && gl && nebProgram && compProgram && starProgram) {
-            var isIdle = (ts - lastInteractionTime) > 600;
-            if (!nebDirty && isIdle && (ts - lastDrawTime) < 32) {
+            if (isIdle && !nebDirty && (ts - lastDrawTime) < 32) {
                 scheduleTick();
                 return;
             }
@@ -1102,8 +1171,8 @@
             var mx = (mouseX - width * 0.5) * invMinDim;
             var my = -(mouseY - height * 0.5) * invMinDim;
             var dtNeb = elapsed - lastNebTime;
-            var mouseMoved = Math.abs(mx - lastNebMx) > 0.0004 || Math.abs(my - lastNebMy) > 0.0004;
-            var shouldRenderNebula = nebDirty || (mouseMoved && dtNeb >= 0.024) || dtNeb >= 0.120;
+            var mouseMoved = Math.abs(mx - lastNebMx) > 0.0005 || Math.abs(my - lastNebMy) > 0.0005;
+            var shouldRenderNebula = nebDirty || (mouseMoved && dtNeb >= 0.022) || dtNeb >= 0.066;
 
             var drawStart = performance.now();
             renderWebGLFrame(mx, my, elapsed, shouldRenderNebula);
@@ -1113,6 +1182,11 @@
         }
 
         if (CANVAS_2D_ANIM_MODES.indexOf(mode) !== -1) {
+            if (mode !== 'matrix' && (ts - lastDrawTime) < (isIdle ? 50 : 28)) {
+                scheduleTick();
+                return;
+            }
+            lastDrawTime = ts;
             if (mode === 'starfield') drawStarfieldFrame(elapsed);
             else if (mode === 'matrix') drawMatrixFrame(ts);
             else if (mode === 'constellation') drawConstellationFrame();
@@ -1125,7 +1199,7 @@
         running = !document.hidden;
         if (running) {
             resetLagMonitor();
-            if (mode === 'particles' || CANVAS_2D_ANIM_MODES.indexOf(mode) !== -1 || cursorDirty) scheduleTick();
+            if (mode === 'particles' || CANVAS_2D_ANIM_MODES.indexOf(mode) !== -1) scheduleTick();
         } else if (rafId) {
             cancelAnimationFrame(rafId);
             rafId = 0;
