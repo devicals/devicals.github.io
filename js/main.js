@@ -119,7 +119,9 @@
             src: 'https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js',
             integrity: 'sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du'
         },
-        luxon: { src: 'https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js' }
+        luxon: { src: 'https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js' },
+        jszip: { src: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js' },
+        pdfjs: { src: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js' }
     };
 
     var MANIFESTS = {
@@ -154,6 +156,10 @@
         fxtwitter: {
             libs: [],
             body: ['bg-canvas.js', 'effects.js', 'sounds.js']
+        },
+        epub: {
+            libs: ['jszip', 'dompurify', 'pdfjs'],
+            body: ['bg-canvas.js', 'effects.js', 'sounds.js', 'custom-select.js']
         }
     };
 
@@ -756,7 +762,8 @@
             worldclocks: safeParseArray('user_world_clocks'),
             birthdays: safeParseArray('user_birthdays'),
             events: safeParseArray('user_events'),
-            timezones: safeParseArray('user_timezones')
+            timezones: safeParseArray('user_timezones'),
+            books: safeParseArray('user_books')
         });
         return api('/auth/profile', { method: 'PATCH', body: { settings: merged } }).then(function (res) {
             if (res && res.user) {

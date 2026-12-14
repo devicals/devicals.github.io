@@ -200,6 +200,11 @@
       fileType: html
       url: pages/fxtwitter.html
 
+    - name: EPUB/PDF Reader
+      type: file
+      fileType: html
+      url: pages/epub.html
+
 - name: System
   type: folder
   children:

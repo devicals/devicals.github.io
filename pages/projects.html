@@ -128,9 +128,75 @@
         </div>
 
         <script>
-            let projectsData = { tabs: {} };
+            let projectsData = { tabs: {}, tabOrder: [] };
             let currentTabKey = null;
             let isOwnerLocal = false;
+
+            function getOrderedTabKeys() {
+                const tabs = projectsData.tabs || {};
+                const allKeys = Object.keys(tabs);
+                if (!allKeys.length) return [];
+
+                const ordered = [];
+                const seen = new Set();
+
+                if (Array.isArray(projectsData.tabOrder)) {
+                    projectsData.tabOrder.forEach(k => {
+                        if (typeof k === 'string' && Object.prototype.hasOwnProperty.call(tabs, k) && !seen.has(k)) {
+                            seen.add(k);
+                            ordered.push(k);
+                        }
+                    });
+                }
+
+                const remaining = allKeys.filter(k => !seen.has(k));
+                const hasNumericOrder = remaining.some(k => typeof tabs[k]?.order === 'number');
+                if (hasNumericOrder) {
+                    remaining.sort((a, b) => {
+                        const ao = typeof tabs[a]?.order === 'number' ? tabs[a].order : Number.MAX_SAFE_INTEGER;
+                        const bo = typeof tabs[b]?.order === 'number' ? tabs[b].order : Number.MAX_SAFE_INTEGER;
+                        return ao - bo;
+                    });
+                }
+
+                return ordered.concat(remaining);
+            }
+
+            function syncTabOrder(explicitKeys) {
+                const tabs = projectsData.tabs || {};
+                const baseKeys = Array.isArray(explicitKeys) ? explicitKeys : getOrderedTabKeys();
+                const uniqueKeys = [];
+                const seen = new Set();
+
+                baseKeys.forEach(k => {
+                    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+                    if (Object.prototype.hasOwnProperty.call(tabs, k) && !seen.has(k)) {
+                        seen.add(k);
+                        uniqueKeys.push(k);
+                    }
+                });
+
+                Object.keys(tabs).forEach(k => {
+                    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+                    if (!seen.has(k)) {
+                        seen.add(k);
+                        uniqueKeys.push(k);
+                    }
+                });
+
+                const newTabs = {};
+                uniqueKeys.forEach((k, idx) => {
+                    const tabObj = tabs[k];
+                    if (tabObj && typeof tabObj === 'object') {
+                        tabObj.order = idx;
+                    }
+                    newTabs[k] = tabObj;
+                });
+
+                projectsData.tabs = newTabs;
+                projectsData.tabOrder = uniqueKeys;
+                return uniqueKeys;
+            }
 
             async function initProjectsPage() {
                 const ident = Devicals.getIdentity();
@@ -143,16 +209,18 @@
                     const data = await Devicals.getContent('projects');
                     if (data && typeof data === 'object') {
                         projectsData = data;
+                        syncTabOrder();
 
                         let needsUpdate = false;
                         let maxId = 0;
-                        Object.values(projectsData.tabs || {}).forEach(t => {
-                            (t.projects || []).forEach(p => {
+                        const orderedKeys = getOrderedTabKeys();
+                        orderedKeys.forEach(k => {
+                            (projectsData.tabs[k].projects || []).forEach(p => {
                                 if (p.id && p.id < 1000000000000 && p.id > maxId) maxId = p.id;
                             });
                         });
 
-                        Object.keys(projectsData.tabs || {}).forEach(k => {
+                        orderedKeys.forEach(k => {
                             (projectsData.tabs[k].projects || []).forEach(p => {
                                 if (!p.id || p.id > 1000000000000) {
                                     p.id = ++maxId;
@@ -170,7 +238,7 @@
                         let targetFoundInTab = null;
 
                         if (targetId) {
-                            for (const k of Object.keys(projectsData.tabs || {})) {
+                            for (const k of orderedKeys) {
                                 if ((projectsData.tabs[k].projects || []).some(p => String(p.id) === targetId)) {
                                     targetFoundInTab = k;
                                     break;
@@ -211,7 +279,7 @@
             function renderTabs(preserveId = false) {
                 const tabsEl = document.getElementById('project-tabs');
                 tabsEl.innerHTML = '';
-                const keys = Object.keys(projectsData.tabs || {});
+                const keys = getOrderedTabKeys();
                 if (!keys.length) return;
                 if (!currentTabKey || !projectsData.tabs[currentTabKey]) currentTabKey = keys[0];
                 if (!preserveId) updateTabUrl();
@@ -293,6 +361,7 @@
                     (t.projects || []).forEach(p => { if (p.id > maxId) maxId = p.id; });
                 });
                 projectsData.tabs[currentTabKey].projects.push({ id: maxId + 1, name: result.name, description: result.description, link: result.link });
+                syncTabOrder();
 
                 if (!await saveProjectsToDb()) {
                     projectsData = backup;
@@ -322,6 +391,7 @@
                     });
                     proj.id = maxId + 1;
                 }
+                syncTabOrder();
                 if (!await saveProjectsToDb()) {
                     projectsData = backup;
                     return;
@@ -334,6 +404,7 @@
                 if (await Devicals.confirmAction('delete this project?')) {
                     const backup = JSON.parse(JSON.stringify(projectsData));
                     projectsData.tabs[currentTabKey].projects.splice(idx, 1);
+                    syncTabOrder();
                     if (!await saveProjectsToDb()) {
                         projectsData = backup;
                         return;
@@ -354,7 +425,7 @@
 
             function renderTabsManageList() {
                 const container = document.getElementById('tabs-manage-list');
-                const keys = Object.keys(projectsData.tabs || {});
+                const keys = getOrderedTabKeys();
                 if (!keys.length) {
                     container.innerHTML = '<span style="color:var(--fg-muted); font-size:12px;">no tabs available.</span>';
                     return;
@@ -389,7 +460,9 @@
                 }
                 const backup = JSON.parse(JSON.stringify(projectsData));
                 const prevTab = currentTabKey;
+                const nextOrder = [...getOrderedTabKeys(), key];
                 projectsData.tabs[key] = { display: name, projects: [] };
+                syncTabOrder(nextOrder);
                 currentTabKey = key;
                 if (!await saveProjectsToDb()) {
                     projectsData = backup;
@@ -408,6 +481,7 @@
                 if (!newName || !newName.name || !newName.name.trim()) return;
                 const backup = JSON.parse(JSON.stringify(projectsData));
                 tab.display = newName.name.trim();
+                syncTabOrder();
                 if (!await saveProjectsToDb()) {
                     projectsData = backup;
                     return;
@@ -421,8 +495,9 @@
                 if (!await Devicals.confirmAction(`delete tab '${projectsData.tabs[key].display}' and all its projects?`)) return;
                 const backup = JSON.parse(JSON.stringify(projectsData));
                 const prevTab = currentTabKey;
+                const remainingOrder = getOrderedTabKeys().filter(k => k !== key);
                 delete projectsData.tabs[key];
-                const keys = Object.keys(projectsData.tabs);
+                const keys = syncTabOrder(remainingOrder);
                 currentTabKey = keys.length ? keys[0] : null;
                 if (!await saveProjectsToDb()) {
                     projectsData = backup;
@@ -434,24 +509,19 @@
             };
 
             window.moveTab = async function (key, dir) {
-                const entries = Object.entries(projectsData.tabs || {});
-                const idx = entries.findIndex(([k]) => k === key);
+                const keys = getOrderedTabKeys();
+                const idx = keys.indexOf(key);
                 if (idx < 0) return;
                 const targetIdx = idx + dir;
-                if (targetIdx < 0 || targetIdx >= entries.length) return;
+                if (targetIdx < 0 || targetIdx >= keys.length) return;
                 if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
 
                 const backup = JSON.parse(JSON.stringify(projectsData));
-                const temp = entries[idx];
-                entries[idx] = entries[targetIdx];
-                entries[targetIdx] = temp;
+                const temp = keys[idx];
+                keys[idx] = keys[targetIdx];
+                keys[targetIdx] = temp;
 
-                const newTabs = {};
-                entries.forEach(([k, v]) => {
-                    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
-                    newTabs[k] = v;
-                });
-                projectsData.tabs = newTabs;
+                syncTabOrder(keys);
 
                 if (!await saveProjectsToDb()) {
                     projectsData = backup;

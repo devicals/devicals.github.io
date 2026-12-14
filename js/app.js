@@ -837,6 +837,34 @@ function mergeStringArray(serverArr, localArr) {
     return result;
 }
 
+function mergeBooksArray(serverArr, localArr) {
+    const map = new Map();
+    const put = (item) => {
+        if (!item || typeof item !== 'object') return;
+        const key = (item.hash && String(item.hash).trim()) || (item.id && String(item.id).trim());
+        if (!key) return;
+        const prev = map.get(key);
+        if (!prev) {
+            map.set(key, item);
+            return;
+        }
+        const prevTs = Number(prev.updatedAt || prev.lastOpenedAt || 0);
+        const nextTs = Number(item.updatedAt || item.lastOpenedAt || 0);
+        const newer = nextTs >= prevTs ? item : prev;
+        const older = nextTs >= prevTs ? prev : item;
+        map.set(key, {
+            ...older,
+            ...newer,
+            id: older.id || newer.id,
+            hash: newer.hash || older.hash || '',
+            coverUrl: newer.coverUrl || older.coverUrl || null
+        });
+    };
+    (Array.isArray(serverArr) ? serverArr : []).forEach(put);
+    (Array.isArray(localArr) ? localArr : []).forEach(put);
+    return Array.from(map.values());
+}
+
 function safeParseJsonArray(key) {
     try {
         const parsed = JSON.parse(localStorage.getItem(key) || '[]');
@@ -871,7 +899,8 @@ function getLocalSettingsSnapshot() {
         worldclocks: safeParseJsonArray('user_world_clocks'),
         birthdays: safeParseJsonArray('user_birthdays'),
         events: safeParseJsonArray('user_events'),
-        timezones: safeParseJsonArray('user_timezones')
+        timezones: safeParseJsonArray('user_timezones'),
+        books: safeParseJsonArray('user_books')
     };
 }
 
@@ -938,7 +967,8 @@ function mergeSettingsWithLocal(serverSettings) {
         worldclocks: mergeStringArray(s.worldclocks, local.worldclocks),
         birthdays: mergeArrayByNameOrId(s.birthdays, local.birthdays),
         events: mergeArrayByNameOrId(s.events, local.events),
-        timezones: mergeArrayByNameOrId(s.timezones, local.timezones)
+        timezones: mergeArrayByNameOrId(s.timezones, local.timezones),
+        books: mergeBooksArray(s.books, local.books)
     };
 }
 
@@ -990,6 +1020,7 @@ function applySettingsToLocalStorage(settings) {
         if (settings.birthdays) localStorage.setItem('user_birthdays', JSON.stringify(settings.birthdays));
         if (settings.events) localStorage.setItem('user_events', JSON.stringify(settings.events));
         if (settings.timezones) localStorage.setItem('user_timezones', JSON.stringify(settings.timezones));
+        if (settings.books) localStorage.setItem('user_books', JSON.stringify(settings.books));
     } catch (e) {}
 }
 
@@ -1678,7 +1709,8 @@ window.syncSettingsToServer = async function () {
             worldclocks: safeParseJsonArray('user_world_clocks'),
             birthdays: safeParseJsonArray('user_birthdays'),
             events: safeParseJsonArray('user_events'),
-            timezones: safeParseJsonArray('user_timezones')
+            timezones: safeParseJsonArray('user_timezones'),
+            books: safeParseJsonArray('user_books')
         };
         const res = await Devicals.api('/auth/profile', {
             method: 'PATCH',
